@@ -1,0 +1,102 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.chaquo.python")
+}
+
+// Derlemeden önce hazırlanır: python araclar/mobil_paketi.py (oyun dosyaları) ve bash mobil/derle-motor.sh (motor)
+for ((klasor, komut) in mapOf("oyun-verisi" to "python araclar/mobil_paketi.py", "motor" to "bash mobil/derle-motor.sh")) {
+    if (!file("build/$klasor").isDirectory) throw GradleException("Önce çalıştırın: $komut")
+}
+
+android {
+    namespace = "io.github.lahmacunveayran.socialempires"
+    compileSdk = 36
+
+    defaultConfig {
+        // Eski uygulamadan (…socialempirestr) ayrı kimlik: yan yana kurulur, eskisinin kayıtlarına dokunmaz
+        applicationId = "io.github.lahmacunveayran.socialempires"
+        minSdk = 26 // Android 8: motorun sesi AAudio ile çıkar
+        targetSdk = 35
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = System.getenv("SE_SURUM") ?: "gelistirme"
+        ndk {
+            // Motorun derlendiği mimariler (derle-motor.sh); denemede tek mimari yeter
+            abiFilters += file("build/motor").list().orEmpty().toList()
+        }
+    }
+
+    val imzaDosyasi = System.getenv("SE_IMZA_DOSYASI")?.let { file(it) }?.takeIf { it.isFile }
+    signingConfigs {
+        if (imzaDosyasi != null) {
+            create("sahibin") {
+                storeFile = imzaDosyasi
+                storePassword = System.getenv("SE_IMZA_SIFRESI")
+                keyAlias = System.getenv("SE_IMZA_ADI") ?: "socialempires"
+                keyPassword = System.getenv("SE_IMZA_SIFRESI")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName(if (imzaDosyasi != null) "sahibin" else "debug")
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            res.srcDir("build/oyun-res")
+            jniLibs.srcDir("build/motor")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11" // 32 bit Android'i destekleyen son sürüm
+        pip {
+            // Sürümler tek yerde: requirements.txt. brotli Android'de yok, gerekmez
+            rootDir.resolve("../requirements.txt").readLines().map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("brotli==") }
+                .forEach { install(it) }
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            srcDir("build/oyun-verisi")
+        }
+    }
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.12.00"))
+    implementation("androidx.activity:activity-compose:1.12.3")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
+}
