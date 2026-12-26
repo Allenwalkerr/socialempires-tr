@@ -73,6 +73,19 @@ class Uclar(unittest.TestCase):
             self.istemci.set_cookie("se_uygulama", "gizli")
             self.assertEqual(self.istemci.get("/uygulama/imparatorluklar").status_code, 200)
 
+    def test_motor_yalniz_oturum_cereziyle_oynar(self):
+        """Ruffle tek çerez taşır (frontend-utils navigator: add_cookie_str); jeton çerezi oyunun isteklerine gitmez."""
+        komut = server.DINAMIK_YOL + "get_player_info.php"
+        with mock.patch.dict(os.environ, SE_UYGULAMA_JETONU="gizli"):
+            self.istemci.set_cookie("se_uygulama", "gizli")
+            uid = self.istemci.post("/uygulama/yeni", json={}).get_json()["imparatorluk"]["uid"]
+            self.istemci.delete_cookie("se_uygulama")
+            veri = {"USERID": uid, "user_key": "x", "language": "tr"}
+            self.assertNotEqual(self.istemci.post(komut, data=veri).status_code, 403)
+            self.assertEqual(server.app.test_client().post(komut, data=veri).status_code, 403)
+        with mock.patch.dict(os.environ, SE_UYGULAMA_JETONU="baska-surec"):
+            self.assertEqual(self.istemci.post(komut, data=veri).status_code, 403)
+
 
 class PythonGirisi(unittest.TestCase):
     def test_ilk_acilis_kopyalar_sonraki_dokunmaz(self):

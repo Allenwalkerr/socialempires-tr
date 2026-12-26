@@ -92,7 +92,9 @@ def _uygulama_jetonu():
     jeton = os.environ.get("SE_UYGULAMA_JETONU")
     if not jeton or request.path.startswith(JETONSUZ_YOLLAR):
         return None
-    if not hmac.compare_digest(request.cookies.get(UYGULAMA_CEREZI, ""), jeton):
+    # Mobil uygulamanın motoru tek çerez taşır: oturum. Jeton girişte imzalı oturuma da yazılır (uygulama.py _gir).
+    if not (hmac.compare_digest(request.cookies.get(UYGULAMA_CEREZI, "").encode(), jeton.encode())
+            or hmac.compare_digest(str(session.get("jeton", "")).encode(), jeton.encode())):
         return ("Bu sunucu yalnizca Social Empires uygulamasindan kullanilir", 403)
     return None
 

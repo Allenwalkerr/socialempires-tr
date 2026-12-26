@@ -5,6 +5,8 @@ Uygulamanın ekranları Android'in kendi öğeleriyle çizilir, oyun tarayıcı 
 kullandığı uçları çağırır (oyun.diyar, kayit_yedek, hiz, onindirme).
 """
 
+import os
+
 from flask import request, session
 
 from oyun import sunucu
@@ -31,6 +33,8 @@ def uygulama_imparatorluklar():
 def _gir(uid):
     session["USERID"] = uid
     session["GAMEVERSION"] = sunucu.OYUN_SWF
+    if os.environ.get("SE_UYGULAMA_JETONU"):
+        session["jeton"] = os.environ["SE_UYGULAMA_JETONU"]
     return {"imparatorluk": _ozet(save_info(uid)), "yokken": sunucu._yokken_ozeti(uid), "hiz": sunucu._hiz_bilgisi(),
             **sunucu.oyun_girdisi(uid, request.host_url.rstrip("/"))}
 

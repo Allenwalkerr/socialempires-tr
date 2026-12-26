@@ -61,7 +61,7 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
         ayarlar = Ayarlar(this)
         otomatik = OtomatikKademe(ayarlar.kademe)
         val kademe = KADEMELER[ayarlar.kademe]
-        motor = Motor(this, giris.swf, giris.parametreler, Api.cerez, File(filesDir, "motor").apply { mkdirs() }.path,
+        motor = Motor(this, giris.swf, giris.parametreler, Api.motorCerezi, File(filesDir, "motor").apply { mkdirs() }.path,
             ayarlar.vulkan, kademe.kalite, ayarlar.ses / 100f)
         yuzey = OyunYuzeyi(this, motor).apply {
             arayuz = ArayuzBoyu.entries[ayarlar.arayuz]
