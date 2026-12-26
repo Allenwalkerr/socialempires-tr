@@ -29,7 +29,7 @@ from oyun import swf_font
 from oyun.yollar import ASSETS_DIR, CEVIRI_DIR
 TR_FONTLARI = ("tr_ArialRoundedBold.swf", "tr_ErasBold.swf")
 _URETIM_KILIDI = threading.Lock()
-YAMA_SURUMU = b"29"  # yama mantığı değişince artırın (önbellek yenilensin)
+YAMA_SURUMU = b"30"  # yama mantığı değişince artırın (önbellek yenilensin)
 SOZLUK = os.path.join(CEVIRI_DIR, "arayuz_tr.json")
 
 _ETIKET = re.compile(r"<[^>]+>")
@@ -915,6 +915,42 @@ def ejderha_secimini_ac(t: bytes):
     return t.replace(_EJDERHA_SECIMI % b"\x27", _EJDERHA_SECIMI % b"\x26"), 1
 
 
+# Harita kurulmadan binalar işlemesin (DNT-88). Base/onTimerProgressiveAdd haritayı karelere bölerek kurar; saniyelik
+# onTimerHouseTick bu sırada da binaları işletir (IsoElement/tick). tick@110-156 bunu durdurur, ama eğitimde değil:
+#     if (!tutorialMode && gameModeCurrent == NORMAL && !initedContainedUnits) return;
+# Eğitimi bitmemiş köy yavaş kurulursa (tablet) ağaç ve taşlar o arada "toplanıp" silinir: bedava seviye, ardından
+# setChildIndex RangeError #2006. Kalan binaların mc'si boş kalır; SAYAC_KURULUMU'nun kurduğu CountdownTimer
+# (checkForActives) boş mc'de TypeError #1009 verir, MapInitializer$/Init her karede baştan döner ve ekran bomboş kalır.
+# 1) "!tutorialMode" (getlex Base, Main, tutorialMode, not: 8 bayt) yerine pushtrue ve nop: kural eğitimde de geçerli.
+#    initedContainedUnits'i MapInitializer$/Init@413 eğitimde de kurar.
+_ISLEME_KURALI = bytes.fromhex(
+    "d066bd0211010000476001660c66c902962a120f0000296001660c66c201609c01669b02ab2a12090000296001660c66b8499612010000"
+    "47609406")
+_EGITIM_DEGIL = bytes.fromhex("6001660c66c90296")
+# 2) checkForActives döngüsü boş mc'yi "etkin sayaç yok" sayar. @67'deki dalın atladığı 14 ölü bayta sığar, dallar kaymaz:
+#    öğe = nextvalue; if (!öğe.mc) → @140 (return false).
+_ETKIN_SAYAC_KOD = bytes.fromhex(
+    "d03020100e00000804c20473a2937063049403940382d5240082d66001660c66c00182d724006304100c0000c204a0c204b192022aacd6b0d382"
+    "630510450000096205100e00009203a282630485756204c304080462042382d5d166901566ca17d066f643af2a1210000029d166901566854e"
+    "d166901566ca17b01104000010020000264832050411b4ffff080508042748")
+_DONGU = (65, 90)                                      # getlocal 5 … setlocal_1
+_DONGU_KODU = bytes.fromhex("6205" "6204" "23" "82" "d5" "d1" "669015")
+_DONGU_CIKISI = 140
+
+
+def yarim_haritayi_koru(t: bytes):
+    """(yeni_etiket, değişen): harita kurulmadan binalar işlemez, sayaç yarım haritada çökmez (DNT-88)."""
+    capa = _u30_yaz(len(_ETKIN_SAYAC_KOD)) + _ETKIN_SAYAC_KOD
+    if t.count(_ISLEME_KURALI) != 1 or t.count(capa) != 1:
+        return t, 0
+    kural = _ISLEME_KURALI.replace(_EGITIM_DEGIL, b"\x26" + b"\x02" * (len(_EGITIM_DEGIL) - 1))
+    bas, son = _DONGU
+    dal = bas + len(_DONGU_KODU) + 4
+    dongu = _DONGU_KODU + b"\x12" + (_DONGU_CIKISI - dal).to_bytes(3, "little") + b"\x02" * (son - dal)
+    kod = _ETKIN_SAYAC_KOD[:bas] + dongu + _ETKIN_SAYAC_KOD[son:]
+    return t.replace(_ISLEME_KURALI, kural).replace(capa, _u30_yaz(len(kod)) + kod), 1
+
+
 def turkcelestir(veri: bytes, sozluk=None):
     """SWF baytlarını alır, (yeni_swf_baytları, değişen_alan_sayısı) döndürür."""
     sozluk = _sozluk() if sozluk is None else sozluk
@@ -950,9 +986,10 @@ def turkcelestir(veri: bytes, sozluk=None):
             t, gizli = gizli_dugmeleri_ac(t)
             t, ejderha = ejderha_secimini_ac(t)
             t, savunma = savunma_dugmesi(t)
-            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme or gizli or ejderha or savunma:
+            t, yarim = yarim_haritayi_koru(t)
+            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme or gizli or ejderha or savunma or yarim:
                 cikti.append(_baslik(kod, len(t)) + t)
-                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme + gizli + ejderha + savunma
+                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme + gizli + ejderha + savunma + yarim
                 continue
         if kod in (swf_font.DEFINE_TEXT, swf_font.DEFINE_TEXT2):
             t = govde[bas:son]

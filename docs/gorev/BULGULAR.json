@@ -3337,13 +3337,13 @@
     },
     {
       "id": "DNT-88",
-      "baslik": "Android'de oyun açılıyor ama ekran bomboş yeşil olabiliyor; emülatör sınaması bunu geçiriyordu",
+      "baslik": "Eğitimi bitmemiş köy yavaş cihazda yeniden açılınca ekran bomboş yeşil kalıyordu; emülatör sınaması bunu geçiriyordu",
       "sinif": "hata",
       "onem": "Yüksek",
-      "durum": "acik",
+      "durum": "ci_bekliyor",
       "isaret": "✔",
-      "kanit": "Android iş akışı 52008665263 (26.12.2026) yeşil, ama oyun.png'de oyunun alanı tek renk (#669C2C). Konsolda sürekli GL_INVALID_FRAMEBUFFER_OPERATION: framebuffer incomplete. Aynı hata OYN-07'de yüksek kaliteye geçilince görülmüş ve 'emülatöre özgü görünüyor' denmişti. Sınama yalnızca oyunun mantığının bildirdiği aşamalara bakıyordu (129b-init). Sınama artık çizimi ölçer ve üç kaliteyi 1280×800'de dener.",
-      "test": "android/sinama_oyun.js cizimOlc (android iş akışı)",
+      "kanit": "Android iş akışı 52008665263 (26.12.2026) yeşil, ama oyun.png'de oyunun alanı tek renk (#669C2C). Konsolda sürekli GL_INVALID_FRAMEBUFFER_OPERATION: framebuffer incomplete. Aynı hata OYN-07'de yüksek kaliteye geçilince görülmüş ve 'emülatöre özgü görünüyor' denmişti. Sınama yalnızca oyunun mantığının bildirdiği aşamalara bakıyordu (129b-init). Sınama artık çizimi ölçer ve üç kaliteyi 1280×800'de dener. Kök neden (bilgisayarda da üretildi: new.html, 2-3 kez yenile): IsoElement/tick@110 'harita hazır değilse işleme' kuralı eğitimde atlanıyor; harita kurulurken ağaçlar toplanıp siliniyor (HARV satışları, bedava seviye; yamasız oyunda da), setChildIndex #2006; DNT-68'de eklediğimiz sayaç boş mc'de #1009 verip MapInitializer$/Init'i sonsuza dek baştan başlatıyordu. Düzeltme: swf_yama.yarim_haritayi_koru (YAMA_SURUMU 30). Sonra: aynı köy 4 açılışta 0 hata, 0 HARV satışı, köy çizildi. İlk 'yavaş indirme' tahmini resimler 4 sn geciktirilerek denendi, üretmedi.",
+      "test": "tests/test_swf_yama.py YarimHaritaTestleri; android/sinama_oyun.js cizimOlc",
       "pr": null,
       "onay": null,
       "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor."

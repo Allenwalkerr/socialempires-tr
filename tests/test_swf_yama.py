@@ -1288,7 +1288,8 @@ class _Calistir:
              23912: "abrirSelectorMundo", 25664: "survivalButton", 25666: "openPopupSurvival", 25898: "abrirDarts",
              28390: "survivalText", 137: "scaleX", 152: "scaleY", 768: "ButtonGenericTall", 2393: "NewButtonTall",
              7844: "openPopupPvp", 10112: "POPUP_OPCIONES_BATALLA_ESTRATEGIA", 11818: "btnAttackLog", 12134:
-             "POPUP_CHOOSE_YOUR_DRAGON", 13758: "btnRanking", 22545: "openPopupBattleOptions", 23653: "onDeactivate"}
+             "POPUP_CHOOSE_YOUR_DRAGON", 192: "buildingArray", 317: "activation", 2704: "mc", 3018: "activation",
+             8694: "minTime", 9400: "initedContainedUnits", 9989: "collected_at", 13758: "btnRanking", 22545: "openPopupBattleOptions", 23653: "onDeactivate"}
 
     def __init__(self, kod, kapsam, yerel=None):
         self.cagrilar = []
@@ -1316,8 +1317,26 @@ class _Calistir:
             elif i.ad == "constructprop":
                 arg = [y.pop() for _ in range(i.isl[1])][::-1]
                 y.append(y.pop()(*arg))
-            elif i.ad == "returnvoid":
+            elif i.ad in ("returnvoid", "returnvalue"):
                 break
+            elif i.ad in ("nop", "label", "coerce_a", "pushscope", "kill"):
+                pass
+            elif i.ad == "not":
+                y.append(not y.pop())
+            elif i.ad in ("equals", "greaterthan", "greaterequals"):
+                b, a = y.pop(), y.pop()
+                y.append({"equals": a == b, "greaterthan": a > b, "greaterequals": a >= b}[i.ad])
+            elif i.ad == "getlocal":
+                y.append(yerel[i.isl[0]])
+            elif i.ad.startswith("setlocal"):
+                yerel[i.isl[0] if i.isl else int(i.ad[-1])] = y.pop()
+            elif i.ad == "nextvalue":
+                n, nesne = y.pop(), y.pop()
+                y.append(nesne[n - 1])
+            elif i.ad == "hasnext2":
+                nesne, n = i.isl
+                yerel[n] += 1
+                y.append(yerel[n] <= len(yerel[nesne]))
             elif i.ad == "pushshort":
                 y.append((i.isl[0] & 0xFFFF ^ 0x8000) - 0x8000)
             elif i.ad == "pushbyte":
@@ -1614,6 +1633,72 @@ class EjderhaVeSavunmaTestleri(unittest.TestCase):
                     for i in a0.coz(g).values() if i.isl and i.ad in ("getproperty", "getlex", "callproperty", "callpropvoid")
                     and i.isl[0] == 23653]
         self.assertEqual(kullanan, [])
+
+
+class YarimHaritaTestleri(unittest.TestCase):
+    """DNT-88: eğitimdeki köy yavaş kurulurken ağaçlar siliniyor, sayaç çöküyor, ekran bomboş kalıyordu."""
+
+    def _yamala(self):
+        self.once = _do_abc(["x"]) + swf_yama._ISLEME_KURALI
+        sayac = swf_yama._u30_yaz(len(swf_yama._ETKIN_SAYAC_KOD)) + swf_yama._ETKIN_SAYAC_KOD
+        yeni, sayi = swf_yama.yarim_haritayi_koru(self.once + sayac)
+        self.assertEqual((sayi, len(yeni)), (1, len(self.once + sayac)))
+        return yeni[len(_do_abc(["x"])):len(self.once)], yeni[-len(swf_yama._ETKIN_SAYAC_KOD):]
+
+    def _isler_mi(self, egitim, kip, hazir):
+        kural, _ = self._yamala()
+        kural = kural[:-3] + b"\x47"  # ardından gelen getlex PopupCollect yerine returnvoid
+        ana = {"tutorialMode": egitim, "gameModeCurrent": kip, "initedContainedUnits": hazir}
+        kapsam = {"Base": {"Main": ana}, "GameMode": {"NORMAL": 0}}
+        return _Calistir(kural, kapsam, {0: {"activation": 3}}).son == len(kural)
+
+    def test_harita_kurulmadan_bina_islemez(self):
+        # Beklenen: oyunun eğitim dışı kuralı (IsoElement/tick@110-156), eğitimde de aynı
+        for egitim in (False, True):
+            self.assertFalse(self._isler_mi(egitim, 0, False))
+            self.assertTrue(self._isler_mi(egitim, 0, True))
+            self.assertTrue(self._isler_mi(egitim, 1, False))  # kendi köyü değilse kural yok (değişmedi)
+
+    def _etkin_mi(self, binalar):
+        _, kod = self._yamala()
+        c = _Calistir(kod, {"Base": {"Main": {"buildingArray": binalar}}}, {0: {"minTime": 60}})
+        return c.yigin[-1]
+
+    def test_sayac_resmi_olmayan_binada_cokmez(self):
+        hazir = {"mc": {"activation": 100, "collected_at": 100}}
+        suruyor = {"mc": {"activation": 10, "collected_at": 5}}
+        self.assertIs(self._etkin_mi([{"mc": None}]), False)
+        self.assertIs(self._etkin_mi([suruyor, {"mc": None}, suruyor]), False)
+        # setTimer@91-279 etkin sayaç varsa bütün binaların mc'sini okur: biri boşsa "yok" denmeli
+        self.assertIs(self._etkin_mi([{"mc": None}, hazir]), False)
+        self.assertIs(self._etkin_mi([suruyor, hazir]), True)   # asıl davranış aynı
+        self.assertIs(self._etkin_mi([suruyor]), False)
+        self.assertIs(self._etkin_mi([]), False)
+
+    def test_govdelerden_biri_eksikse_dokunmaz(self):
+        govde = _do_abc(["x"]) + swf_yama._ISLEME_KURALI
+        self.assertEqual(swf_yama.yarim_haritayi_koru(govde), (govde, 0))
+
+    def test_gercek_istemcide(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        et = [e for _, e in abc_etiketleri(open(yol, "rb").read()) if b"spawnRemainingResources" in e][0]
+        yeni, sayi = swf_yama.yarim_haritayi_koru(et)
+        self.assertEqual((sayi, len(yeni)), (1, len(et)))
+        a = Abc(yeni)
+        yontem = {v: k for k, v in a.yontem_adlari().items()}
+        tick = a.coz(a.govdeler[yontem["IsoElement/tick"]])
+        self.assertEqual([tick[p].ad for p in (110, 118, 119, 156)], ["pushtrue", "dup", "iffalse", "returnvoid"])
+        etkin = a.coz(a.govdeler[yontem["CountdownTimer/checkForActives"]])
+        self.assertEqual((a.ad(etkin[73].isl[0]), etkin[76].ad, etkin[76].hedefler[0]), ("mc", "iffalse", 140))
+        self.assertIn(90, etkin)
+        sonuc = swf_yama.turkcelestir(open(yol, "rb").read())
+        veri = sonuc[0] if isinstance(sonuc, tuple) else sonuc
+        self.assertNotIn(swf_yama._ISLEME_KURALI, swf_yama._govde(veri))  # turkcelestir yamayı uygular
 
 
 class TamEkranBoyuTestleri(unittest.TestCase):
