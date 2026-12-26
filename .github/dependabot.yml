@@ -5,8 +5,18 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:  # haftada tek PR
+      python:
+        patterns: ["*"]
+    ignore:
+      # PyInstaller 6.10+ bu sürümü dışlar (S-76, #90)
+      - dependency-name: pefile
+        versions: ["2024.8.26"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]

@@ -143,11 +143,17 @@ class Proje(unittest.TestCase):
             self.assertIn(f'python-version: "{surum}"', f.read())
 
     def test_python_bagimliliklari_requirements_ile_ayni(self):
+        """Sürümler Gradle'a elle yazılmaz, requirements.txt'ten okunur: Dependabot yalnızca o dosyayı değiştirir, ikinci
+        bir liste her güncellemede geride kalıyordu (#88, #89, #92)."""
+        gradle = self.oku("app", "build.gradle.kts")
+        self.assertEqual(re.findall(r'install\("[^"]*"', gradle), [])
+        self.assertIn('rootDir.resolve("../requirements.txt").readLines()', gradle)
+        self.assertIn(".forEach { install(it) }", gradle)
+        # Süzgeç yalnızca boş satırı, açıklamayı ve brotli'yi atar; kalan her satır sabit sürümlü tek paket olmalı
         with open(os.path.join(KOK, "requirements.txt"), encoding="utf-8") as f:
-            gerekli = {s.strip().lower() for s in f if s.strip() and not s.startswith("#")}
-        kurulan = {s.lower() for s in re.findall(r'install\("([\w.-]+==[\w.]+)"\)', self.oku("app", "build.gradle.kts"))}
-        # brotli isteğe bağlı (yalnızca Ruffle'ı önceden sıkıştırır); Android'de gzip yeter
-        self.assertEqual(kurulan, {s for s in gerekli if not s.startswith("brotli==")})
+            for satir in map(str.strip, f):
+                if satir and not satir.startswith("#"):
+                    self.assertRegex(satir, r"^[\w.-]+==[\w.]+$")
 
     def test_tam_ekran(self):
         java = self.oku("app", "src", "main", "java", "io", "github", "lahmacunveayran", "socialempirestr",

@@ -63,18 +63,10 @@ chaquopy {
     defaultConfig {
         version = "3.11"
         pip {
-            // requirements.txt ile aynı sürümler (DGV-08); brotli Android'de yok (gzip yeter)
-            install("flask==3.1.3")
-            install("waitress==3.0.2")
-            install("jsonpatch==1.43")
-            install("blinker==1.9.0")
-            install("click==8.5.0")
-            install("itsdangerous==2.2.0")
-            install("Jinja2==3.1.6")
-            install("jsonpointer==3.9")
-            install("MarkupSafe==3.0.3")
-            install("Werkzeug==3.1.9")
-            install("hijridate==2.6.0")
+            // Sürümler tek yerde: requirements.txt (DGV-08). brotli Android'de yok (gzip yeter)
+            rootDir.resolve("../requirements.txt").readLines().map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("brotli==") }
+                .forEach { install(it) }
         }
     }
     sourceSets {
