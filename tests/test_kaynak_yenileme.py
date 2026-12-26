@@ -7,6 +7,7 @@ haritası o gün yüklenmediyse 1, yüklendiyse 0, ertesi gün yine 1.
 """
 
 import datetime
+import json
 import unittest
 
 from ortak import KOK  # noqa: F401
@@ -187,6 +188,48 @@ class HalkaTemizligi(unittest.TestCase):
 
     def setUp(self):
         self.uid = server.new_village()
+
+
+class IkinciKasaba(unittest.TestCase):
+    """DNT-73. TownManager$/loadTown@120-132 kasaba değiştirirken Base.Main.loadMap(kendi kimliği, kasaba) çağırır,
+    Base/realLoadMap@130-169 bunu `user` olarak yollar; istek yine kendi haritasıdır (Ruffle'da görüldü)."""
+
+    def setUp(self):
+        from oyun import komutlar
+        self.komutlar = komutlar
+        self.uid = server.new_village()
+        self.tarayici = server.app.test_client()
+        self.tarayici.post("/", data={"USERID": self.uid, "GAMEVERSION": "SocialEmpires1.4.07sec_fixed.swf"})
+        self.kayit = session(self.uid)
+        self.kayit["maps"].append({**json.loads(json.dumps(self.kayit["maps"][0])), "race": "t", "id": 1})
+
+    def yukle(self, **ek):
+        return self.tarayici.post(INFO, data={"USERID": self.uid, "map": 1, **ek}).get_json()
+
+    def test_kendi_kimligiyle_istenen_harita_kendi_kasabasidir(self):
+        self.komutlar._SON_PAKET[self.uid] = ("eski", "paket")
+        veri = self.yukle(user=self.uid)
+        self.assertEqual(veri["map"]["race"], "t")
+        self.assertEqual(self.kayit["playerInfo"]["acik_kasaba"], 1)
+        self.assertNotIn(self.uid, self.komutlar._SON_PAKET)  # realLoadMap@97-103: komut numarası 1'den başlar
+        self.assertIs(self.komutlar._EVDE.get(self.uid), True)
+
+    def test_kasaba_irklari_gider_kayda_yazilmaz(self):
+        """TownManager$/getSecondRace@2-28: maps[1].r."""
+        for ek in ({}, {"user": self.uid}):
+            self.assertEqual(self.yukle(**ek)["playerInfo"]["maps"], [{"r": "h"}, {"r": "t"}])
+        self.assertNotIn("maps", self.kayit["playerInfo"])
+
+    def test_mantiksal_deger_sayi_gider(self):
+        """OData/set@91-368: Boolean OString olur, "false" doğru sayılır; PlayerStatus.dartsHasFree Boolean yuvadır."""
+        self.kayit["privateState"].update(dartsHasFree=False, dartsGotExtra=False)
+        self.kayit["maps"][1]["currentQuestVars"] = {"a": [False, True]}
+        self.kayit["maps"][1]["currentQuestVarsGorev"] = self.kayit["maps"][1].get("idCurrentTreasure", 0)
+        veri = self.yukle()
+        self.assertIs(type(veri["privateState"]["dartsHasFree"]), int)
+        self.assertEqual(veri["privateState"]["dartsHasFree"], 0)
+        self.assertEqual([type(x) for x in veri["map"]["currentQuestVars"]["a"]], [int, int])
+        self.assertIs(self.kayit["privateState"]["dartsHasFree"], False)  # kayıt değişmez
 
 
 if __name__ == "__main__":

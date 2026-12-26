@@ -223,7 +223,10 @@ def get_player_info_response():
     uid = request.values.get("USERID", "")
     kullanici = request.values.get("user")
     harita_no = _istek_tami("map", 0)
-    if kullanici is None:
+    # Kasaba değiştirince (TownManager$/loadTown@120-132) istemci kendi kimliğini user olarak yollar ve komut numarasını
+    # 1'e alır (Base/realLoadMap@61-103): bu da kendi haritasıdır. Komşu sayılırsa açık kasaba değişmez, paketleri
+    # "tekrar" sanılıp atılır, kaynak günü yazılmaz (DNT-73).
+    if kullanici is None or (gecerli_uid(uid) and kullanici == uid):
         paket_gecmisini_sil(uid)
         kayit = kayit_oturumu(uid) if gecerli_uid(uid) else None
         if kayit is None:
@@ -244,7 +247,7 @@ def get_player_info_response():
             return (get_player_info(uid, harita_no), 200)
     if gecerli_uid(uid):
         # DNT-49: Base/realLoadMap @129-169 user'ı yalnızca loadMapParams.userId doluysa ekler: komşu ya da görev haritası
-        yer_bildir(uid, kullanici == uid)
+        yer_bildir(uid, False)
     if neighbor_session(kullanici) is None and kullanici.startswith("100000"):
         return get_quest_map(kullanici)  # görev (quest) haritası
     return (get_neighbor_info(kullanici, harita_no), 200)

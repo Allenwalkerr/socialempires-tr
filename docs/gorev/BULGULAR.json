@@ -4,7 +4,7 @@
   "devam_noktasi": {
     "faz": "1.4.07'ye tam geçiş (KAR-08)",
     "madde": "GEC-09",
-    "sonraki_adim": "Bulut oturumu 12.11.2026. #59 … #79 birleşti; v0.1.0-deneme2 yayında. #80, #81, #82 birleşti (#82: DNT-61…64, KAR-36; asker paketleri ve ağaç/taş/altının günde bir yenilenmesi). Sahibinin ilk oyunda bildirdiklerinin hepsi kapandı; savaştan sonra askerlerin yeri doğrulandı (TST-07 notu). Açık: (1) DNT-63: sahibinin sol panelde gördüğü üçüncü simge (sahibi: 'kalsın', bekletiliyor); (2) açık artırma: biçimi belirlendi, sahibi 'şimdilik kalsın' dedi (KAR-38); (3) Prenses hikâye serisi: 30 görevin her biri oyunda açıldı, çökme ve hata yok (DNT-50); görevlerin savaşla oynanması denenmedi. Sonra GEC-09: sahibi tablette şimdilik sorun görmedi; v0.1.0 etiketi sahibinin onayıyla. Altın Belediye ev sınırı 100 kalır (KAR-37). Yeni oturumda: git config user.name lahmacunveayran (S-65). 12.11.2026 gece, sahibi 'dur, limitim yenilenince devam' dedi. Yarım kalanlar: (a) DNT-65 (hikâye görevi kampı) bu dalda, PR'ı açılıp birleştirilecek (sahibine sor); (b) seferde (görev adası) ada bitince zorluk seçilemiyor, yıldız kazanılmıyor: incelenmedi; (c) bot köylerine profil resmindeki birlik ve ona uygun dekorasyon (sahibinin fikri): planlanacak; (d) tam ekran: eski videoda arayüz farklı görünüyor (sahibinin görseli), karşılaştırılacak; (e) v0.1.0-deneme3 sürümü yayında (sahibi etiketi açtı). 12.11.2026 ikinci yarı: ölçüme dayalı yol haritası yazıldı (docs/YOL_HARITASI_2.md, araclar/yol_haritasi_olcum.py; YOL-01…03). Seferdeki zorluk sorununun kökü bulundu (DNT-66: questsRank yazılmıyor). Sıradaki: Faz 1 = DNT-65'in birleşmesi ve DNT-66'nın düzeltmesi, ikisi aynı deneme sürümünde. 14.11.2026: #85 (DNT-68 kamp sayacı, DNT-69 Yılbaşı resmi, DNT-70 tam ekran) sahibinin onayıyla birleştiriliyor. 0926 ile 1.4.07 tam karşılaştırması bitti (DNT-71…83). Sahibi 'getir' dedi: sıradaki iş kaybolan özellikleri geri getirmek (önerilen sıra: DNT-71 hikâye penceresi, DNT-72 kamp geri sayımı, DNT-73 dart ve ırk seçici, DNT-77 ejderhanı seç, DNT-78 hayatta kalma, DNT-79 savunma stratejisi, DNT-80 Add Cash), her biri Ruffle'da ekran görüntüsüyle. Sahibi oyunun takıldığını söyledi: aynı köyde eski ve yeni sürümün kare hızı ölçülecek. 26.12.2026 (dal claude/nifty-turing-e7zrrw, PR yok): #84 ve #85 birleşti. DNT-71 ve DNT-72 yapıldı, sınandı. Sıradaki: DNT-73, sonra 77…80; kare hızı ölçümü."
+    "sonraki_adim": "Bulut oturumu 12.11.2026. #59 … #79 birleşti; v0.1.0-deneme2 yayında. #80, #81, #82 birleşti (#82: DNT-61…64, KAR-36; asker paketleri ve ağaç/taş/altının günde bir yenilenmesi). Sahibinin ilk oyunda bildirdiklerinin hepsi kapandı; savaştan sonra askerlerin yeri doğrulandı (TST-07 notu). Açık: (1) DNT-63: sahibinin sol panelde gördüğü üçüncü simge (sahibi: 'kalsın', bekletiliyor); (2) açık artırma: biçimi belirlendi, sahibi 'şimdilik kalsın' dedi (KAR-38); (3) Prenses hikâye serisi: 30 görevin her biri oyunda açıldı, çökme ve hata yok (DNT-50); görevlerin savaşla oynanması denenmedi. Sonra GEC-09: sahibi tablette şimdilik sorun görmedi; v0.1.0 etiketi sahibinin onayıyla. Altın Belediye ev sınırı 100 kalır (KAR-37). Yeni oturumda: git config user.name lahmacunveayran (S-65). 12.11.2026 gece, sahibi 'dur, limitim yenilenince devam' dedi. Yarım kalanlar: (a) DNT-65 (hikâye görevi kampı) bu dalda, PR'ı açılıp birleştirilecek (sahibine sor); (b) seferde (görev adası) ada bitince zorluk seçilemiyor, yıldız kazanılmıyor: incelenmedi; (c) bot köylerine profil resmindeki birlik ve ona uygun dekorasyon (sahibinin fikri): planlanacak; (d) tam ekran: eski videoda arayüz farklı görünüyor (sahibinin görseli), karşılaştırılacak; (e) v0.1.0-deneme3 sürümü yayında (sahibi etiketi açtı). 12.11.2026 ikinci yarı: ölçüme dayalı yol haritası yazıldı (docs/YOL_HARITASI_2.md, araclar/yol_haritasi_olcum.py; YOL-01…03). Seferdeki zorluk sorununun kökü bulundu (DNT-66: questsRank yazılmıyor). Sıradaki: Faz 1 = DNT-65'in birleşmesi ve DNT-66'nın düzeltmesi, ikisi aynı deneme sürümünde. 14.11.2026: #85 (DNT-68 kamp sayacı, DNT-69 Yılbaşı resmi, DNT-70 tam ekran) sahibinin onayıyla birleştiriliyor. 0926 ile 1.4.07 tam karşılaştırması bitti (DNT-71…83). Sahibi 'getir' dedi: sıradaki iş kaybolan özellikleri geri getirmek (önerilen sıra: DNT-71 hikâye penceresi, DNT-72 kamp geri sayımı, DNT-73 dart ve ırk seçici, DNT-77 ejderhanı seç, DNT-78 hayatta kalma, DNT-79 savunma stratejisi, DNT-80 Add Cash), her biri Ruffle'da ekran görüntüsüyle. Sahibi oyunun takıldığını söyledi: aynı köyde eski ve yeni sürümün kare hızı ölçülecek. 26.12.2026 (dal claude/nifty-turing-e7zrrw, PR yok): #84 ve #85 birleşti. DNT-71 ve DNT-72 yapıldı, sınandı. Sıradaki: DNT-73, sonra 77…80; kare hızı ölçümü. DNT-73 ve DNT-78 de yapıldı (dünya menüsünde Kasaba, Dart, Direniş); DNT-84, 85 bulundu ve düzeltildi. Sıradaki: DNT-77, 79, 80, kare hızı; DNT-86 sahibine sorulacak."
   },
   "maddeler": [
     {
@@ -3132,13 +3132,13 @@
       "baslik": "Dart oyunu ve dünya/ırk seçici (ikinci kasaba) menüsüne oyundan ulaşılamıyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "acik",
+      "durum": "ci_bekliyor",
       "isaret": "✔",
-      "kanit": "0926 ile 1.4.07 bayt kodu karşılaştırması (14.11.2026; betikler scratchpad/karsilastirma). 0926 GuiManager/createButtonsHerramientas oyunlar düğmesini, abrirDarts ve abrirSelectorMundo'yu bağlar. 1.4.07'de gamesButton.visible=false; abrirDarts ve checkForDartsPopup'ı çağıran yok (kendim aradım); openPopupRaceSelector yalnızca AdminPanel ve JS geri çağrısı openTrolls'tan (Base/init kaydeder), depodaki sayfalar openTrolls'u çağırmıyor. Sunucunun darts_* komutları bu yüzden kullanılmıyor.",
-      "test": null,
+      "kanit": "0926 ile 1.4.07 bayt kodu karşılaştırması (14.11.2026; betikler scratchpad/karsilastirma). 0926 GuiManager/createButtonsHerramientas oyunlar düğmesini, abrirDarts ve abrirSelectorMundo'yu bağlar. 1.4.07'de gamesButton.visible=false; abrirDarts ve checkForDartsPopup'ı çağıran yok (kendim aradım); openPopupRaceSelector yalnızca AdminPanel ve JS geri çağrısı openTrolls'tan (Base/init kaydeder), depodaki sayfalar openTrolls'u çağırmıyor. Sunucunun darts_* komutları bu yüzden kullanılmıyor. Düzeltildi (26.12.2026, YAMA_SURUMU 27): düğmeler ve menü 1.4.07'de çizimde ekran dışına itilmiş (gamesButton x 870, iconMenuGames x 837; oyun 760 geniş). Eski yeri 1.4.07'nin genişleyen BUILD düğmesinin altında kaldığı için (Ruffle'da görüldü) menü dünya simgesinin menüsünün soluna kondu. Kasaba seçici 0926'da da çalışmıyordu: TownManager.init'i çağıran yok (TypeError #1009); sunucu playerInfo.maps yollar. Ruffle'da: dart atıldı, ödül geldi, yenileyince '20 ile yeniden oyna'; 22 nakitle trol kasabası açıldı, gidiş ve dönüş çalıştı; komşudan dönünce menü yine açıldı; konsolda hata yok.",
+      "test": "tests/test_swf_yama.py GizliDugmeTestleri; tests/test_kaynak_yenileme.py IkinciKasaba",
       "pr": null,
       "onay": null,
-      "notlar": "Sahibine soruldu: geri getirilsin mi (1.4.07'yi yapanlar bilerek kapatmış olabilir)."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026)."
     },
     {
       "id": "DNT-74",
@@ -3197,13 +3197,13 @@
       "baslik": "Hayatta kalma kipine oyundan girilemiyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "acik",
+      "durum": "ci_bekliyor",
       "isaret": "✔",
-      "kanit": "0926 ile 1.4.07 tam karşılaştırması (14.11.2026; scratchpad/karsilastirma/siniflandirma.md: 1c 181 satır, ölü 39, yalnız-eski 311 sınıf; her satır KAYIP/TASINDI/ONEMSIZ). 1.4.07 Base/processMap@514-541 arenayı (ID_BUILDING_SURVIVAL_ARENA) haritaya koymaz; createButtonsHerramientas@1130-1150 survivalButton'u gizler; openPopupSurvival'ı yalnızca AdminPanel çağırır (kendim aradım).",
-      "test": null,
+      "kanit": "0926 ile 1.4.07 tam karşılaştırması (14.11.2026; scratchpad/karsilastirma/siniflandirma.md: 1c 181 satır, ölü 39, yalnız-eski 311 sınıf; her satır KAYIP/TASINDI/ONEMSIZ). 1.4.07 Base/processMap@514-541 arenayı (ID_BUILDING_SURVIVAL_ARENA) haritaya koymaz; createButtonsHerramientas@1130-1150 survivalButton'u gizler; openPopupSurvival'ı yalnızca AdminPanel çağırır (kendim aradım). Düzeltildi (26.12.2026, YAMA_SURUMU 27, DNT-73 ile aynı yama): survivalButton ve yazısı yeniden görünür, 0926'daki gibi bağlanır (20. seviyeden itibaren). Ruffle'da 'HARİTA SEÇ' penceresi açıldı, Lanetli Mısır haritasına girildi, 'Savaşı Başlat'tan sonra '1. DÜŞMAN DALGASI GELİYOR!!!' göründü; konsolda hata yok. Denenmedi: dalgaların sonuna kadar oynanıp ödül alınması. Arena binası (ID_BUILDING_SURVIVAL_ARENA) hâlâ haritaya konmuyor; düğme yetiyor.",
+      "test": "tests/test_swf_yama.py GizliDugmeTestleri",
       "pr": null,
       "onay": null,
-      "notlar": "Geri getirilip getirilmeyeceği sahibine soruldu (14.11.2026)."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026)."
     },
     {
       "id": "DNT-79",
@@ -3269,6 +3269,45 @@
       "pr": null,
       "onay": null,
       "notlar": "Geri getirilip getirilmeyeceği sahibine soruldu (14.11.2026)."
+    },
+    {
+      "id": "DNT-84",
+      "baslik": "Kasaba değiştirince sunucu kendi haritasını komşu haritası sayıyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Ruffle'da ikinci kasabada menü açılınca TypeError #1009 (playerInfo.maps yok) ile yakalandı. TownManager$/loadTown@120-132 loadMap(kendi kimliği, kasaba) çağırır, Base/realLoadMap@61-169 user yollar ve komut numarasını 1'e alır. Sunucu user gelince get_neighbor_info'ya gidiyordu: açık kasaba (acik_kasaba) değişmiyor, paket geçmişi silinmiyor, kaynak günü yazılmıyordu. user kendi kimliğiyse artık kendi haritası sayılır.",
+      "test": "tests/test_kaynak_yenileme.py IkinciKasaba",
+      "pr": null,
+      "onay": null,
+      "notlar": "1.4.07'de kasaba seçici kapalı olduğu için görünmüyordu; DNT-73 ile açıldı."
+    },
+    {
+      "id": "DNT-85",
+      "baslik": "Kayıttaki false değerleri istemcide doğru sayılıyordu: dart hakkı sayfa yenilenince geri geliyordu",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "OData/set@91-368 Boolean için OString kurar; OData/get v 'false' metnini verir, PlayerStatus.dartsHasFree (Boolean yuva) doğru olur. Ruffle'da: atıştan sonra yenilenen sayfada 'Oyna' (bedava) çıktı, darts_shoot_balloon [1, 0, 0] geldi. Sunucu artık playerInfo, map ve privateState'te 1/0 yollar; sonra '20 ile yeniden oyna' çıktı.",
+      "test": "tests/test_kaynak_yenileme.py IkinciKasaba",
+      "pr": null,
+      "onay": null,
+      "notlar": "dartsGotExtra da hep doğru sayılıyordu: bütün birimleri toplama ödülü verilmezdi."
+    },
+    {
+      "id": "DNT-86",
+      "baslik": "Trol kasabası insan binalarıyla kuruluyor",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "acik",
+      "isaret": "✔",
+      "kanit": "Ruffle'da (26.12.2026): 22 nakitle açılan ikinci kasabada belediye ve evler insan binası, nüfus 3/0. oyun/komutlar.py buy_map villages/initial.json'daki insan köyünü race 't' ile kopyalar. Oyunun özgün trol başlangıç köyü arşivde aranmadı.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "Sahibine sorulacak: trol binalarıyla başlasın mı."
     }
   ]
 }

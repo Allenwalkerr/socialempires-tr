@@ -543,7 +543,7 @@ def buy_map(save, a):
     yeni.update({"id": 1, "race": a.metin(2) or "h", "timestamp": timestamp_now()})
     save["maps"].append(yeni)
     pi = save["playerInfo"]
-    for alan, varsayilan in (("map_names", "Troll Empire"), ("map_sizes", 0)):
+    for alan, varsayilan in (("map_names", "Trol İmparatorluğu"), ("map_sizes", 0)):
         liste = pi.setdefault(alan, [])
         if len(liste) < 2:
             liste.append(varsayilan if alan == "map_names" or not liste else liste[0])

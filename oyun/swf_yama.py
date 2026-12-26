@@ -29,7 +29,7 @@ from oyun import swf_font
 from oyun.yollar import ASSETS_DIR, CEVIRI_DIR
 TR_FONTLARI = ("tr_ArialRoundedBold.swf", "tr_ErasBold.swf")
 _URETIM_KILIDI = threading.Lock()
-YAMA_SURUMU = b"26"  # yama mantığı değişince artırın (önbellek yenilensin)
+YAMA_SURUMU = b"27"  # yama mantığı değişince artırın (önbellek yenilensin)
 SOZLUK = os.path.join(CEVIRI_DIR, "arayuz_tr.json")
 
 _ETIKET = re.compile(r"<[^>]+>")
@@ -775,6 +775,93 @@ def kamp_sayaci(t: bytes):
     return t.replace(capa, _u30_yaz(len(yeni)) + yeni), 1
 
 
+# Dart ve ikinci kasaba menüsü (DNT-73) ile dünya menüsündeki hayatta kalma düğmesi (DNT-78). Düğmeler, resimleri ve
+# pencereleri 1.4.07'de duruyor; createButtonsHerramientas onları gizler ya da bağlamaz, çubuğun (bgBar) çiziminde de oyunlar
+# düğmesi (gamesButton) x 870'e, menüsü (iconMenuGames) x 837'ye itilmiş (oyun 760 geniş). Düğmeleri bağlayan kod 0926
+# GuiManager/createButtonsHerramientas@894-911 ve @1031-1072 (survivalButton), @1201-1292 (iconMenuGames). Oyunlar düğmesi
+# eski yerine (726) konamaz: 1.4.07'nin genişleyen BUILD düğmesinin (642…749) üstüne biner (Ruffle'da görüldü). Bunun yerine
+# menüsü dünya menüsünün (iconMenuWorld) soluna, onun çocuğu olarak konur; dünya simgesiyle açılır, onunla kapanır.
+# Ek, yöntemin son returnvoid'inden (@1455) öncedir; @1421'deki dal ekin başına düşer.
+# iconMenuGames'in çocukları (DefineSprite 169, derinlik sırasıyla): 0 zemin, 1 herramientaDarts, 2 herramientaSelectorMundo,
+# 3 dartsText, 4 txtSelectorMundo. "herramientaDarts" ve "dartsText" adları 1.4.07'nin ad tablosunda olmadığı için
+# getChildAt ile alınırlar. Çok adlar: iconMenuGames 5133, iconMenuWorld 635, survivalButton 25664, survivalText 28390,
+# getChildAt 178, addChild 46, addEventListener 20, MouseEvent 16 (CLICK 74, MOUSE_OVER 240, MOUSE_OUT 239), x 23, y 22,
+# abrirDarts 25898, abrirSelectorMundo 23912, openPopupSurvival 25666, showTooltipWorld 11324, removeTooltipWorld 10170,
+# TextFieldUtil 24, setHTML 26, Language 11, getLiteral 19, ICON_MENU_GAME_DARTS 14266, ICON_MENU_WORLD_SURVIVAL 17350.
+def _oku(ad):
+    return b"\x66" + _u30_yaz(ad)  # getproperty
+
+
+def _dinle(nesne, olay, islev):
+    """nesne.addEventListener(MouseEvent.olay, this.islev)"""
+    return nesne + b"\x60\x10" + _oku(olay) + b"\xd0" + _oku(islev) + b"\x4f\x14\x02"
+
+
+def _yazi(nesne, ad):
+    """TextFieldUtil.setHTML(nesne, Language.getLiteral(Language.ad))"""
+    return b"\x60\x18" + nesne + b"\x60\x0b\x60\x0b" + _oku(ad) + b"\x46\x13\x01" + b"\x4f\x1a\x02"
+
+
+_CUBUK = b"\xd0" + _oku(148)                             # this.bgBar
+_OYUN_MENUSU = _CUBUK + _oku(5133)
+_DUNYA_MENUSU = _CUBUK + _oku(635)
+_HAYATTA_KALMA = _DUNYA_MENUSU + _oku(25664)
+_HAYATTA_KALMA_YAZISI = _DUNYA_MENUSU + _oku(28390)
+_GORUNUR = b"\x61\x22"                                   # setproperty visible
+OYUN_MENUSU_X, OYUN_MENUSU_Y = -70, -71                  # dünya menüsüne göre: solunda, altı çubuğun üstünde
+
+
+def _cocuk(n):
+    return _OYUN_MENUSU + b"\x24" + bytes([n]) + b"\x46" + _u30_yaz(178) + b"\x01"
+
+
+DUGME_EKI = b"".join((
+    _OYUN_MENUSU, b"\x24", bytes([OYUN_MENUSU_X & 255]), b"\x61\x17", _OYUN_MENUSU, b"\x24", bytes([OYUN_MENUSU_Y & 255]), b"\x61\x16",
+    _DUNYA_MENUSU, _OYUN_MENUSU, b"\x4f\x2e\x01",         # iconMenuWorld.addChild(iconMenuGames)
+    _dinle(_cocuk(1), 74, 25898), _dinle(_cocuk(2), 74, 23912), _yazi(_cocuk(3), 14266),
+    _HAYATTA_KALMA, b"\x26", _GORUNUR, _HAYATTA_KALMA_YAZISI, b"\x26", _GORUNUR,
+    _dinle(_HAYATTA_KALMA, 74, 25666), _dinle(_HAYATTA_KALMA, 240, 11324), _dinle(_HAYATTA_KALMA, 239, 10170),
+    _yazi(_HAYATTA_KALMA_YAZISI, 17350)))
+DUGME_EKI_YERI = 1455
+# openWorldMenu@61-69 oyun menüsünü gizler (0926'da ayrı menüydü); dünya menüsünün içinde olduğu için sonda yine görünür olur.
+OYUN_MENUSU_EKI = _OYUN_MENUSU + b"\x26" + _GORUNUR
+OYUN_MENUSU_YERI = 120                                   # SIG_WORLD_BUTTON_CLICKED.dispatch'ten önce; @97 buraya atlar
+# Kasaba seçici (PopupRaceSelector) TownManager.hasSecondTown() ile maps.length'e bakar; TownManager.init(maps)'i 0926'da da
+# 1.4.07'de de çağıran yok (maps null: "TypeError #1009 … TownManager$/hasSecondTown", Ruffle'da görüldü). Pencere açılmadan
+# önce sunucunun yolladığı playerInfo.maps (oyun/oyuncu.py; her kasabanın ırkı, getSecondRace maps[1].r okur) verilir.
+# Çok adlar: TownManager 1889, init 228, Player 41, playerInfo 1057, maps 8480.
+KASABA_EKI = b"\x60" + _u30_yaz(1889) + b"\x60\x01" + _oku(41) + _oku(1057) + _oku(8480) + b"\x4f" + _u30_yaz(228) + b"\x01"
+# (gövde boyu, crc32, ek yeri, ek, gereken max_stack); gövdeler uzun olduğu için tamamı yerine özeti yazılı
+DUGME_YAMALARI = ((1456, 823342014, DUGME_EKI_YERI, DUGME_EKI, 6), (131, 535431860, OYUN_MENUSU_YERI, OYUN_MENUSU_EKI, 2),
+                  (35, 4043657853, 2, KASABA_EKI, 2))
+
+
+def _ozetle_bul(t: bytes, boy: int, ozet: int):
+    """Boyu ve crc32'si verilen yöntem gövdesinin (uzunluk alanı dahil) başladığı yer; tek değilse None."""
+    bas = _u30_yaz(boy) + b"\xd0\x30"  # getlocal_0, pushscope
+    yerler, p = [], t.find(bas)
+    while p >= 0:
+        kod = p + len(bas) - 2
+        if zlib.crc32(t[kod:kod + boy]) == ozet:
+            yerler.append(p)
+        p = t.find(bas, p + 1)
+    return yerler[0] if len(yerler) == 1 else None
+
+
+def gizli_dugmeleri_ac(t: bytes):
+    """(yeni_etiket, değişen): dart/ikinci kasaba menüsü ve hayatta kalma düğmesi (DNT-73, DNT-78); gövdelerden biri
+    beklenen değilse hiçbirine dokunmaz."""
+    if any(_ozetle_bul(t, boy, ozet) is None for boy, ozet, *_ in DUGME_YAMALARI):
+        return t, 0
+    for boy, ozet, yer, ek, yigin in DUGME_YAMALARI:
+        p = _ozetle_bul(t, boy, ozet)
+        kod = p + len(_u30_yaz(boy))
+        # gövde başlığı: max_stack, local_count, init_scope_depth, max_scope_depth (hepsi tek bayt)
+        baslik = bytes([max(yigin, t[p - 4])]) + t[p - 3:p]
+        t = t[:p - 4] + baslik + _u30_yaz(boy + len(ek)) + t[kod:kod + yer] + ek + t[kod + yer:]
+    return t, len(DUGME_YAMALARI)
+
+
 def turkcelestir(veri: bytes, sozluk=None):
     """SWF baytlarını alır, (yeni_swf_baytları, değişen_alan_sayısı) döndürür."""
     sozluk = _sozluk() if sozluk is None else sozluk
@@ -807,9 +894,10 @@ def turkcelestir(veri: bytes, sozluk=None):
             t, pencere = gorev_penceresi(t)
             t, ekran = tam_ekran_boyu(t)
             t, dugme = tam_ekran_dugmesi(t)
-            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme:
+            t, gizli = gizli_dugmeleri_ac(t)
+            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme or gizli:
                 cikti.append(_baslik(kod, len(t)) + t)
-                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme
+                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme + gizli
                 continue
         if kod in (swf_font.DEFINE_TEXT, swf_font.DEFINE_TEXT2):
             t = govde[bas:son]

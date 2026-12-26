@@ -1280,7 +1280,13 @@ class _Calistir:
              474: "currentQuestId", 594: "prepareInit", 786: "eTreasureChest", 1226: "setMapQuest", 1688: "_currentCount",
              4259: "mcTrolls", 5382: "countdownTimerOgres", 6494: "currentQuestProperties", 16185: "spawnQuestInMap",
              16345: "spawned", 19535: "deferredPopupQuestInfo", 20143: "setTimerOgres", 21102: "setTextOgres",
-             23807: "setVisibleTimerOgres", 24334: "openPopupQuestInfo"}
+             23807: "setVisibleTimerOgres", 24334: "openPopupQuestInfo", 11: "Language", 16: "MouseEvent", 19: "getLiteral",
+             20: "addEventListener", 22: "y", 23: "x", 24: "TextFieldUtil", 26: "setHTML", 41: "Player", 46: "addChild",
+             74: "CLICK", 178: "getChildAt", 228: "init", 239: "MOUSE_OUT", 240: "MOUSE_OVER", 635: "iconMenuWorld",
+             1057: "playerInfo", 1889: "TownManager", 5133: "iconMenuGames", 8480: "maps", 10170: "removeTooltipWorld",
+             11324: "showTooltipWorld", 14266: "ICON_MENU_GAME_DARTS", 17350: "ICON_MENU_WORLD_SURVIVAL",
+             23912: "abrirSelectorMundo", 25664: "survivalButton", 25666: "openPopupSurvival", 25898: "abrirDarts",
+             28390: "survivalText"}
 
     def __init__(self, kod, kapsam, yerel=None):
         self.cagrilar = []
@@ -1301,12 +1307,16 @@ class _Calistir:
                 arg = [y.pop() for _ in range(i.isl[1])][::-1]
                 nesne = y.pop()
                 self.cagrilar.append((ad, *arg))
+                sonuc = nesne.get(ad)
+                sonuc = sonuc(*arg) if callable(sonuc) else sonuc
                 if i.ad == "callproperty":
-                    y.append(nesne[ad])
+                    y.append(sonuc)
+            elif i.ad == "pushbyte":
+                y.append(i.isl[0] - 256 if i.isl[0] > 127 else i.isl[0])
             elif i.ad.startswith("push"):
                 y.append({"pushnull": None, "pushtrue": True, "pushfalse": False}.get(i.ad, i.isl[0] if i.isl else None))
-            elif i.ad == "getlocal_2":
-                y.append(yerel[2])
+            elif i.ad.startswith("getlocal_"):
+                y.append(yerel[int(i.ad[-1])])
             elif i.ad == "dup":
                 y.append(y[-1])
             elif i.ad == "pop":
@@ -1435,6 +1445,98 @@ class GorevPenceresiTestleri(unittest.TestCase):
         beklenen[tur] = ("pushbyte", (a.sabitler("PopupQuestInfo2")["TYPE_START"],))
         self.assertEqual(dizi(acan), beklenen)
         self.assertEqual(acan.max_yigin, hazine.max_yigin)
+
+
+class GizliDugmeTestleri(unittest.TestCase):
+    """DNT-73, DNT-78. Hangi düğmenin hangi işleve bağlandığının kaynağı 0926 GuiManager/createButtonsHerramientas@894-911,
+    @1031-1072, @1122-1171 (hayatta kalma) ve @1211-1292 (dart, kasaba seçici)."""
+
+    @staticmethod
+    def dinleyen(olaylar):
+        return {"addEventListener": lambda olay, islev: olaylar.append((olay, islev))}
+
+    def cubuk(self):
+        self.olay = {ad: [] for ad in ("dart", "kasaba", "direnis")}
+        self.cocuk = []
+        self.dart_yazi = {"ad": "dartsText"}
+        # DefineSprite 169'un derinlik sırası: zemin, herramientaDarts, herramientaSelectorMundo, dartsText, txtSelectorMundo
+        oyunlar = [{}, self.dinleyen(self.olay["dart"]), self.dinleyen(self.olay["kasaba"]), self.dart_yazi, {}]
+        self.oyun_menusu = {"visible": False, "x": 837, "getChildAt": lambda n: oyunlar[n]}
+        self.dunya = {"addChild": self.cocuk.append, "survivalText": {"visible": False},
+                      "survivalButton": {"visible": False, **self.dinleyen(self.olay["direnis"])}}
+        return {"iconMenuGames": self.oyun_menusu, "iconMenuWorld": self.dunya}
+
+    def test_dugmeler_baglanir(self):
+        yazilar = []
+        gui = {"bgBar": self.cubuk(), **{a: a for a in ("abrirDarts", "abrirSelectorMundo", "openPopupSurvival",
+                                                        "showTooltipWorld", "removeTooltipWorld")}}
+        kapsam = {"MouseEvent": {a: a for a in ("CLICK", "MOUSE_OVER", "MOUSE_OUT")},
+                  "TextFieldUtil": {"setHTML": lambda alan, yazi: yazilar.append((alan, yazi))},
+                  "Language": {"getLiteral": lambda ad: "yazı:" + ad,
+                               **{a: a for a in ("ICON_MENU_GAME_DARTS", "ICON_MENU_WORLD_SURVIVAL")}}}
+        c = _Calistir(swf_yama.DUGME_EKI, kapsam, {0: gui})
+        self.assertEqual((c.yigin, c.son), ([], len(swf_yama.DUGME_EKI)))
+        self.assertEqual(self.olay, {"dart": [("CLICK", "abrirDarts")], "kasaba": [("CLICK", "abrirSelectorMundo")],
+                                     "direnis": [("CLICK", "openPopupSurvival"), ("MOUSE_OVER", "showTooltipWorld"),
+                                                 ("MOUSE_OUT", "removeTooltipWorld")]})
+        self.assertTrue(self.dunya["survivalButton"]["visible"] and self.dunya["survivalText"]["visible"])
+        self.assertEqual(self.cocuk, [self.oyun_menusu])  # dünya menüsüyle açılıp kapanır
+        self.assertEqual([y for _, y in yazilar], ["yazı:ICON_MENU_GAME_DARTS", "yazı:ICON_MENU_WORLD_SURVIVAL"])
+        self.assertIs(yazilar[0][0], self.dart_yazi)
+        # Menü 69 birim geniş (DefineSprite 169 sınırları): dünya menüsünün solunda, ona değmeden
+        self.assertLessEqual(self.oyun_menusu["x"] + 69, 0)
+
+    def test_dunya_menusuyle_gorunur(self):
+        """1.4.07 openWorldMenu@61-69 iconMenuGames'i gizler."""
+        c = _Calistir(swf_yama.OYUN_MENUSU_EKI, {}, {0: {"bgBar": self.cubuk()}})
+        self.assertEqual(c.yigin, [])
+        self.assertTrue(self.oyun_menusu["visible"])
+
+    def test_kasaba_listesi_verilir(self):
+        """TownManager$/hasSecondTown@2-24: maps.length > 1; maps boşken TypeError #1009 (Ruffle'da görüldü)."""
+        verilen, haritalar = [], [{"r": "h"}, {"r": "t"}]
+        c = _Calistir(swf_yama.KASABA_EKI, {"TownManager": {"init": verilen.append},
+                                            "Base": {"Player": {"playerInfo": {"maps": haritalar}}}})
+        self.assertEqual((c.yigin, verilen), ([], [haritalar]))
+
+    def test_govde_eksikse_hicbirine_dokunmaz(self):
+        kodlar = [b"\xd0\x30" + bytes([n]) * 5 + b"\x47" for n in (1, 2)]
+        tablo = tuple((len(k), zlib.crc32(k), 2, b"\x02\x02", y) for k, y in zip(kodlar, (6, 1)))
+        baslik = b"\x03\x02\x01\x02"
+        t = b"".join(baslik + swf_yama._u30_yaz(len(k)) + k for k in kodlar)
+        with mock.patch.object(swf_yama, "DUGME_YAMALARI", tablo):
+            yeni, sayi = swf_yama.gizli_dugmeleri_ac(t)
+            self.assertEqual(sayi, 2)
+            self.assertEqual(yeni, b"\x06\x02\x01\x02\x0a" + kodlar[0][:2] + b"\x02\x02" + kodlar[0][2:]  # yığın yükselir
+                             + b"\x03\x02\x01\x02\x0a" + kodlar[1][:2] + b"\x02\x02" + kodlar[1][2:])    # düşmez
+            for bozuk in (t.replace(kodlar[1], kodlar[1][:-1] + b"\x48"), t + t[-13:]):
+                self.assertEqual(swf_yama.gizli_dugmeleri_ac(bozuk), (bozuk, 0))
+
+    def test_gercek_istemcide(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        with open(yol, "rb") as f:
+            et = [e for _, e in abc_etiketleri(f.read()) if b"spawnRemainingResources" in e][0]
+        yeni, sayi = swf_yama.gizli_dugmeleri_ac(et)
+        self.assertEqual(sayi, 3)
+        a0, a1 = Abc(et), Abc(yeni)
+        no = {v: k for k, v in a0.yontem_adlari().items()}
+        for ad, (_, _, yer, ek, yigin) in zip(("createButtonsHerramientas", "openWorldMenu", "abrirSelectorMundo"),
+                                              swf_yama.DUGME_YAMALARI):
+            g0, g1 = a0.govdeler[no["GuiManager/" + ad]], a1.govdeler[no["GuiManager/" + ad]]
+            self.assertEqual(g1.kod, g0.kod[:yer] + ek + g0.kod[yer:])
+            self.assertGreaterEqual(g1.max_yigin, max(yigin, g0.max_yigin))
+            eski, isl = a0.coz(g0), a1.coz(g1)
+            for o, x in eski.items():  # hiçbir dal ekin üstünden geçmez; ek yerine gelen dal ekin başına düşer
+                for h in x.hedefler:
+                    self.assertTrue(o < yer >= h or o >= yer < h or o >= yer <= h, (ad, o, h))
+            self.assertTrue(all(o in isl for o in eski if o < yer))
+        ust = {a1.ad(i): i for i in (74, 178, 228, 1889, 5133, 8480, 10170, 11324, 23912, 25664, 25666, 25898, 28390)}
+        self.assertEqual({k: v for k, v in ust.items() if _Calistir.ADLAR[v] != k}, {})
 
 
 class TamEkranBoyuTestleri(unittest.TestCase):

@@ -48,6 +48,19 @@ def _gun(ts):
         return None
 
 
+def sayisal(deger):
+    """true/false yerine 1/0. İstemci playerInfo, map ve privateState'i OData'ya koyar; OData/set türü Array, Object, int,
+    Number olmayan her değeri OString yapar: false "false" metnine döner ve doğru sayılır. Dart hakkı (dartsHasFree) bu
+    yüzden sayfa yenilenince geri geliyordu (DNT-73)."""
+    if isinstance(deger, bool):
+        return int(deger)
+    if isinstance(deger, dict):
+        return {k: sayisal(v) for k, v in deger.items()}
+    if isinstance(deger, list):
+        return [sayisal(v) for v in deger]
+    return deger
+
+
 def get_player_info(USERID, map_number=0):
     kayit = session(USERID)
     ts_now = timestamp_now()
@@ -68,9 +81,10 @@ def get_player_info(USERID, map_number=0):
         "result": "ok",
         "processed_errors": 0,
         "timestamp": ts_now,
-        "playerInfo": kayit["playerInfo"],
-        "map": _harita(kayit, map_number),
-        "privateState": ozel,
+        # maps: kasaba seçici penceresi için (swf_yama.py KASABA_EKI; TownManager$/getSecondRace maps[1].r)
+        "playerInfo": sayisal({**kayit["playerInfo"], "maps": [{"r": m.get("race") or "h"} for m in kayit["maps"]]}),
+        "map": sayisal(_harita(kayit, map_number)),
+        "privateState": sayisal(ozel),
         "neighbors": neighbors(USERID),
     }
 
