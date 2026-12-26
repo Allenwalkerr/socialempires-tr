@@ -2679,11 +2679,11 @@
       "onem": "Orta",
       "durum": "ci_bekliyor",
       "isaret": "◐",
-      "kanit": "#88, #89, #92: test_python_bagimliliklari_requirements_ile_ayni düştü (iş 138543196305, 138543309007, 138543582487); Dependabot yalnızca requirements.txt'i değiştirir, android/app/build.gradle.kts elle yazılıydı. #90: pip ResolutionImpossible (iş 138544494680), PyInstaller pefile 2024.8.26'yı dışlar (S-76). Çözüm (26.12.2026): #86, #88, #89, #91, #92, #95, #96'nın sürümleri dalda; Gradle listeyi requirements.txt'ten okur (süzgeç yerel Gradle'da 11 paketi verdi); dependabot.yml güncellemeleri gruplar ve o pefile sürümünü atlar. APK derlemesi CI'da sınanacak.",
+      "kanit": "#88, #89, #92: test_python_bagimliliklari_requirements_ile_ayni düştü (iş 138543196305, 138543309007, 138543582487); Dependabot yalnızca requirements.txt'i değiştirir, android/app/build.gradle.kts elle yazılıydı. #90: pip ResolutionImpossible (iş 138544494680), PyInstaller pefile 2024.8.26'yı dışlar (S-76). Çözüm (26.12.2026): #86, #88, #89, #91, #95, #96'nın sürümleri dalda; #92 alınmadı: Chaquopy'de MarkupSafe 3.0.4 yok, APK derlemesi düştü (iş 160804405967); Gradle listeyi requirements.txt'ten okur (süzgeç yerel Gradle'da 11 paketi verdi); dependabot.yml güncellemeleri gruplar ve o pefile sürümünü atlar. Dalda elle başlatılan android ve windows iş akışlarıyla sınanır.",
       "test": "tests/test_android.py test_python_bagimliliklari_requirements_ile_ayni",
       "pr": null,
       "onay": null,
-      "notlar": "Dal birleşince Dependabot karşılanan PR'ları kendisi kapatır; #90 alınmaz."
+      "notlar": "Dal birleşince Dependabot karşılanan PR'ları kendisi kapatır; #90 ve #92 alınmaz."
     },
     {
       "id": "DNT-50",
