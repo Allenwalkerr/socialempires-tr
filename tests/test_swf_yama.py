@@ -1286,7 +1286,9 @@ class _Calistir:
              1057: "playerInfo", 1889: "TownManager", 5133: "iconMenuGames", 8480: "maps", 10170: "removeTooltipWorld",
              11324: "showTooltipWorld", 14266: "ICON_MENU_GAME_DARTS", 17350: "ICON_MENU_WORLD_SURVIVAL",
              23912: "abrirSelectorMundo", 25664: "survivalButton", 25666: "openPopupSurvival", 25898: "abrirDarts",
-             28390: "survivalText"}
+             28390: "survivalText", 137: "scaleX", 152: "scaleY", 768: "ButtonGenericTall", 2393: "NewButtonTall",
+             7844: "openPopupPvp", 10112: "POPUP_OPCIONES_BATALLA_ESTRATEGIA", 11818: "btnAttackLog", 12134:
+             "POPUP_CHOOSE_YOUR_DRAGON", 13758: "btnRanking", 22545: "openPopupBattleOptions", 23653: "onDeactivate"}
 
     def __init__(self, kod, kapsam, yerel=None):
         self.cagrilar = []
@@ -1311,6 +1313,13 @@ class _Calistir:
                 sonuc = sonuc(*arg) if callable(sonuc) else sonuc
                 if i.ad == "callproperty":
                     y.append(sonuc)
+            elif i.ad == "constructprop":
+                arg = [y.pop() for _ in range(i.isl[1])][::-1]
+                y.append(y.pop()(*arg))
+            elif i.ad == "returnvoid":
+                break
+            elif i.ad == "pushshort":
+                y.append((i.isl[0] & 0xFFFF ^ 0x8000) - 0x8000)
             elif i.ad == "pushbyte":
                 y.append(i.isl[0] - 256 if i.isl[0] > 127 else i.isl[0])
             elif i.ad.startswith("push"):
@@ -1537,6 +1546,74 @@ class GizliDugmeTestleri(unittest.TestCase):
             self.assertTrue(all(o in isl for o in eski if o < yer))
         ust = {a1.ad(i): i for i in (74, 178, 228, 1889, 5133, 8480, 10170, 11324, 23912, 25664, 25666, 25898, 28390)}
         self.assertEqual({k: v for k, v in ust.items() if _Calistir.ADLAR[v] != k}, {})
+
+
+class EjderhaVeSavunmaTestleri(unittest.TestCase):
+    """DNT-77 (0926 Config sınıf kurucusu @1883-1887: POPUP_CHOOSE_YOUR_DRAGON = true) ve DNT-79 (0926
+    ExplorationsManager/doArmy@17-19: PopUp.openPopupBattleOptions)."""
+
+    def test_ejderha_secimi_acilir(self):
+        ata, ad = b"\x5e\xe6\x5e%s\x61\xe6\x5e", 12134
+        self.assertEqual(swf_yama._u30_yaz(ad), b"\xe6\x5e")
+        t = b"on" + ata % b"\x27" + b"arka"
+        self.assertEqual(swf_yama.ejderha_secimini_ac(t), (b"on" + ata % b"\x26" + b"arka", 1))
+        for bozuk in (b"on" + ata % b"\x26", t + t, b""):
+            self.assertEqual(swf_yama.ejderha_secimini_ac(bozuk), (bozuk, 0))
+
+    def test_savunma_dugmesi_pvp_penceresinde(self):
+        cocuk, sarma, olay = [], [], []
+        dugme = {"addEventListener": lambda o, i: olay.append((o, i))}
+        gunluk, siralama = {"x": -228, "y": 238}, {"x": -84, "y": 238, "scaleX": .86, "scaleY": .87}
+
+        def ekle(c):
+            cocuk.append(c)
+            return c
+        kapsam = {"NewButtonTall": lambda: dugme, "ButtonGenericTall": lambda d, yazi: sarma.append((d, yazi)),
+                  "btnAttackLog": gunluk, "btnRanking": siralama, "MouseEvent": {"CLICK": "CLICK"},
+                  "Base": {"Main": {"onDeactivate": "onDeactivate"}},
+                  "Language": {"getLiteral": lambda a: "yazı:" + a, "POPUP_OPCIONES_BATALLA_ESTRATEGIA": "STRATEJI"}}
+        c = _Calistir(swf_yama.SAVUNMA_EKI, kapsam, {0: {"addChild": ekle}})
+        self.assertEqual((c.yigin, c.son), ([], len(swf_yama.SAVUNMA_EKI)))
+        self.assertEqual((cocuk, olay), ([dugme], [("CLICK", "onDeactivate")]))
+        self.assertEqual(sarma, [(dugme, "yazı:STRATEJI")])
+        self.assertEqual((dugme["y"], dugme["scaleX"], dugme["scaleY"]), (238, .86, .87))
+        # Üç düğme (134 geniş, ortadan konumlu) pencerede (-368) ve yeşil düğmeden (71) önce, birbirine değmeden durur
+        x = [-368 - 67, gunluk["x"], siralama["x"], dugme["x"], 71 + 67]
+        self.assertTrue(all(b - a >= 134 for a, b in zip(x, x[1:])), x)
+
+    def test_tiklayinca_savunma_penceresi_kapaninca_pvp(self):
+        acilan = []
+        c = _Calistir(swf_yama.SAVUNMA_AC + b"\x26", {"Base": {"PopUp": {
+            "openPopupPvp": "openPopupPvp", "openPopupBattleOptions": acilan.append}}})
+        self.assertEqual((c.yigin, c.son), ([], len(swf_yama.SAVUNMA_AC)))  # returnvoid: arkasındaki eski gövde işlemez
+        self.assertEqual(acilan, ["openPopupPvp"])
+
+    def test_gercek_istemcide(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        with open(yol, "rb") as f:
+            et = [e for _, e in abc_etiketleri(f.read()) if b"spawnRemainingResources" in e][0]
+        (e1, s1), (e2, s2) = swf_yama.ejderha_secimini_ac(et), swf_yama.savunma_dugmesi(et)
+        self.assertEqual((s1, s2), (1, 2))
+        a0, a1, a2 = Abc(et), Abc(e1), Abc(e2)
+        no = {v: k for k, v in a0.yontem_adlari().items()}
+        config = no["Config/<sınıf>"]
+        fark = [(p, x) for p, x in enumerate(a1.govdeler[config].kod) if x != a0.govdeler[config].kod[p]]
+        self.assertEqual(fark, [(2005, 0x26)])
+        for ad, (_, _, yer, ek, _) in zip(("PopupPvp/<kurucu>", "Base/onDeactivate"), swf_yama.SAVUNMA_YAMALARI):
+            g0, g2 = a0.govdeler[no[ad]], a2.govdeler[no[ad]]
+            self.assertEqual(g2.kod, g0.kod[:yer] + ek + g0.kod[yer:])
+        ust = {a0.ad(i): i for i in _Calistir.ADLAR}
+        self.assertEqual({k: v for k, v in ust.items() if _Calistir.ADLAR[v] != k}, {})
+        # onDeactivate'i istemcide başka çağıran ya da dinleyen yok: eski işi (duraklatma) kimseden alınmaz
+        kullanan = [m for m, g in a0.govdeler.items() if m != no["Base/onDeactivate"]
+                    for i in a0.coz(g).values() if i.isl and i.ad in ("getproperty", "getlex", "callproperty", "callpropvoid")
+                    and i.isl[0] == 23653]
+        self.assertEqual(kullanan, [])
 
 
 class TamEkranBoyuTestleri(unittest.TestCase):

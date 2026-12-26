@@ -29,7 +29,7 @@ from oyun import swf_font
 from oyun.yollar import ASSETS_DIR, CEVIRI_DIR
 TR_FONTLARI = ("tr_ArialRoundedBold.swf", "tr_ErasBold.swf")
 _URETIM_KILIDI = threading.Lock()
-YAMA_SURUMU = b"27"  # yama mantığı değişince artırın (önbellek yenilensin)
+YAMA_SURUMU = b"29"  # yama mantığı değişince artırın (önbellek yenilensin)
 SOZLUK = os.path.join(CEVIRI_DIR, "arayuz_tr.json")
 
 _ETIKET = re.compile(r"<[^>]+>")
@@ -848,18 +848,71 @@ def _ozetle_bul(t: bytes, boy: int, ozet: int):
     return yerler[0] if len(yerler) == 1 else None
 
 
-def gizli_dugmeleri_ac(t: bytes):
-    """(yeni_etiket, değişen): dart/ikinci kasaba menüsü ve hayatta kalma düğmesi (DNT-73, DNT-78); gövdelerden biri
-    beklenen değilse hiçbirine dokunmaz."""
-    if any(_ozetle_bul(t, boy, ozet) is None for boy, ozet, *_ in DUGME_YAMALARI):
+def _ekleri_koy(t: bytes, tablo):
+    """Tablodaki her gövdeye ekini koyar: (yeni_etiket, değişen). Gövdelerden biri beklenen değilse hiçbirine dokunmaz."""
+    if any(_ozetle_bul(t, boy, ozet) is None for boy, ozet, *_ in tablo):
         return t, 0
-    for boy, ozet, yer, ek, yigin in DUGME_YAMALARI:
+    for boy, ozet, yer, ek, yigin in tablo:
         p = _ozetle_bul(t, boy, ozet)
         kod = p + len(_u30_yaz(boy))
         # gövde başlığı: max_stack, local_count, init_scope_depth, max_scope_depth (hepsi tek bayt)
         baslik = bytes([max(yigin, t[p - 4])]) + t[p - 3:p]
         t = t[:p - 4] + baslik + _u30_yaz(boy + len(ek)) + t[kod:kod + yer] + ek + t[kod + yer:]
-    return t, len(DUGME_YAMALARI)
+    return t, len(tablo)
+
+
+def gizli_dugmeleri_ac(t: bytes):
+    """(yeni_etiket, değişen): dart/ikinci kasaba menüsü ve hayatta kalma düğmesi (DNT-73, DNT-78)."""
+    return _ekleri_koy(t, DUGME_YAMALARI)
+
+
+# Savunma düzeni penceresi (PopUpBattleOptions → set_strategy; DNT-79). 0926'da dünya haritasındaki btnArmy açardı
+# (ExplorationsManager/doArmy); 1.4.07 o haritayı kurmuyor. PvP penceresinin alt sırasına (saldırı günlüğü, sıralama) oyunun
+# aynı düğmesinden (NewButtonTall + ButtonGenericTall) bir üçüncüsü konur; sığsın diye sıra sola kayar (pencere kökü 0,0
+# ortada, sol kenar -368, yeşil "Düşman ara" düğmesi 71'den başlar, düğme 134 geniş). Ek, kurucunun son returnvoid'inden (@360)
+# önce; @350'deki dal ekin başına düşer. Tıklamayı istemcide hiç çağrılmayan, herkese açık Base/onDeactivate(Event) karşılar;
+# kapanınca PvP penceresi yeniden açılır (PopupPvp/openAttackLog@17-26 da böyle yapar). Pencere kayıttaki düzeni gösterir:
+# Base/processAttacks@1700-1713 privateState.strategy'yi Main.defensiveStrategy'ye yazar.
+# Çok adlar: NewButtonTall 2393, ButtonGenericTall 768, btnAttackLog 11818, btnRanking 13758, scaleX 137, scaleY 152, Main 12,
+# onDeactivate 23653, PopUp 55, openPopupBattleOptions 22545, openPopupPvp 7844, POPUP_OPCIONES_BATALLA_ESTRATEGIA 10112.
+SAVUNMA_X = (-284, -145, -6)                             # saldırı günlüğü, sıralama, savunma
+
+
+def _bul(ad):
+    return b"\x60" + _u30_yaz(ad)  # getlex
+
+
+def _kisa(n):
+    return b"\x25" + _u30_yaz(n & 0xFFFFFFFF)  # pushshort
+
+
+SAVUNMA_EKI = b"".join((
+    _bul(11818), _kisa(SAVUNMA_X[0]), b"\x61\x17", _bul(13758), _kisa(SAVUNMA_X[1]), b"\x61\x17",
+    b"\x5d", _u30_yaz(768),                                                          # new ButtonGenericTall(
+    b"\xd0\x5d", _u30_yaz(2393), b"\x4a", _u30_yaz(2393), b"\x00\x46\x2e\x01",        #   addChild(new NewButtonTall())
+    b"\x2a", _kisa(SAVUNMA_X[2]), b"\x61\x17", b"\x2a", _bul(13758), _oku(22), b"\x61\x16",
+    b"\x2a", _bul(13758), _oku(137), b"\x61", _u30_yaz(137), b"\x2a", _bul(13758), _oku(152), b"\x61", _u30_yaz(152),
+    _dinle(b"\x2a", 74, 23653).replace(b"\xd0" + _oku(23653), b"\x60\x01" + _oku(12) + _oku(23653)),
+    b"\x60\x0b\x60\x0b", _oku(10112), b"\x46\x13\x01", b"\x4a", _u30_yaz(768), b"\x02\x29"))  #   Language.getLiteral(…))
+SAVUNMA_AC = (b"\x60\x01" + _oku(55)) * 2 + _oku(7844) + b"\x4f" + _u30_yaz(22545) + b"\x01\x47"
+SAVUNMA_YAMALARI = ((361, 3049163715, 360, SAVUNMA_EKI, 5), (22, 2342984288, 2, SAVUNMA_AC, 2))
+
+
+def savunma_dugmesi(t: bytes):
+    """(yeni_etiket, değişen): PvP penceresinde savunma düzeni düğmesi (DNT-79)."""
+    return _ekleri_koy(t, SAVUNMA_YAMALARI)
+
+
+# Eğitim bitince "BEDAVA YAVRU EJDER!" penceresi (DNT-77): Base/checkAfterTutorialPopup@20-61 onu Config.POPUP_CHOOSE_YOUR_DRAGON
+# doğruysa açar. Değer 0926'da true (Config sınıf kurucusu @1883-1887), 1.4.07'de false (@2002-2006). Çok ad 12134.
+_EJDERHA_SECIMI = b"\x5e" + _u30_yaz(12134) + b"%s\x61" + _u30_yaz(12134)
+
+
+def ejderha_secimini_ac(t: bytes):
+    """(yeni_etiket, değişen): POPUP_CHOOSE_YOUR_DRAGON = true; atama tek yerde değilse dokunmaz."""
+    if t.count(_EJDERHA_SECIMI % b"\x27") != 1:
+        return t, 0
+    return t.replace(_EJDERHA_SECIMI % b"\x27", _EJDERHA_SECIMI % b"\x26"), 1
 
 
 def turkcelestir(veri: bytes, sozluk=None):
@@ -895,9 +948,11 @@ def turkcelestir(veri: bytes, sozluk=None):
             t, ekran = tam_ekran_boyu(t)
             t, dugme = tam_ekran_dugmesi(t)
             t, gizli = gizli_dugmeleri_ac(t)
-            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme or gizli:
+            t, ejderha = ejderha_secimini_ac(t)
+            t, savunma = savunma_dugmesi(t)
+            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme or gizli or ejderha or savunma:
                 cikti.append(_baslik(kod, len(t)) + t)
-                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme + gizli
+                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme + gizli + ejderha + savunma
                 continue
         if kod in (swf_font.DEFINE_TEXT, swf_font.DEFINE_TEXT2):
             t = govde[bas:son]

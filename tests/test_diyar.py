@@ -28,6 +28,17 @@ class OyunSayfasiTestleri(unittest.TestCase):
         self.assertIn("http://192.168.1.20:5050/default01.static.socialpointgames.com", sayfa)
         self.assertNotIn("unpkg.com", sayfa)
 
+    def test_hazine_oyundan_cikmadan_acilir(self):
+        """DNT-80: oyundaki "Add Cash" (gotoBuy) bu pencereyi açar; içerik /hazine sayfasıyla aynıdır."""
+        icerik = "Bu sunucuda gerçek parayla satış yok."
+        with server.app.test_client() as istemci:
+            istemci.post("/", data={"USERID": server.new_village(), "GAMEVERSION": "SocialEmpires1.4.07sec_fixed.swf"})
+            sayfa = istemci.get("/play.html").get_data(as_text=True)
+            pencere = sayfa[sayfa.index('<dialog class="panel hazine-penceresi" id="hazine-penceresi"'):sayfa.index("</dialog>")]
+            self.assertIn(icerik, pencere)
+            self.assertIn('method="dialog"', pencere)  # "Oyuna dön" sayfadan çıkmaz, pencereyi kapatır
+            self.assertIn(icerik, istemci.get("/hazine").get_data(as_text=True))
+
     def test_flash_sayfasi_ayri(self):
         sayfa = self.istemci.get("/flash.html").get_data(as_text=True)
         self.assertIn("application/x-shockwave-flash", sayfa)
