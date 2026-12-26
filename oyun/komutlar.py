@@ -1566,8 +1566,13 @@ def end_quest(save, a):
 
 @komut("set_quest_var")
 def set_quest_var(save, a):
-    """[kasaba, degisken, json]"""
-    harita(save, a.tam(0)).setdefault("currentQuestVars", {})[a.metin(1)] = a.json(2)
+    """[kasaba, degisken, json]. Durum o kasabanın o anki hikâye görevine aittir (CustomQuestNew/saveQuestStatus); görev
+    numarası yanına yazılır, görev değişince oyun/istemci.py eski_gorev_durumunu_sil boşaltır (DNT-72)."""
+    h = harita(save, a.tam(0))
+    if h.get("currentQuestVarsGorev") != h.get("idCurrentTreasure", 0):
+        h["currentQuestVars"] = {}
+        h["currentQuestVarsGorev"] = h.get("idCurrentTreasure", 0)
+    h.setdefault("currentQuestVars", {})[a.metin(1)] = a.json(2)
 
 
 @komut("start_survival")

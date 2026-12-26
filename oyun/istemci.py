@@ -129,8 +129,9 @@ def kaynak_yenilendi(kayit, kasaba, bugun=None, uid=None):
 # MapInitializer$/cleanBorderTiles (1.4.07 @0-86): orta 3×3 büyük karonun dışındaki halka (x ya da y 20'den küçük ya da
 # 79'dan büyük). safeAreaClean@240-507 halkadaki binaları satar, oyuncunun ırkından kendi birliklerini geri çeker (saveUnit),
 # hayvanlara (SUBCATFUNC_UNIT_COW, BOAR, SHEEP, HORSE) dokunmaz. Kaynak yenilemesi olmayan açılışta istemci bu temizliği
-# atlar (oyun/swf_yama.py KAYNAK_ATLA); hikâye görevinin kampı ise her açılışta yeniden kurulur (hikaye_gorevini_kur,
-# 0926 spawnInit gibi). Temizliği o açılışta sunucu yapar, yoksa kamp her açılışta üst üste eklenirdi.
+# atlar (oyun/swf_yama.py KAYNAK_ATLA). Hikâye görevinin kampı bir kez kurulur, bitince 4 saat sonra yenisi gelir (DNT-72,
+# swf_yama.py KAMP_KURALI): bu açılışta yeni kamp kurulacaksa biten kampın kalıntısını (duvar, mağara) sunucu siler,
+# yoksa kamplar üst üste eklenirdi. Haritada süren kamp varsa ona dokunulmaz.
 KAYNAK_KIMLIKLERI = frozenset((19, 20, 21, 69, 70, 71, 72, 73, 74, 75, 76, 80, 81))  # ağaç, taş, altın, yenilenen ocaklar
 HAYVAN_TURLERI = frozenset(("74", "75", "88", "90"))
 # Kampın birlikleri MapInitializer$/getEnemyIds'ten gelir (QuestsInMap$/spawnSavedQuest @828-880): kasaba insansa
@@ -140,6 +141,37 @@ HAYVAN_TURLERI = frozenset(("74", "75", "88", "90"))
 # yürümüş olabilir, onlar kalır (#84 incelemesi).
 KAMP_TROLLERI = frozenset((525, 526, 527, 530, 531, 528, 529, 547, 601, 590))
 KAMP_INSANLARI = frozenset((509, 516, 512, 510, 517, 513, 511, 518, 514, 539, 540, 541, 502, 569))
+
+
+KAMP_ARASI = 14400  # 1.4.07 Config.TIMER_OGRES_VILLAGE (sn)
+SUBCATFUNC_TREASURE = "811"  # IsoEngine/addElement@1484-1506: bu türden bina eTreasureChest olur
+
+
+def kamp_kurulacak(harita, simdi=None):
+    """İstemci bu açılışta yeni kamp kuracak mı (swf_yama.py KAMP_KURALI ile aynı koşul): son görevin üstünden 4 saat
+    geçti, haritada sandık yok ve yeni tür görev kurulmuş sayılmıyor."""
+    from oyun.config import get_item_from_id
+    try:
+        son = int(harita.get("timestampLastTreasure") or 0)
+    except (TypeError, ValueError):
+        son = 0
+    if (timestamp_now() if simdi is None else simdi) - son < KAMP_ARASI:
+        return False
+    if (harita.get("currentQuestVars") or {}).get("spawned"):
+        return False
+    return not any(str((get_item_from_id(e[0]) or {}).get("subcat_functional")) == SUBCATFUNC_TREASURE
+                   for e in harita.get("items", []) if e)
+
+
+def eski_gorev_durumunu_sil(harita):
+    """currentQuestVars bir göreve aittir (komutlar.py set_quest_var görev numarasını yanına yazar). Numara değiştiyse ya
+    da hiç yazılmamışsa (DNT-72'den önceki kayıt) boşaltılır: biten görevin "spawned" işareti kalsa istemci sıradaki kampı
+    kurulmuş sanır, kamp bir daha gelmezdi. Silindiyse True."""
+    if not harita.get("currentQuestVars") or harita.get("currentQuestVarsGorev") == harita.get("idCurrentTreasure", 0):
+        return False
+    harita["currentQuestVars"] = {}
+    harita.pop("currentQuestVarsGorev", None)
+    return True
 
 
 def halkadaki_kampi_temizle(harita):
@@ -201,10 +233,14 @@ def get_player_info_response():
             kompu_donemini_guncelle(kayit)
             # yüklenecek kasaba: get_player_info aralık dışı numarayı 0'a indirir (oyun/oyuncu.py; #82 incelemesi)
             kasaba = harita_no if 0 <= harita_no < len(kayit.get("maps") or []) else 0
+            h = kayit["maps"][kasaba]
+            degisti = eski_gorev_durumunu_sil(h)
             if kaynak_yenilendi(kayit, kasaba, uid=uid):
-                save_session(uid)  # gün hemen kalıcı olsun (komut gelmeden sunucu kapanabilir)
-            elif halkadaki_kampi_temizle(kayit["maps"][kasaba]):
-                save_session(uid)  # istemci bu açılışta halkayı temizlemez; temizlenmiş harita gider
+                degisti = True  # gün hemen kalıcı olsun (komut gelmeden sunucu kapanabilir)
+            elif kamp_kurulacak(h) and halkadaki_kampi_temizle(h):
+                degisti = True  # istemci bu açılışta halkayı temizlemez; temizlenmiş harita gider
+            if degisti:
+                save_session(uid)
             return (get_player_info(uid, harita_no), 200)
     if gecerli_uid(uid):
         # DNT-49: Base/realLoadMap @129-169 user'ı yalnızca loadMapParams.userId doluysa ekler: komşu ya da görev haritası

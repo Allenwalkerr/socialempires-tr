@@ -1535,6 +1535,17 @@ class KalanKomutlar(KomutTesti):
         self.komut("set_quest_var", 0, "kesilen", json.dumps({"agac": 3}))
         self.assertEqual(self.harita["currentQuestVars"], {"kesilen": {"agac": 3}})
 
+    def test_gorev_degiskeni_gorev_degisince_sifirlanir(self):
+        """DNT-72: CustomQuestNew/checkQuestState@156-208 'spawned'ı doğru bulursa görevi kurulmuş sayar; değişkenler
+        idCurrentTreasure'daki göreve aittir, sıradaki göreve taşınmaz."""
+        self.harita["idCurrentTreasure"] = 16
+        self.komut("set_quest_var", 0, "spawned", "true")
+        self.komut("set_quest_var", 0, "kesilen", "3")
+        self.assertEqual(self.harita["currentQuestVars"], {"spawned": True, "kesilen": 3})
+        self.harita["idCurrentTreasure"] = 17
+        self.komut("set_quest_var", 0, "kesilen", "1")
+        self.assertEqual(self.harita["currentQuestVars"], {"kesilen": 1})
+
     def test_hayatta_kalma_cani(self):
         """PopupSurvival/refreshLifes: 3 can; survivalVidaTimeStamp'teki damga + SURVIVAL_HOURS_LIVE_REGENERATE saat
         geçmemişse can harcanmış; üstüne survivalVidasExtra. start_survival argümansız

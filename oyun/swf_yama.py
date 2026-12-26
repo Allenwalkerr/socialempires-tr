@@ -29,7 +29,7 @@ from oyun import swf_font
 from oyun.yollar import ASSETS_DIR, CEVIRI_DIR
 TR_FONTLARI = ("tr_ArialRoundedBold.swf", "tr_ErasBold.swf")
 _URETIM_KILIDI = threading.Lock()
-YAMA_SURUMU = b"25"  # yama mantığı değişince artırın (önbellek yenilensin)
+YAMA_SURUMU = b"26"  # yama mantığı değişince artırın (önbellek yenilensin)
 SOZLUK = os.path.join(CEVIRI_DIR, "arayuz_tr.json")
 
 _ETIKET = re.compile(r"<[^>]+>")
@@ -461,10 +461,23 @@ _BIT = _ISARET + _KASABA + "a62401a8"                # (işaret >> townID) & 1
 _TUKET = "601d66fd2a" + _ISARET + "2401" + _KASABA + "a5a9" "61b462"  # işaret = işaret | (1 << townID)
 
 
-def _kosul(tuket=False, atla=None):
-    """Koşul baytları. atla None ise izin yokken returnvoid; sayıysa o kadar baytlık çağrının üstünden atlar."""
-    parcalar = [("kod", _NORMAL_MI), ("dal", "14", "CALIS"), ("kod", _BAYRAK), ("dal", "12", "YOK"),
-                ("kod", _BIT), ("dal", "11", "YOK")]
+# Haritada kamp varken halka temizlenmez (DNT-72): 0926 cleanBorderTiles'ı yalnızca yeni kamp kurulurken çağırır.
+# Base.Iso.eTreasureChest (786) kampın sandığıdır, Base.Main.currentQuestProperties.spawned (6494, 16345) yeni tür görevin
+# "kuruldu" işaretidir (map.currentQuestVars'tan okunur, PlayerStatus/load@81-85).
+_SANDIK = "6001661c669206"
+_GOREV_DURUMU = "6001660c66de32"
+_KURULDU = "66d97f"
+
+
+def _kosul(tuket=False, atla=None, kampsiz=False):
+    """Koşul baytları. atla None ise izin yokken returnvoid; sayıysa o kadar baytlık çağrının üstünden atlar. kampsiz:
+    haritada kamp varsa da izin yok sayılır."""
+    parcalar = [("kod", _NORMAL_MI), ("dal", "14", "CALIS")]
+    if kampsiz:
+        parcalar += [("kod", _SANDIK), ("dal", "11", "YOK"),
+                     ("kod", _GOREV_DURUMU + "2a"), ("dal", "12", "DURUMSUZ"), ("kod", "29" + _GOREV_DURUMU + _KURULDU),
+                     ("etiket", "DURUMSUZ"), ("dal", "11", "YOK")]
+    parcalar += [("kod", _BAYRAK), ("dal", "12", "YOK"), ("kod", _BIT), ("dal", "11", "YOK")]
     if tuket:
         parcalar.append(("kod", _TUKET))
     parcalar += [("dal", "10", "CALIS"), ("etiket", "YOK")]
@@ -490,7 +503,7 @@ def _kosul(tuket=False, atla=None):
 
 KAYNAK_DONUS = _kosul()                    # spawnInitResources
 KAYNAK_DONUS_SON = _kosul(tuket=True)      # spawnRemainingResources: izinle çalışınca işaret konur
-KAYNAK_ATLA = _kosul(atla=7)               # spawnInit: getlex MapInitializer, callpropvoid cleanBorderTiles 0 (7 bayt)
+KAYNAK_ATLA = _kosul(atla=7, kampsiz=True)               # spawnInit: getlex MapInitializer, callpropvoid cleanBorderTiles 0 (7 bayt)
 # (ad, eski kod uzunluğu, kodun başı, ekleme yeri, eklenen)
 KAYNAK_YAMALARI = (
     ("spawnRemainingResources", 837,
@@ -540,19 +553,22 @@ GOREV_YERI = 73
 # Update'te 1.4.07 @171, @185 ve @235'teki dallar 248'e gider (denetim karesi değilse, trol varsa, trol yoksa
 # allTrollsDefeated'dan sonra). Eklenen kod 248'e konur:
 #   kendi köyünde değilse (gameModeCurrent != NORMAL) sayaç ve mcTrolls gizlenir (komşu köyde eski sayı kalmasın);
-#   yerel 2 (countTrolls; denetim karesi değilse 0) sıfırdan büyükse mcTrolls ve sayaç görünür olur, sayı yazılır.
+#   yerel 2 (countTrolls; denetim karesi değilse 0) sıfırdan büyükse mcTrolls ve sayaç görünür olur, sayı yazılır;
+#   trol yoksa ama sonraki kampa geri sayım sürüyorsa (CountdownTimer._currentCount > 0; DNT-72) sayaç görünür kalır.
 # 248'i geçen başka dal ve istisna yok; üç dal eklenen kodun başına gider. En büyük yığın 3 (Update'inki 3).
 # Çok adlar (1.4.07): Base 1, Gui 45, bgBar 148, mcTrolls 4259, countdownTimerOgres 5382, visible 34, setTextOgres 21102.
 
 
-def _derle(parcalar):
-    """Etiketli küçük bayt kodu: dize -> etiket, (işlem kodu, etiket) -> s24 dal, bytes -> olduğu gibi."""
+def _derle(parcalar, **dis):
+    """Etiketli küçük bayt kodu: dize -> etiket, (işlem kodu, etiket) -> s24 dal, bytes -> olduğu gibi. `dis`: eklenen kodun
+    ardındaki etiketler, kodun sonundan bayt uzaklığıyla."""
     yer, uzunluk = {}, 0
     for p in parcalar:
         if isinstance(p, str):
             yer[p] = uzunluk
         else:
             uzunluk += 4 if isinstance(p, tuple) else len(p)
+    yer.update({ad: uzunluk + uzaklik for ad, uzaklik in dis.items()})
     cikti, uzunluk = b"", 0
     for p in parcalar:
         if isinstance(p, str):
@@ -588,16 +604,31 @@ SAYAC_YIGINI = 7
 # (boşsa) çağrılmaz: boşken TypeError #1009 verir (S-86). Sahibi (14.11.2026, ekran görüntüsü): balon görünüyordu, kayıktı.
 # 1.4.07 StateNormal/enter@374-384 kabı (bgBar.mcTrolls) gizler, 0926'da bu satır yok: gösterirken kap da açılır.
 _GORUNURLUK = bytes.fromhex("4fffb90101")  # callpropvoid setVisibleTimerOgres 1 (23807)
+# Görevin tanıtım penceresi (DNT-71) buradan, ekranda başka pencere yokken açılır. 0926 spawnInit@100-140 hemen açar ya da
+# Günün Haberleri çıkacaksa checkStartPopup sırasına bırakır (deferredPopupQuestInfo). 1.4.07'de o sıra işlemez: günlük ödül
+# (PopupNewDailyBonus) kapanınca checkForNextStartPopup'ı çağırmaz; Ruffle'da pencere bu yüzden hiç açılmadı.
+# Çok adlar: PopUp 55, confirmWindow 83, deferredPopupQuestInfo 19535, openPopupQuestInfo 24334.
+_MAIN = bytes.fromhex("6001660c")
+_ERTELE = bytes.fromhex("61cf9801")                    # setproperty deferredPopupQuestInfo
+_BEKLEYEN_PENCERE = [
+    _MAIN, bytes.fromhex("66cf9801"), (0x12, "pencere_yok"),
+    bytes.fromhex("60016637" "6653"), (0x11, "pencere_yok"),                         # confirmWindow açıksa bekle
+    _MAIN, b"\x27", _ERTELE, bytes.fromhex("60016637" "4f8ebe0100"), "pencere_yok"]
+_KAP = _GUI + bytes.fromhex("669401" "66a321")         # .bgBar.mcTrolls
 SAYAC_YAZISI = _derle(
     [bytes.fromhex(_NORMAL_MI), (0x13, "normal"),     # ifeq: kendi köyündeyse gizleme atlanır
-     _SAYAC, (0x12, "normal"),                        # iffalse: sayaç kurulmamışsa dokunma
-     _GUI, b"\x27", _GORUNURLUK,                     # Gui.setVisibleTimerOgres(false)
-     "normal", b"\xd2\x24\x00", (0x0E, "son"),     # getlocal_2, pushbyte 0, ifngt: trol yoksa bitir
-     _SAYAC, b"\x2a", (0x12, "yok"),                  # sayaç boşsa bitir (dup, iffalse)
-     _GUI, b"\x26", _GORUNURLUK,                     # Gui.setVisibleTimerOgres(true)
-     _GUI, bytes.fromhex("669401" "66a321"), b"\x26\x61\x22",  # bgBar.mcTrolls.visible = true (StateNormal/enter gizler)
-     b"\xd2", bytes.fromhex("4feea40101"), (0x10, "son"),  # sayac.setTextOgres(trol)
-     "yok", b"\x29", "son"])
+     _SAYAC, (0x12, "son"),                           # iffalse: sayaç kurulmamışsa dokunma
+     _GUI, b"\x27", _GORUNURLUK, (0x10, "son"),      # Gui.setVisibleTimerOgres(false)
+     "normal", *_BEKLEYEN_PENCERE,
+     _SAYAC, (0x12, "son"),                           # sayaç kurulmamışsa bitir
+     b"\xd2\x24\x00", (0x17, "goster"),              # getlocal_2, pushbyte 0, ifgt: trol varsa göster
+     _SAYAC, bytes.fromhex("66980d" "2400"), (0x0E, "son"),  # _currentCount (1688) > 0 değilse geri sayım yok: bitir
+     _KAP, b"\x66\x22", (0x11, "son"),               # geri sayım zaten görünüyorsa her karede yeniden yazma
+     "goster", _GUI, b"\x26", _GORUNURLUK,           # Gui.setVisibleTimerOgres(true)
+     _KAP, b"\x26\x61\x22",                         # bgBar.mcTrolls.visible = true (StateNormal/enter gizler)
+     b"\xd2\x24\x00", (0x0E, "son"),                # yalnızca trol varken
+     _SAYAC, b"\xd2", bytes.fromhex("4feea40101"),   # sayac.setTextOgres(trol)
+     "son"])
 _GUNCELLE_KOD = bytes.fromhex(
     "d03020101100009404c20363040802c203c3026304c304288026d52400d62080cb12d724006304d066a2128263051012"
     "00000962056204238026d5d1d066fa124ff3080132050411e7ffff08050804d066fa122432a42400ab2a120900002960"
@@ -610,9 +641,40 @@ _GUNCELLE_KOD = bytes.fromhex(
 SAYI_YERI = 248
 
 
+# Kamp bir kez kurulur, bitince sonraki kampa 4 saat (Config.TIMER_OGRES_VILLAGE 14400) sayılır (DNT-72). 0926
+# MapInitializer$/Init@892-1148:
+#     kalan = Base.Gui.countdownTimerOgres.setTimerOgres();
+#     if (kalan == 0 && Iso.eTreasureChest == null && (currentQuestProperties == null || !currentQuestProperties.spawned))
+#         spawnInit();                        // yeni kamp, ardından tanıtım penceresi (0926 spawnInit@100-140, DNT-71)
+#     else if (kalan == 0) { Quest.setMapQuest(currentQuestId); Quest.prepareInit(); }   // yarım kalan kamp sürer
+# 1.4.07 Init@462 spawnInit'i her açılışta çağırır: kamp her F5'te baştan kuruluyor, öldürülen troller geri geliyordu.
+# spawnInit'i süre dolunca CountdownTimer/onCompleteOgres@35 da çağırır, bu yüzden kural spawnInit'in içine konur.
+# setTimerOgres (20143) kalanı map.timestampLastTreasure'dan hesaplar, sayacı yeniden başlatır ve kalanı döndürür (@21-232).
+# Yeni kamptan önce currentQuestProperties boşaltılır (MapInitializer$/loadNextQuest@17-35 gibi): biten görevin "spawned"
+# işareti kalırsa CustomQuestNew/checkQuestState yeni görevi kurulmuş ve bitmiş sayardı. Blok 1.4.07'nin kalan
+# "showNews ise deferredPopupQuestInfo = true" satırlarını atlar: pencere yalnızca yeni kampta açılır. Yeni kampta @110'a
+# (spawnRemainingIdleTrolls: boşta gezen trolleri tamamlar), ötekilerde doğrudan @118'e (returnvoid) gidilir; yoksa her
+# açılışta ölen trollerin yerine yenisi gelirdi (Ruffle'da 7 trol kalan köy 25'e çıktı).
+# 0926'dan bilerek ayrılan yer: eski tür görevlerde (Quest$/setMapQuest@1067-1190: prenses, hazine köyü...) 0926 sayfa her
+# yenilendiğinde kampı bir kez baştan kurardı (olderQuestSpawned); burada kayıttaki kamp sürer, öldürülenler ölü kalır.
+# Çok adlar: Quest 66, tutorialMode 329, prepareInit 594, setMapQuest 1226, deferredPopupQuestInfo 19535.
+KAMP_KURALI = _derle([
+    _SAYAC, bytes.fromhex("46af9d0100" "2400"), (0x14, "son"),                       # kalan != 0: geri sayım sürüyor
+    bytes.fromhex(_SANDIK), (0x11, "suruyor"),
+    bytes.fromhex(_GOREV_DURUMU), b"\x2a", (0x12, "durumsuz"), b"\x29", bytes.fromhex(_GOREV_DURUMU + _KURULDU),
+    "durumsuz", (0x11, "suruyor"),
+    _MAIN, b"\x20", bytes.fromhex("61de32"),                                         # currentQuestProperties = null
+    GOREV_CAGRISI,
+    _MAIN, bytes.fromhex("66c902"), (0x11, "yeni"),                                  # eğitimde pencere yok
+    _MAIN, b"\x26", _ERTELE,                                                         # pencereyi IsoEngine/Update açar
+    "yeni", (0x10, "BITIS_YENI"),                                                    # @110: boşta gezen troller tamamlanır
+    "suruyor", bytes.fromhex("6042" "6001660c66da03" "4fca0901" "6042" "4fd20400"),   # Quest.setMapQuest(id), prepareInit()
+    "son", (0x10, "BITIS")], BITIS_YENI=110 - GOREV_YERI, BITIS=118 - GOREV_YERI)
+
+
 def hikaye_gorevini_kur(t: bytes):
-    """(yeni_etiket, değişen): spawnInit'e spawnQuestInMap çağrısı; gövde (yamasız ya da kaynak yamalı) tek değilse dokunmaz."""
-    ek = SAYAC_KURULUMU + GOREV_CAGRISI
+    """(yeni_etiket, değişen): spawnInit'e kamp kuralı ve spawnQuestInMap çağrısı; gövde (yamasız ya da kaynak yamalı) tek değilse dokunmaz."""
+    ek = SAYAC_KURULUMU + KAMP_KURALI
     adaylar = [_GOREV_KOD[:25] + KAYNAK_ATLA + _GOREV_KOD[25:], _GOREV_KOD]
     for kod in adaylar:
         capa = _u30_yaz(len(kod)) + kod
@@ -625,6 +687,30 @@ def hikaye_gorevini_kur(t: bytes):
             yeni = _u30_yaz(len(kod) + len(ek)) + kod[:yer] + ek + kod[yer:]
             return t[:i - 4] + bytes([SAYAC_YIGINI]) + t[i - 3:i] + yeni + t[i + len(capa):], 1
     return t, 0
+
+
+# Hikâye görevinin tanıtım penceresi (DNT-71): "BÖLÜM 1: ...", resim ve görev metni. Pencere sınıfı (PopupQuestInfo2) 1.4.07'de
+# duruyor ve openPopupTreasure onu TYPE_END (1) ile açıyor; PopupManager/openPopupQuestInfo'nun gövdesi ise boşaltılmış
+# (yalnızca returnvoid). 0926'daki gövde openPopupTreasure ile aynıdır, yalnızca tür TYPE_START (0) olur. Gövde 1.4.07'nin
+# kendi openPopupTreasure'ından alınır (karartma atlamaları çıkarılmış hâli).
+# Gövde başlığı: yöntem 1412 (840b), max_stack, local_count 1, init_scope 4, max_scope 5.
+_PENCERE_BOS = bytes.fromhex("840b" "01010405" "03" "d03047")
+_BOY = bytes.fromhex("6001660c464e00")                 # Base.Main.getStage()
+PENCERE_KOD = _derle([
+    bytes.fromhex("d030" "d06653" "20"), (0x13, "acik_yok"),                          # confirmWindow == null
+    bytes.fromhex("60d701" "d06653" "6007" "87" "4f6101"), "acik_yok",                # PopupUtils.closeWindow(açık pencere)
+    _GUI, bytes.fromhex("4fb20200"), _GUI, _GUI, bytes.fromhex("4fbe0201"),           # resetWindow(), addGuiCover(Gui)
+    bytes.fromhex("d0d066d601" "5de43e"),                                             # popupLayer, new PopupQuestInfo2(
+    _BOY, bytes.fromhex("66ba01" "2402a3"), _BOY, bytes.fromhex("66c901" "2402a3"), b"\x24\x00",  # en / 2, boy / 2, TYPE_START)
+    bytes.fromhex("4ae43e03" "462e01" "6153" "47")])
+_PENCERE_DOLU = bytes.fromhex("840b" "06010405") + _u30_yaz(len(PENCERE_KOD)) + PENCERE_KOD
+
+
+def gorev_penceresi(t: bytes):
+    """(yeni_etiket, değişen): görev tanıtım penceresinin gövdesi (DNT-71); boş gövde tek değilse dokunmaz."""
+    if t.count(_PENCERE_BOS) != 1:
+        return t, 0
+    return t.replace(_PENCERE_BOS, _PENCERE_DOLU), 1
 
 
 # Tam ekran boyu (DNT-70). Sahibi: tam ekranda menüler eski videodaki gibi değil. Oyun tam ekran olayında NO_SCALE'e geçip
@@ -718,11 +804,12 @@ def turkcelestir(veri: bytes, sozluk=None):
             t, kaynak = kaynaklari_gunde_bir(t)
             t, gorev = hikaye_gorevini_kur(t)
             t, sayac = kamp_sayaci(t)
+            t, pencere = gorev_penceresi(t)
             t, ekran = tam_ekran_boyu(t)
             t, dugme = tam_ekran_dugmesi(t)
-            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or ekran or dugme:
+            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme:
                 cikti.append(_baslik(kod, len(t)) + t)
-                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + ekran + dugme
+                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme
                 continue
         if kod in (swf_font.DEFINE_TEXT, swf_font.DEFINE_TEXT2):
             t = govde[bas:son]

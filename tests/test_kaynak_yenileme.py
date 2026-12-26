@@ -100,8 +100,8 @@ class GundeBir(unittest.TestCase):
 
 
 class HalkaTemizligi(unittest.TestCase):
-    """Kaynak yenilemesi olmayan açılışta istemci MapInitializer$/cleanBorderTiles'ı atlar; hikâye görevi kampı ise her
-    açılışta yeniden kurulur. safeAreaClean@240-507: halkadaki (orta 3×3 dışı) binalar satılır, oyuncunun ırkından
+    """Kaynak yenilemesi olmayan açılışta istemci MapInitializer$/cleanBorderTiles'ı atlar; o açılışta yeni kamp kurulacaksa
+    (DNT-72) biten kampın kalıntısını sunucu siler. safeAreaClean@240-507: halkadaki (orta 3×3 dışı) binalar satılır, oyuncunun ırkından
     birlikler geri çekilir, hayvanlar (inek 504, koyun 505) kalır. Sunucu birliklerden yalnızca kampın birliklerini
     (getEnemyIds) siler. Ağaç (19), taş (69), altın (73) yenilenmez, kalır.
     Kimlikler config'ten: 305 Troll Wall II (b, t), 526 Devious Troll (u, t), 512 Light Knight (u, h)."""
@@ -145,6 +145,45 @@ class HalkaTemizligi(unittest.TestCase):
         tarayici.post(INFO, data={"USERID": self.uid, "map": 0})  # aynı oturumda dönüş: izin kullanıldı
         self.assertNotIn([305, 5, 30, 0], h["items"])
         self.assertNotIn([526, 90, 90, 0], h["items"])
+
+    def test_suren_kamp_silinmez(self):
+        """DNT-72: haritada sandık varken (82: Constants SUBCATFUNC_TREASURE 811) kamp sürüyordur; sunucu dokunmaz."""
+        tarayici = server.app.test_client()
+        tarayici.post("/", data={"USERID": self.uid, "GAMEVERSION": "SocialEmpires1.4.07sec_fixed.swf"})
+        h = session(self.uid)["maps"][0]
+        h["items"] += [[305, 5, 30, 0], [526, 90, 90, 0], [82, 6, 31, 0]]
+        tarayici.post(INFO, data={"USERID": self.uid, "map": 0})
+        for e in ([305, 5, 30, 0], [526, 90, 90, 0], [82, 6, 31, 0]):
+            self.assertIn(e, h["items"])
+
+    def test_kamp_kurulacak(self):
+        """0926 MapInitializer$/Init@932-983 koşulu; süre Config.TIMER_OGRES_VILLAGE 14400 sn."""
+        h = {"items": [[305, 5, 30, 0]], "timestampLastTreasure": 1000}
+        self.assertFalse(istemci.kamp_kurulacak(h, 1000 + 14399))
+        self.assertTrue(istemci.kamp_kurulacak(h, 1000 + 14400))
+        self.assertTrue(istemci.kamp_kurulacak({**h, "currentQuestVars": {"spawned": False}}, 99999))
+        self.assertFalse(istemci.kamp_kurulacak({**h, "currentQuestVars": {"spawned": True}}, 99999))
+        self.assertFalse(istemci.kamp_kurulacak({**h, "items": [[82, 6, 31, 0]]}, 99999))
+
+    def test_biten_gorevin_durumu_silinir(self):
+        """CustomQuestNew/checkQuestState@156-208: 'spawned' doğruysa görev kurulmuş sayılır. Önceki görevden ya da
+        DNT-72'den önceki kayıttan (numarasız) kalırsa sıradaki kamp hiç gelmezdi."""
+        for h in ({"idCurrentTreasure": 17, "currentQuestVars": {"spawned": True}, "currentQuestVarsGorev": 16},
+                  {"idCurrentTreasure": 0, "currentQuestVars": {"spawned": True}}):
+            self.assertTrue(istemci.eski_gorev_durumunu_sil(h))
+            self.assertEqual(h["currentQuestVars"], {})
+        h = {"idCurrentTreasure": 16, "currentQuestVars": {"spawned": True}, "currentQuestVarsGorev": 16}
+        self.assertFalse(istemci.eski_gorev_durumunu_sil(h))
+        self.assertEqual(h["currentQuestVars"], {"spawned": True})
+
+    def test_acilis_biten_gorevin_durumunu_siler(self):
+        tarayici = server.app.test_client()
+        tarayici.post("/", data={"USERID": self.uid, "GAMEVERSION": "SocialEmpires1.4.07sec_fixed.swf"})
+        h = session(self.uid)["maps"][0]
+        h.update(idCurrentTreasure=17, currentQuestVars={"spawned": True}, currentQuestVarsGorev=16)
+        veri = tarayici.post(INFO, data={"USERID": self.uid, "map": 0}).get_json()
+        self.assertEqual(h["currentQuestVars"], {})
+        self.assertEqual(veri["map"]["currentQuestVars"], {})  # istemciye giden (PlayerStatus/load@81-85 okur)
 
     def setUp(self):
         self.uid = server.new_village()
