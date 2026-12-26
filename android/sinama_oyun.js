@@ -16,7 +16,8 @@ const ADRES = "http://127.0.0.1:5050";
 const sinirli = (soz, ms) => Promise.race([soz, new Promise((_, ret) => setTimeout(() => ret(new Error("süre doldu")), ms))]);
 const sure = () => `${((Date.now() - BASLANGIC) / 1000).toFixed(1)} sn`;
 const BASLANGIC = Date.now();
-const KALITELER = ["high", "medium", "low"]; // ilki varsayılan (oyun.js)
+// [çizici, kalite]; ilki uygulamanın kendi seçimi (oyun.js). "webgl": oyun.js WEBGL_ISARETI
+const DENEMELER = [["", "high"], ["webgl", "high"], ["webgl", "medium"], ["webgl", "low"], ["wgpu-webgl", "low"]];
 const EN_AZ_RENK = 60; // boş alan 1-2 renk verir; oyunun köyü binlerce
 const hatalar = [];
 const konsol = [];
@@ -119,21 +120,26 @@ async function cizimOlc(sayfa, dosya) {
     return g ? [g.getParameter(g.MAX_VERTEX_UNIFORM_VECTORS), g.getParameter(g.MAX_SAMPLES), g.getParameter(g.VERSION)].join(", ") : "webgl2 yok"; })}`);
 
   const bos = [];
-  for (const kalite of KALITELER) {
-    if (kalite !== KALITELER[0]) {
+  for (const [cizici, kalite] of DENEMELER) {
+    const ad = [cizici, kalite].filter(Boolean).join("-"), ilk = cizici === DENEMELER[0][0];
+    if (!ilk) {
       konsol.length = 0;
-      await sayfa.evaluate((k) => localStorage.setItem("ruffle-kalite", k), kalite);
+      await sayfa.evaluate(([c, k]) => {
+        localStorage.setItem("ruffle-kalite", k);
+        if (c === "webgl") sessionStorage.setItem("ruffle-webgl", "1"); else sessionStorage.removeItem("ruffle-webgl");
+      }, [cizici, kalite]);
       await sayfa.reload({ timeout: 120000 });
       await sayfa.locator("#kralliga-gir").dispatchEvent("click");
       await sayfa.waitForSelector("#yukleme[hidden]", { state: "attached", timeout: 420000 });
       await sayfa.waitForTimeout(45000);
     }
-    const o = await cizimOlc(sayfa, kalite === KALITELER[0] ? EKRAN : EKRAN.replace(/\.png$/, `-${kalite}.png`));
+    const o = await cizimOlc(sayfa, ilk ? EKRAN : EKRAN.replace(/\.png$/, `-${ad}.png`));
     const gl = konsol.filter((k) => k.includes("GL_INVALID_FRAMEBUFFER_OPERATION")).length;
-    console.log(`[${sure()}] Çizim, kalite ${kalite}: ${o.renk} renk, en yaygın %${o.enYaygin}, çerçeve hatası ${gl}`);
-    if (o.renk < EN_AZ_RENK) bos.push(kalite);
+    const kullanilan = (konsol.join(" ").match(/Used renderer: ([\w-]+)/) || [])[1];
+    console.log(`[${sure()}] Çizim, ${ad} (${kullanilan}): ${o.renk} renk, en yaygın %${o.enYaygin}, çerçeve hatası ${gl}`);
+    if (o.renk < EN_AZ_RENK) bos.push(ad);
   }
-  if (bos.length) throw new Error(`Oyun çizilmedi (boş alan), kalite: ${bos.join(", ")}`);
+  if (bos.length) throw new Error(`Oyun çizilmedi (boş alan): ${bos.join(", ")}`);
   console.log(`[${sure()}] Tamam: oyun Android WebView'da açıldı ve çizildi.`);
   await sinirli(cihaz.close(), 10000).catch(() => {});
   process.exit(0);
