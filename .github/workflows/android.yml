@@ -150,7 +150,7 @@ jobs:
         if: always()
         with:
           name: android-ekran
-          path: oyun.png
+          path: oyun*.png
           if-no-files-found: ignore
 
   surum:

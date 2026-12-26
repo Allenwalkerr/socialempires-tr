@@ -3334,6 +3334,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Sayfada Şeref Kürsüsü var; düğme onu gösterebilir. Sahibine sorulacak."
+    },
+    {
+      "id": "DNT-88",
+      "baslik": "Android'de oyun açılıyor ama ekran bomboş yeşil olabiliyor; emülatör sınaması bunu geçiriyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "acik",
+      "isaret": "✔",
+      "kanit": "Android iş akışı 52008665263 (26.12.2026) yeşil, ama oyun.png'de oyunun alanı tek renk (#669C2C). Konsolda sürekli GL_INVALID_FRAMEBUFFER_OPERATION: framebuffer incomplete. Aynı hata OYN-07'de yüksek kaliteye geçilince görülmüş ve 'emülatöre özgü görünüyor' denmişti. Sınama yalnızca oyunun mantığının bildirdiği aşamalara bakıyordu (129b-init). Sınama artık çizimi ölçer ve üç kaliteyi 1280×800'de dener.",
+      "test": "android/sinama_oyun.js cizimOlc (android iş akışı)",
+      "pr": null,
+      "onay": null,
+      "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor."
     }
   ]
 }
