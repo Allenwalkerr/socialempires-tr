@@ -3431,13 +3431,13 @@
       "baslik": "Yeni Android uygulaması: yüklenirken kapatılan oyun bellekte kalıyor",
       "sinif": "hata",
       "onem": "Yüksek",
-      "durum": "ci_bekliyor",
+      "durum": "dogrulandi",
       "isaret": "✔",
       "kanit": "Çalışma 53002102372 (vulkan): emülatör günlüğünde 6 VkDevice açıldı, 'kapat-ac 3'te kapatılan (0x5588c83a4010) süreç ölene dek silinmedi. Çalışma 53002090235 (gl, 5a1e35d): art arda kapatıp açmadan sonra süreç çökme kaydı bırakmadan öldü ve yeniden başladı (bellek yüzünden olduğu çıkarım, exit-info alınmamıştı). Kaynak: DNT-92'de görev forget ile bırakılıyordu; görev Arc<Mutex<Player>> tutuyor.",
       "test": "mobil/sinama.sh",
       "pr": "#99",
       "onay": null,
-      "notlar": "Bekleyen ağ işleri kapanışta motorun iş parçacığında bırakılır (kopru::bekleyenleri_birak). Sınama 'Motor bellekte kaldi' satırını ve süreç numarasının değişmesini düşüş sayar. Ek: aynı GL koşusunda ekran, görüntü kademesi değişince karardı; boş ekran bekçisi artık otomatik kademe değişiminden sonra da bakar."
+      "notlar": "Bekleyen ağ işleri kapanışta motorun iş parçacığında bırakılır (kopru::bekleyenleri_birak). Sınama 'Motor bellekte kaldi' satırını ve süreç numarasının değişmesini düşüş sayar. Ek: aynı GL koşusunda ekran, görüntü kademesi değişince karardı; boş ekran bekçisi artık otomatik kademe değişiminden sonra da bakar. Ölçüm: düzeltmesiz 5df6fe8'de 4 sınamanın 4'ü 'Motor bellekte kaldi' ile düştü (bellek 1197-2115 MB); düzeltmeli 8ee12aa'da 4 sınamada satır yok, bellek 785-818 MB'ta sabit."
     }
   ]
 }

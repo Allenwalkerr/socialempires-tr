@@ -81,8 +81,14 @@ object Sinama {
         durum.sayfa = null
         // Eğitimin ilk "İleri" düğmesi: oyun dokunuşu alırsa adımı sunucuya yazar
         dokun(yuzey, 0.705f, 0.25f)
-        delay(4000)
-        Log.i(ETIKET, "SINAMA dokunus adim=${runCatching { Api.egitimAdimi() }.getOrDefault(-1)}")
+        // Sabit süre yetmez: yavaş emülatörde kayıt 4,3 saniyede geldi (çalışma 53005301092)
+        var adim = 0
+        for (i in 1..20) {
+            delay(1000)
+            adim = runCatching { Api.egitimAdimi() }.getOrDefault(-1)
+            if (adim > 0) break
+        }
+        Log.i(ETIKET, "SINAMA dokunus adim=$adim")
         yuzeyiCek(e, yuzey, "6-dokunus")
         ikinciTur = true
         OyunEtkinligi.giris = Api.gir(OyunEtkinligi.giris!!.imparatorluk.uid)
