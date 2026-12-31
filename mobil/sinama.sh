@@ -40,7 +40,7 @@ adim "Ana ekran"
 bekle 240 "SINAMA ekran 1-ana" || dus "ana ekran açılmadı"
 adim "Oyun yükleniyor"
 bekle 420 "Oyun acildi" || dus "oyun açılmadı"
-bekle 480 "SINAMA bitti" || dus "sınama adımları bitmedi"
+bekle 660 "SINAMA bitti" || dus "sınama adımları bitmedi"
 adim "Arka plan ve dönüş"
 timeout 20 adb shell input keyevent KEYCODE_HOME; sleep 4
 timeout 20 adb shell am start -W -n "$PAKET/.AnaEtkinlik" >/dev/null

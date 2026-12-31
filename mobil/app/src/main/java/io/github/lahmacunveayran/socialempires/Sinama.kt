@@ -30,6 +30,7 @@ import kotlin.coroutines.resume
 object Sinama {
     private var istendi = false
     private var ikinciTur = false
+    private var acKapa = 4
 
     fun acik(etkinlik: Activity): Boolean {
         if (BuildConfig.DEBUG && etkinlik.intent.getBooleanExtra("sinama", false)) {
@@ -90,6 +91,12 @@ object Sinama {
     /** Eğitim bittikten sonraki hali: tam ekran, sürüklenen harita. */
     private suspend fun ikinci(e: ComponentActivity, yuzey: OyunYuzeyi, durum: OyunDurumu) {
         while (!durum.yuklendi && durum.hata == null) delay(500)
+        // Çizim sürerken kapatıp açma: yüzeyin motordan önce yok olması zamanlamaya bağlıdır, tek deneme yetmez
+        if (acKapa-- > 0) {
+            delay(1500L + 137 * acKapa)
+            Log.i(ETIKET, "SINAMA kapat-ac $acKapa ${durum.hata ?: ""}")
+            return e.recreate()
+        }
         delay(12000)
         yuzeyiCek(e, yuzey, "7-tamekran")
         dokun(yuzey, 0.5f, 0.6f, 0.3f, 0.4f)
