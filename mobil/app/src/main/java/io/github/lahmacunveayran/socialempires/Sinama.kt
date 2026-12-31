@@ -2,6 +2,7 @@ package io.github.lahmacunveayran.socialempires
 
 import android.app.Activity
 import android.graphics.Bitmap
+import android.os.Debug
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -30,6 +31,7 @@ import kotlin.coroutines.resume
 object Sinama {
     private var istendi = false
     private var ikinciTur = false
+    private var acKapa = 4
 
     fun acik(etkinlik: Activity): Boolean {
         if (BuildConfig.DEBUG && etkinlik.intent.getBooleanExtra("sinama", false)) {
@@ -79,8 +81,14 @@ object Sinama {
         durum.sayfa = null
         // Eğitimin ilk "İleri" düğmesi: oyun dokunuşu alırsa adımı sunucuya yazar
         dokun(yuzey, 0.705f, 0.25f)
-        delay(4000)
-        Log.i(ETIKET, "SINAMA dokunus adim=${runCatching { Api.egitimAdimi() }.getOrDefault(-1)}")
+        // Sabit süre yetmez: yavaş emülatörde kayıt 4,3 saniyede geldi (çalışma 53005301092)
+        var adim = 0
+        for (i in 1..20) {
+            delay(1000)
+            adim = runCatching { Api.egitimAdimi() }.getOrDefault(-1)
+            if (adim > 0) break
+        }
+        Log.i(ETIKET, "SINAMA dokunus adim=$adim")
         yuzeyiCek(e, yuzey, "6-dokunus")
         ikinciTur = true
         OyunEtkinligi.giris = Api.gir(OyunEtkinligi.giris!!.imparatorluk.uid)
@@ -90,6 +98,12 @@ object Sinama {
     /** Eğitim bittikten sonraki hali: tam ekran, sürüklenen harita. */
     private suspend fun ikinci(e: ComponentActivity, yuzey: OyunYuzeyi, durum: OyunDurumu) {
         while (!durum.yuklendi && durum.hata == null) delay(500)
+        // Çizim sürerken kapatıp açma: yüzeyin motordan önce yok olması zamanlamaya bağlıdır, tek deneme yetmez
+        if (acKapa-- > 0) {
+            delay(1500L + 137 * acKapa)
+            Log.i(ETIKET, "SINAMA kapat-ac $acKapa bellek=${Debug.getPss() / 1024}MB ${durum.hata ?: ""}")
+            return e.recreate()
+        }
         delay(12000)
         yuzeyiCek(e, yuzey, "7-tamekran")
         dokun(yuzey, 0.5f, 0.6f, 0.3f, 0.4f)

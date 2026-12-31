@@ -217,6 +217,7 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
         otomatik.olcum(hiz, o.getDouble("hedef"))?.let {
             Log.i(ETIKET, "Goruntu kademesi: ${KADEMELER[it].ad} (hiz $hiz)")
             islemler.kademe(it)
+            goruntuyuDenetle() // sürücü bir kademede çizip ötekinde boş bırakabiliyor
         }
     }
 

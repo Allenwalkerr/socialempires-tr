@@ -12,6 +12,8 @@ updates:
       # PyInstaller 6.10+ bu sürümü dışlar (S-76, #90)
       - dependency-name: pefile
         versions: ["2024.8.26"]
+      # .exe'yi üreten araç bilerek sabit (tests/test_exe.py); elle, Windows derlemesi denenerek yükseltilir (#98)
+      - dependency-name: pyinstaller
       # Android (Chaquopy) paketi yalnızca 3.0.3 için var; yenisi gelince elle yükseltilir (S-93, #92)
       - dependency-name: markupsafe
   - package-ecosystem: github-actions

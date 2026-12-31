@@ -32,6 +32,9 @@ class Motor(
     fun geriCagri(ad: String, degerler: String = "[]") = acikken { MotorJni.geriCagri(it, ad, degerler) }
 
     fun kapat() {
+        // Ekran yüzeyi bu çağrıdan hemen sonra yok olabilir; `kol` sıfırlanınca surfaceDestroyed motora ulaşmaz.
+        // Motorun çizmeyi bıraktığı burada beklenir.
+        yuzeyYok()
         acikken { MotorJni.birak(it) }
         kol = 0
     }

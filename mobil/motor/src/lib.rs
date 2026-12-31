@@ -106,7 +106,19 @@ impl Motor {
                 Cizici::for_window_unsafe(hedef(pencere)?, boyut, surucu, wgpu::PowerPreference::HighPerformance, None)
             };
             match sonuc {
-                Ok(cizici) => return Ok(cizici),
+                Ok(cizici) => {
+                    // wgpu'da yakalanmayan hata süreci durdurur. Android yüzeyi çizim sürerken geri alabilir; o kare
+                    // atlanır, yeni yüzey gelince sürer. Öteki hatalar eskisi gibi "Oyun durdu" penceresini açar.
+                    cizici.device().on_uncaptured_error(Arc::new(|hata: wgpu::Error| {
+                        let ileti = hata.to_string();
+                        if ileti.contains("In Surface::") {
+                            log::warn!("Yuzey kayip: {ileti}");
+                        } else {
+                            panic!("wgpu: {ileti}");
+                        }
+                    }));
+                    return Ok(cizici);
+                }
                 Err(hata) => {
                     log::warn!("Cizici {surucu:?} acilamadi: {hata}");
                     hatalar.push_str(&format!("{surucu:?}: {hata}\n"));
@@ -376,6 +388,12 @@ fn calistir(mut motor: Motor, al: Receiver<Komut>) {
         let sonuc = motor.don(al);
         if let Some(oyuncu) = motor.oyuncu.take() {
             kilitle(&oyuncu).flush_shared_objects();
+            let iz = Arc::downgrade(&oyuncu);
+            drop(oyuncu);
+            kopru::bekleyenleri_birak();
+            if iz.strong_count() > 0 {
+                log::error!("Motor bellekte kaldi: {}", iz.strong_count()); // mobil/sinama.sh bunu arar
+            }
         }
         sonuc
     }));
