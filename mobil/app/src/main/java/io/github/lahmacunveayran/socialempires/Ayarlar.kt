@@ -12,7 +12,9 @@ class Ayarlar(baglam: Context) {
     var otomatik by Alan("otomatik", true)
     var kademe by Alan("kademe", 0)
     var arayuz by Alan("arayuz", ArayuzBoyu.BUYUK.ordinal)
-    var vulkan by Alan("vulkan", false)
+    var vulkan by Alan("vulkan", true)
+    /** Uygulama boş görüntü yüzünden sürücüyü bir kez kendisi değiştirdi; ikinci kez değiştirmez. */
+    var surucuDegisti by Alan("surucuDegisti", false)
     var ses by Alan("ses", 100)
     var hizGoster by Alan("hizGoster", false)
 
@@ -40,6 +42,12 @@ enum class ArayuzBoyu(val ad: String, val boy: Int) {
     companion object {
         /** Oyunun pencereleri 760×600 için yapıldı; daha küçük sahnede kesilirler. */
         private const val EN_AZ_EN = 760
+
+        /** Ekrana sığan en büyük 760×600 oranlı alan. */
+        fun ozgunBoyut(en: Int, boy: Int): Pair<Int, Int> {
+            val oran = minOf(en.toDouble() / EN_AZ_EN, boy.toDouble() / BUYUK.boy)
+            return (EN_AZ_EN * oran).toInt() to (BUYUK.boy * oran).toInt()
+        }
 
         /** Sahne ölçeği: ekranın piksel sayısı / oyunun gördüğü boy. */
         fun olcek(en: Int, boy: Int, secim: ArayuzBoyu): Double = minOf(boy.toDouble() / secim.boy, en.toDouble() / EN_AZ_EN)

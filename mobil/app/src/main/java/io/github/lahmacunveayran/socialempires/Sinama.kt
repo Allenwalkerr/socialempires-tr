@@ -8,6 +8,7 @@ import android.util.Log
 import android.view.PixelCopy
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import io.github.lahmacunveayran.socialempires.arayuz.YanSayfa
 import io.github.lahmacunveayran.socialempires.oyun.OyunDurumu
 import io.github.lahmacunveayran.socialempires.oyun.OyunYuzeyi
 import io.github.lahmacunveayran.socialempires.oyun.Sayfa
@@ -34,10 +35,16 @@ object Sinama {
         return istendi
     }
 
-    fun anaEkran(e: ComponentActivity, gir: () -> Unit) = e.lifecycleScope.launch {
+    fun anaEkran(e: ComponentActivity, yan: (YanSayfa?) -> Unit, gir: () -> Unit) = e.lifecycleScope.launch {
         Sunucu.durum.first { it == Sunucu.Durum.Hazir }
         delay(6000)
         pencere(e, "1-ana")
+        for (sayfa in YanSayfa.entries) {
+            yan(sayfa)
+            delay(3000)
+            pencere(e, "1-${sayfa.name.lowercase()}")
+        }
+        yan(null)
         gir()
     }
 

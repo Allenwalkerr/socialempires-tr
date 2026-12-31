@@ -30,12 +30,20 @@ def uygulama_imparatorluklar():
     return {"imparatorluklar": [_ozet(k) for k in kayitlar], "surum": sunucu.version_name}
 
 
+def _egitim_adimi(uid):
+    try:
+        return int((kayit_oturumu(uid) or {})["playerInfo"].get("completed_tutorial") or 0)
+    except (KeyError, TypeError, ValueError):
+        return 0
+
+
 def _gir(uid):
     session["USERID"] = uid
     session["GAMEVERSION"] = sunucu.OYUN_SWF
     if os.environ.get("SE_UYGULAMA_JETONU"):
         session["jeton"] = os.environ["SE_UYGULAMA_JETONU"]
     return {"imparatorluk": _ozet(save_info(uid)), "yokken": sunucu._yokken_ozeti(uid), "hiz": sunucu._hiz_bilgisi(),
+            "egitim": _egitim_adimi(uid) == 0,  # Base/tutorialCheck @36-62: 0 değilse eğitim başlamaz
             **sunucu.oyun_girdisi(uid, request.host_url.rstrip("/"))}
 
 
@@ -46,6 +54,15 @@ def uygulama_gir():
     if not isinstance(uid, str) or not gecerli_uid(uid) or uid not in all_saves_userid() or sunucu.bot_mu(uid):
         return {"hata": "İmparatorluk bulunamadı."}, 404
     return _gir(uid)
+
+
+@app.route("/uygulama/egitim")
+def uygulama_egitim():
+    """Eğitimin kaçıncı adımda olduğu (15: bitti, TutorialMain/endTutorial @97). Karartması, delikleri ve okları 760×600'e göre çizildiği için uygulama o ana dek oyunu
+    kendi boyunda tutar (oyunun kendi tam ekran düğmesi de eğitimde çalışmaz: GuiManager/toggleFullscreen @19)."""
+    if not session.get("USERID"):
+        return {"hata": "Oturum yok."}, 403
+    return {"adim": _egitim_adimi(session["USERID"])}
 
 
 @app.route("/uygulama/yeni", methods=["POST"])

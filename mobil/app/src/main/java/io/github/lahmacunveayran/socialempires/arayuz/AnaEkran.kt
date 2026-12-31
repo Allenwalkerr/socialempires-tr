@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -62,6 +63,7 @@ fun Manzara(sunucuHazir: Boolean) {
 fun AnaEkran(
     durum: Sunucu.Durum, tazele: Int, mesgul: Boolean,
     gir: (String) -> Unit, yeni: () -> Unit, yedekten: () -> Unit, yenidenDene: () -> Unit,
+    yanSayfa: YanSayfa?, yanAc: (YanSayfa?) -> Unit, degisti: () -> Unit,
 ) {
     val hazir = durum == Sunucu.Durum.Hazir
     var liste by remember { mutableStateOf<List<Imparatorluk>?>(null) }
@@ -80,12 +82,17 @@ fun AnaEkran(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(0.42f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(R.drawable.logo), "Social Empires", Modifier.fillMaxWidth().widthIn(max = 380.dp).height(150.dp))
+            Column(Modifier.weight(0.42f).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.logo), "Social Empires", 
+                    Modifier.fillMaxWidth().widthIn(max = 380.dp).weight(1f, fill = false).heightIn(max = 150.dp))
                 Spacer(Modifier.height(14.dp))
                 Column(Modifier.widthIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Dugme("Yeni İmparatorluk", Modifier.fillMaxWidth(), etkin = hazir && !mesgul, tikla = yeni)
-                    Dugme("Yedekten Yükle", Modifier.fillMaxWidth(), ikincil = true, etkin = hazir && !mesgul, tikla = yedekten)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Dugme("Yedekten Yükle", Modifier.weight(1f), ikincil = true, etkin = hazir && !mesgul, boy = 14.sp, tikla = yedekten)
+                        Dugme("Wi-Fi ile Taşı", Modifier.weight(1f), ikincil = true, etkin = hazir, boy = 14.sp) { yanAc(YanSayfa.TASIMA) }
+                    }
+                    Dugme("İnternetsiz Oyna", Modifier.fillMaxWidth(), ikincil = true, etkin = hazir) { yanAc(YanSayfa.CEVRIMDISI) }
                 }
                 Spacer(Modifier.height(10.dp))
                 OyunYazisi(BuildConfig.VERSION_NAME, boy = 11.sp)
@@ -107,6 +114,7 @@ fun AnaEkran(
                 }
             }
         }
+        if (yanSayfa != null) YanPencere(yanSayfa, degisti) { yanAc(null) }
     }
 }
 

@@ -50,5 +50,6 @@ gunluk | grep -qE "Motor hatasi|Motor coktu|FATAL EXCEPTION|Fatal signal" && dus
 ekranlar
 grep -E "Cizici|SINAMA|kademe" gunluk.txt
 renk=$(sed -n 's/.*SINAMA ekran 3-oyun .*renk=\([0-9]*\).*/\1/p' gunluk.txt | tail -1)
+grep -q "surucu degisti" gunluk.txt && dus "seçilen sürücü boş çizdi"
 [ "${renk:-0}" -ge "$EN_AZ_RENK" ] || dus "oyun çizilmedi (renk ${renk:-yok})"
 adim "Tamam ($SURUCU): oyun motorla açıldı ve çizildi"

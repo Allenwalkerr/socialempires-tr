@@ -11,6 +11,9 @@ val KADEMELER = listOf(
     Kademe("En hızlı", "low", 0.5f),
 )
 
+/** Haritası çizilmiş oyunda yüzlerce renk olur; boş yüzey baştan sona tek renktir. */
+fun tekRenk(noktalar: IntArray): Boolean = noktalar.isNotEmpty() && noktalar.all { it == noktalar[0] }
+
 /**
  * Görüntü kademesini cihaza göre bulur. Oyun kendi hızının [YETERLI] katının altında kalırsa bir kademe iner; inmek
  * hızı artırmadıysa sorun çizimde değildir, geri çıkar ve durur (görüntü boşuna bozulmasın).

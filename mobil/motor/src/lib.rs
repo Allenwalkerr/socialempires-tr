@@ -78,6 +78,8 @@ struct Motor {
     yuzey: Option<NativeWindow>,
     yuzey_acik: bool,
     duraklatildi: bool,
+    /// OpenGL'de kenar yumuşatma (çok örnekli yüzey) bazı sürücülerde simsiyah görüntü verir (DNT-89)
+    yumusatma: bool,
 }
 
 fn kilitle(oyuncu: &Arc<Mutex<Player>>) -> MutexGuard<'_, Player> {
@@ -145,6 +147,7 @@ impl Motor {
         self.yuzey = Some(pencere);
         self.yuzey_acik = true;
         let bilgi = cizici.debug_info().to_string();
+        self.yumusatma = !bilgi.contains("Backend: Gl");
         log::info!("Cizici: {bilgi}");
         self.kopru.durum("cizici", &bilgi);
 
@@ -161,7 +164,7 @@ impl Motor {
             Rc::new(PlayingContent::DirectFile(ContentDescriptor::new_remote(adres.clone()))),
             Baglantilar(self.gonder.clone()),
         );
-        let kalite: StageQuality = self.ayar.kalite.parse().unwrap_or(StageQuality::High);
+        let kalite = self.kalite(&self.ayar.kalite).unwrap_or(StageQuality::Low);
         let oyuncu = PlayerBuilder::new()
             .with_renderer(cizici)
             .with_audio(Ses::yeni())
@@ -183,6 +186,10 @@ impl Motor {
         }
         self.oyuncu = Some(oyuncu);
         Ok(())
+    }
+
+    fn kalite(&self, ad: &str) -> Option<StageQuality> {
+        if self.yumusatma { ad.parse().ok() } else { Some(StageQuality::Low) }
     }
 
     fn olay(&self, olaylar: impl IntoIterator<Item = PlayerEvent>) {
@@ -232,7 +239,7 @@ impl Motor {
                 }
             }
             Komut::Kalite(ad) => {
-                if let (Some(oyuncu), Ok(kalite)) = (&self.oyuncu, ad.parse()) {
+                if let (Some(oyuncu), Some(kalite)) = (&self.oyuncu, self.kalite(&ad)) {
                     kilitle(oyuncu).set_quality(kalite);
                 }
             }
@@ -440,7 +447,8 @@ disa! {
             let (gonder, al) = channel();
             let sira = gonder.clone();
             let is = move || {
-                let motor = Motor { ayar, kopru, gonder: sira, oyuncu: None, yuzey: None, yuzey_acik: false, duraklatildi: false };
+                let motor = Motor { ayar, kopru, gonder: sira, oyuncu: None, yuzey: None, yuzey_acik: false, duraklatildi: false,
+                    yumusatma: true };
                 calistir(motor, al);
             };
             std::thread::Builder::new()

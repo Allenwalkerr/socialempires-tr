@@ -32,6 +32,7 @@ data class Imparatorluk(
 data class Giris(
     val imparatorluk: Imparatorluk, val swf: String, val parametreler: List<Pair<String, String>>,
     val yokken: JSONObject?, val hiz: Double, val hizlar: List<Double>, val hizDegisir: Boolean,
+    val egitim: Boolean,
 ) {
     companion object {
         fun oku(o: JSONObject): Giris {
@@ -42,6 +43,7 @@ data class Giris(
                 p.keys().asSequence().map { it to p.getString(it) }.toList(),
                 o.optJSONObject("yokken"), hiz.getDouble("olcek"),
                 hiz.getJSONArray("secenekler").liste { getDouble(it) }, hiz.getBoolean("degisir"),
+                o.getBoolean("egitim"),
             )
         }
     }
@@ -65,6 +67,8 @@ object Api {
     suspend fun gir(uid: String): Giris = Giris.oku(json("/uygulama/gir", JSONObject().put("uid", uid)))
 
     suspend fun yeni(): Giris = Giris.oku(json("/uygulama/yeni", JSONObject()))
+
+    suspend fun egitimAdimi(): Int = json("/uygulama/egitim").getInt("adim")
 
     suspend fun json(yol: String, govde: JSONObject? = null): JSONObject =
         cevir(istek(yol, govde?.toString()?.toByteArray(), "application/json"))

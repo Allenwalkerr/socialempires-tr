@@ -1,11 +1,29 @@
 package io.github.lahmacunveayran.socialempires
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GoruntuTesti {
+    @Test fun `bos ekran taninir`() {
+        assertTrue(tekRenk(IntArray(100) { 7 }))
+        assertFalse(tekRenk(IntArray(100) { if (it == 99) 8 else 7 }))
+        assertFalse(tekRenk(IntArray(0)))
+    }
+
+    /** Eğitimde sahne tam 760×600 olmalı; karartma ve oklar o boya göre çizilmiş (FondoNegroTutorialMC 760×600). */
+    @Test fun `egitimde sahne ozgun boyda`() {
+        for ((en, boy) in listOf(1280 to 800, 2400 to 1080, 800 to 1280)) {
+            val (e, b) = ArayuzBoyu.ozgunBoyut(en, boy)
+            assertTrue(e <= en && b <= boy && (e == en || b == boy))
+            val olcek = ArayuzBoyu.olcek(e, b, ArayuzBoyu.BUYUK)
+            assertEquals(760.0, e / olcek, 1.5)
+            assertEquals(600.0, b / olcek, 1.5)
+        }
+    }
+
     /** Her kademenin verdiği hız belli olan bir cihazda sonunda hangi kademede kalınır? */
     private fun yerlesir(vararg hizlar: Double, bas: Int = 0): Int {
         val o = OtomatikKademe(bas)

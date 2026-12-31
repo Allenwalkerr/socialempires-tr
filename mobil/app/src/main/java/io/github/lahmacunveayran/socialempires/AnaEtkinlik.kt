@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.lahmacunveayran.socialempires.arayuz.AnaEkran
+import io.github.lahmacunveayran.socialempires.arayuz.YanSayfa
 import io.github.lahmacunveayran.socialempires.oyun.OyunEtkinligi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ import java.io.IOException
 /** Açılış: sunucu hazır olunca imparatorluk seçme ekranı. */
 class AnaEtkinlik : ComponentActivity() {
     private var mesgul by mutableStateOf(false)
+    private var yanSayfa by mutableStateOf<YanSayfa?>(null)
     private var tazele by mutableIntStateOf(0)
 
     private val bildirimIzni = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -42,10 +44,11 @@ class AnaEtkinlik : ComponentActivity() {
                 yeni = { oyunaGir { Api.yeni() } },
                 yedekten = { yedekSec.launch(arrayOf("*/*")) },
                 yenidenDene = { Sunucu.baslat(this) },
+                yanSayfa = yanSayfa, yanAc = { yanSayfa = it }, degisti = { tazele++ },
             )
         }
         if (Sinama.acik(this)) {
-            Sinama.anaEkran(this) { oyunaGir { Api.yeni() } }
+            Sinama.anaEkran(this, { yanSayfa = it }) { oyunaGir { Api.yeni() } }
         } else if (Build.VERSION.SDK_INT >= 33 && kayitli == null && !Bildirimler.izinVar(this)) {
             bildirimIzni.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

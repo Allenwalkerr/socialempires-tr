@@ -2,6 +2,9 @@ package io.github.lahmacunveayran.socialempires.oyun
 
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -18,10 +21,12 @@ import io.github.lahmacunveayran.socialempires.Giris
 import io.github.lahmacunveayran.socialempires.KADEMELER
 import io.github.lahmacunveayran.socialempires.OtomatikKademe
 import io.github.lahmacunveayran.socialempires.Sinama
+import io.github.lahmacunveayran.socialempires.arayuz.Manzara
 import io.github.lahmacunveayran.socialempires.motor.Motor
 import io.github.lahmacunveayran.socialempires.motor.MotorDinleyici
 import io.github.lahmacunveayran.socialempires.tamEkran
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -37,6 +42,7 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
     private lateinit var yuzey: OyunYuzeyi
     private lateinit var otomatik: OtomatikKademe
     private val durum = OyunDurumu()
+    private var manzara: ComposeView? = null
     private var kaydedilecek: ByteArray? = null
     private val yedekYeri = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { adres ->
         val icerik = kaydedilecek
@@ -66,11 +72,20 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
         yuzey = OyunYuzeyi(this, motor).apply {
             arayuz = ArayuzBoyu.entries[ayarlar.arayuz]
             oran = kademe.oran
+            egitim = giris.egitim
         }
         durum.giris = giris
         durum.hizGoster = ayarlar.hizGoster
         val kok = FrameLayout(this)
-        kok.addView(yuzey)
+        if (giris.egitim) {
+            manzara = ComposeView(this).apply { setContent { Manzara(true) } }
+            kok.addView(manzara)
+        }
+        // Ekran eğitimin ortasında yeniden kurulduysa oyun eğitimi baştan başlatmaz (Base/tutorialCheck @36)
+        if (giris.egitim) lifecycleScope.launch {
+            if (runCatching { Api.egitimAdimi() }.getOrDefault(0) > 0 && !durum.yuklendi) egitimsiz()
+        }
+        kok.addView(yuzey, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER))
         kok.addView(ComposeView(this).apply { setContent { OyunUstu(durum, ayarlar, islemler) } })
         setContentView(kok)
         onBackPressedDispatcher.addCallback(this) { durum.geri() }
@@ -131,8 +146,9 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
             // Base/UpdateGame3: harita kuruldu. Oyun menülerini ancak tam ekran olayında kenarlara dizer.
             "flashLoaded" -> {
                 Log.i(ETIKET, "Oyun acildi")
-                motor.tamEkran(true)
                 durum.yuklendi = true
+                goruntuyuDenetle()
+                if (yuzey.egitim) egitimiBekle() else motor.tamEkran(true)
             }
             "showPopupSEHelpSocialItem" -> botYardimi(JSONObject().put("tur", "sosyal").put("tx", d.optInt(0))
                 .put("ty", d.optInt(1)).put("town", d.optInt(2)).put("id", d.optInt(3)))
@@ -141,6 +157,32 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
             "toggleFullscreen" -> durum.ac(Sayfa.MENU)
             else -> Log.d(ETIKET, "Oyun cagrisi: $ad")
         }
+    }
+
+    /** Oyun açıldı ama ekran boşsa öteki çizim sürücüsüyle yeniden açılır; oyuncunun ayar araması gerekmez. */
+    private fun goruntuyuDenetle() = lifecycleScope.launch {
+        if (ayarlar.surucuDegisti) return@launch
+        repeat(3) {
+            delay(2500)
+            if (!yuzey.bos()) return@launch
+        }
+        ayarlar.surucuDegisti = true
+        ayarlar.vulkan = !ayarlar.vulkan
+        Log.w(ETIKET, "Goruntu bos, surucu degisti: vulkan=${ayarlar.vulkan}")
+        recreate()
+    }
+
+    private fun egitimiBekle() = lifecycleScope.launch {
+        while (runCatching { Api.egitimAdimi() }.getOrDefault(0) < EGITIM_SONU) delay(3000)
+        Log.i(ETIKET, "Egitim bitti")
+        egitimsiz()
+        motor.tamEkran(true)
+    }
+
+    private fun egitimsiz() {
+        yuzey.egitim = false
+        manzara?.let { (it.parent as ViewGroup).removeView(it) }
+        manzara = null
     }
 
     /** Oyunun "arkadaşından iste" düğmeleri: sunucu bir bot yazar, oyun yeni yardımcıyı okur. */
@@ -203,6 +245,9 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
     }
 
     companion object {
+        /** TutorialMain/endTutorial @97: eğitim bitince completarTutorial(15). */
+        private const val EGITIM_SONU = 15
+
         /** Ana ekranın hazırladığı giriş; oyuncunun arkadaş listesi büyük olduğu için Intent'e konmaz. */
         var giris: Giris? = null
     }

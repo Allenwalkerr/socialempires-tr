@@ -2,9 +2,13 @@ package io.github.lahmacunveayran.socialempires.oyun
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.inputmethod.BaseInputConnection
@@ -13,6 +17,9 @@ import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import io.github.lahmacunveayran.socialempires.ArayuzBoyu
 import io.github.lahmacunveayran.socialempires.motor.Motor
+import io.github.lahmacunveayran.socialempires.tekRenk
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -33,6 +40,14 @@ class OyunYuzeyi(baglam: Context, private val motor: Motor) : SurfaceView(baglam
             boyuUygula()
         }
 
+    /** Eğitimin karartması ve okları 760×600'e göre çizildi: bitene dek oyun kendi oranında durur. */
+    var egitim = false
+        set(deger) {
+            if (field == deger) return
+            field = deger
+            requestLayout()
+        }
+
     private var acik = false
     private var cizimEni = 0
     private var cizimBoyu = 0
@@ -47,6 +62,13 @@ class OyunYuzeyi(baglam: Context, private val motor: Motor) : SurfaceView(baglam
         if (width == 0 || height == 0) return
         if (oran >= 1f) holder.setSizeFromLayout()
         else holder.setFixedSize((width * oran).toInt(), (height * oran).toInt())
+    }
+
+    override fun onMeasure(enOlcusu: Int, boyOlcusu: Int) {
+        val en = MeasureSpec.getSize(enOlcusu)
+        val boy = MeasureSpec.getSize(boyOlcusu)
+        if (egitim) ArayuzBoyu.ozgunBoyut(en, boy).let { (e, b) -> setMeasuredDimension(e, b) }
+        else setMeasuredDimension(en, boy)
     }
 
     override fun onSizeChanged(en: Int, boy: Int, eskiEn: Int, eskiBoy: Int) {
@@ -71,8 +93,21 @@ class OyunYuzeyi(baglam: Context, private val motor: Motor) : SurfaceView(baglam
 
     private fun yuzeyiBildir() {
         if (acik && cizimEni > 0 && cizimBoyu > 0) {
-            motor.yuzey(holder.surface, cizimEni, cizimBoyu, ArayuzBoyu.olcek(cizimEni, cizimBoyu, arayuz))
+            motor.yuzey(holder.surface, cizimEni, cizimBoyu, 
+                ArayuzBoyu.olcek(cizimEni, cizimBoyu, if (egitim) ArayuzBoyu.BUYUK else arayuz))
         }
+    }
+
+    /** Çizilen görüntü tek renkse oyun aslında görünmüyordur (bazı cihazlarda ekran sürücüsü sessizce boş çizer). */
+    suspend fun bos(): Boolean {
+        if (!acik || !holder.surface.isValid) return false
+        val resim = Bitmap.createBitmap(64, 40, Bitmap.Config.ARGB_8888)
+        val sonuc = suspendCancellableCoroutine { devam ->
+            PixelCopy.request(this, resim, { devam.resume(it) }, handler ?: Handler(Looper.getMainLooper()))
+        }
+        if (sonuc != PixelCopy.SUCCESS) return false
+        val noktalar = IntArray(64 * 40).also { resim.getPixels(it, 0, 64, 0, 0, 64, 40) }
+        return tekRenk(noktalar)
     }
 
     // --- Dokunma: tek parmak fare, iki parmak tekerlek (oyun tekerlekle yakınlaşır)

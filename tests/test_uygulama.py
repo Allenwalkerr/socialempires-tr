@@ -67,6 +67,19 @@ class Uclar(unittest.TestCase):
         for o in self.istemci.get("/uygulama/imparatorluklar").get_json()["imparatorluklar"]:
             self.assertFalse(kayit.session(o["uid"])["playerInfo"].get("bot"))
 
+    def test_egitim_bitene_kadar_oyun_kendi_boyunda(self):
+        """Beklenen değerler istemciden: tutorialCheck @36-62: eğitim yalnızca 0'da başlar."""
+        v = self.istemci.post("/uygulama/yeni", json={}).get_json()
+        uid = v["imparatorluk"]["uid"]
+        self.assertIs(v["egitim"], True)
+        bilgi = server.kayit_oturumu(uid)["playerInfo"]
+        for adim in (0, 14, 15):
+            bilgi["completed_tutorial"] = adim
+            self.assertEqual(self.istemci.get("/uygulama/egitim").get_json(), {"adim": adim})
+        bilgi["completed_tutorial"] = 3  # yarıda bırakılan eğitim yeniden başlamaz
+        self.assertIs(self.istemci.post("/uygulama/gir", json={"uid": uid}).get_json()["egitim"], False)
+        self.assertEqual(server.app.test_client().get("/uygulama/egitim").status_code, 403)
+
     def test_jetonsuz_uygulama_ulasamaz(self):
         with mock.patch.dict(os.environ, SE_UYGULAMA_JETONU="gizli"):
             self.assertEqual(self.istemci.get("/uygulama/imparatorluklar").status_code, 403)
