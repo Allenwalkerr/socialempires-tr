@@ -390,6 +390,7 @@ fn calistir(mut motor: Motor, al: Receiver<Komut>) {
             kilitle(&oyuncu).flush_shared_objects();
             let iz = Arc::downgrade(&oyuncu);
             drop(oyuncu);
+            kopru::bekleyenleri_birak();
             if iz.strong_count() > 0 {
                 log::error!("Motor bellekte kaldi: {}", iz.strong_count()); // mobil/sinama.sh bunu arar
             }

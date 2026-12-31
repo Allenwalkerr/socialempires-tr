@@ -12,10 +12,15 @@ use ruffle_core::external::{ExternalInterfaceProvider, Value};
 use ruffle_core::font::{FontFileData, FontQuery};
 use ruffle_frontend_utils::backends::navigator::{FutureSpawner, NavigatorInterface};
 use serde_json::Value as Json;
+use std::cell::RefCell;
 use std::fs::File;
+use std::future::poll_fn;
 use std::path::Path;
+use std::pin::Pin;
+use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
+use std::task::Poll;
 use url::Url;
 
 use crate::Komut;
@@ -134,19 +139,43 @@ impl NavigatorInterface for Baglantilar {
     }
 }
 
+type Is = Pin<Box<dyn Future<Output = ()>>>;
+
+thread_local! {
+    /// Bitmemiş ağ işleri. Her biri oyunun tamamını (ve ekran belleğini) tutar.
+    static BEKLEYEN: RefCell<Vec<Weak<RefCell<Option<Is>>>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Kapanışta motorun iş parçacığından çağrılır: bekleyen işler bırakılmazsa kapatılan oyun bellekte kalır (DNT-94).
+pub fn bekleyenleri_birak() {
+    for is in BEKLEYEN.take().iter().filter_map(Weak::upgrade) {
+        let birakilan = is.borrow_mut().take();
+        drop(birakilan);
+    }
+}
+
 /// Ağ işlerini motorun kendi iş parçacığında sıraya koyar.
 pub struct Sirala(pub Sender<Komut>);
 
 impl<E: std::error::Error + 'static> FutureSpawner<E> for Sirala {
     fn spawn(&self, gelecek: OwnedFuture<(), E>) {
         let sira = self.0.clone();
-        let is = async move {
+        let kutu: Rc<RefCell<Option<Is>>> = Rc::new(RefCell::new(Some(Box::pin(async move {
             if let Err(hata) = gelecek.await {
                 log::warn!("Ag istegi: {hata}");
             }
-        };
+        }))));
+        BEKLEYEN.with_borrow_mut(|liste| {
+            liste.retain(|w| w.strong_count() > 0);
+            liste.push(Rc::downgrade(&kutu));
+        });
+        let is = poll_fn(move |baglam| match kutu.borrow_mut().as_mut() {
+            Some(is) => is.as_mut().poll(baglam),
+            None => Poll::Ready(()),
+        });
         let (calisacak, gorev) = async_task::spawn_local(is, move |r| {
-            // Motor kapanmışsa görev bilerek bırakılmaz (forget): ağ iş parçacığında yok edilirse async_task süreci durdurur
+            // Motor kapanmışsa görev bilerek bırakılmaz (forget): ağ iş parçacığında yok edilirse async_task süreci durdurur.
+            // Kalan yalnızca boş kutudur; içindekini `bekleyenleri_birak` boşaltmıştır.
             if let Err(kapali) = sira.send(Komut::Gorev(r)) {
                 std::mem::forget(kapali);
             }
