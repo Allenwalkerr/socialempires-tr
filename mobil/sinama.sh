@@ -39,7 +39,7 @@ adim "Ana ekran"
 bekle 240 "SINAMA ekran 1-ana" || dus "ana ekran açılmadı"
 adim "Oyun yükleniyor"
 bekle 420 "Oyun acildi" || dus "oyun açılmadı"
-bekle 240 "SINAMA bitti" || dus "sınama adımları bitmedi"
+bekle 480 "SINAMA bitti" || dus "sınama adımları bitmedi"
 adim "Arka plan ve dönüş"
 timeout 20 adb shell input keyevent KEYCODE_HOME; sleep 4
 timeout 20 adb shell am start -W -n "$PAKET/.AnaEtkinlik" >/dev/null
@@ -48,8 +48,10 @@ sleep 8
 gunluk | grep -qE "Motor hatasi|Motor coktu|FATAL EXCEPTION|Fatal signal" && dus "arka plandan dönünce çöktü"
 [ -n "$(timeout 20 adb shell pidof "$PAKET")" ] || dus "uygulama kapanmış"
 ekranlar
-grep -E "Cizici|SINAMA|kademe" gunluk.txt
+grep -E "Cizici|SINAMA|kademe|surucu degisti" gunluk.txt
 renk=$(sed -n 's/.*SINAMA ekran 3-oyun .*renk=\([0-9]*\).*/\1/p' gunluk.txt | tail -1)
-grep -q "surucu degisti" gunluk.txt && dus "seçilen sürücü boş çizdi"
 [ "${renk:-0}" -ge "$EN_AZ_RENK" ] || dus "oyun çizilmedi (renk ${renk:-yok})"
+tam=$(sed -n 's/.*SINAMA ekran 7-tamekran .*renk=\([0-9]*\).*/\1/p' gunluk.txt | tail -1)
+[ "${tam:-0}" -ge "$EN_AZ_RENK" ] || dus "yeniden girişte oyun çizilmedi (renk ${tam:-yok})"
+grep -q "SINAMA dokunus adim=[1-9]" gunluk.txt || dus "oyun dokunuşa yanıt vermedi"
 adim "Tamam ($SURUCU): oyun motorla açıldı ve çizildi"

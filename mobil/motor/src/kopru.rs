@@ -9,7 +9,7 @@ use ruffle_core::backend::ui::{
 };
 use ruffle_core::context::UpdateContext;
 use ruffle_core::external::{ExternalInterfaceProvider, Value};
-use ruffle_core::font::FontQuery;
+use ruffle_core::font::{FontFileData, FontQuery};
 use ruffle_frontend_utils::backends::navigator::{FutureSpawner, NavigatorInterface};
 use serde_json::Value as Json;
 use std::fs::File;
@@ -19,6 +19,9 @@ use std::sync::mpsc::Sender;
 use url::Url;
 
 use crate::Komut;
+
+const NUNITO: &[u8] = include_bytes!("../../app/src/main/res/font/nunito_orta.ttf");
+const NUNITO_KALIN: &[u8] = include_bytes!("../../app/src/main/res/font/nunito_kalin.ttf");
 
 #[derive(Clone)]
 pub struct Kopru(Arc<Ic>);
@@ -143,7 +146,10 @@ impl<E: std::error::Error + 'static> FutureSpawner<E> for Sirala {
             }
         };
         let (calisacak, gorev) = async_task::spawn_local(is, move |r| {
-            let _ = sira.send(Komut::Gorev(r));
+            // Motor kapanmışsa görev bilerek bırakılmaz (forget): ağ iş parçacığında yok edilirse async_task süreci durdurur
+            if let Err(kapali) = sira.send(Komut::Gorev(r)) {
+                std::mem::forget(kapali);
+            }
         });
         gorev.detach();
         calisacak.schedule();
@@ -193,7 +199,17 @@ impl UiBackend for Arayuz {
         "tr-TR".parse().unwrap_or_else(|_| self.bos.language())
     }
     fn display_unsupported_video(&self, _: Url) {}
-    fn load_device_font(&self, _: &FontQuery, _: &mut dyn FnMut(FontDefinition)) {}
+    /// SWF'ye gömülmemiş yazı tipleri (Calibri, Times...) Android'de yoktur; verilmezse o yazılar hiç çizilmez.
+    fn load_device_font(&self, istenen: &FontQuery, kaydet: &mut dyn FnMut(FontDefinition)) {
+        let veri: &'static [u8] = if istenen.is_bold { NUNITO_KALIN } else { NUNITO };
+        kaydet(FontDefinition::FontFile {
+            name: istenen.name.clone(),
+            is_bold: istenen.is_bold,
+            is_italic: istenen.is_italic,
+            data: FontFileData::new(veri),
+            index: 0,
+        });
+    }
     fn sort_device_fonts(&self, _: &FontQuery, _: &mut dyn FnMut(FontDefinition)) -> Vec<FontQuery> {
         Vec::new()
     }

@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import io.github.lahmacunveayran.socialempires.Api
 import io.github.lahmacunveayran.socialempires.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -160,12 +161,17 @@ private val onbellek = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
 @Composable
 fun OyunResmi(yol: String, modifier: Modifier = Modifier, olcek: ContentScale = ContentScale.Fit, hiza: Alignment = Alignment.Center) {
     val resim by produceState(onbellek.get(yol), yol) {
-        if (value == null && yol.startsWith("/")) value = withContext(Dispatchers.IO) {
-            try {
-                val veri = Api.bayt(yol)
-                BitmapFactory.decodeByteArray(veri, 0, veri.size)?.also { onbellek.put(yol, it) }
-            } catch (_: IOException) {
-                null
+        // İlk açılışta görsel internetten iner; bağlantı aksarsa birkaç kez daha denenir
+        for (bekle in longArrayOf(0, 2000, 5000, 15_000)) {
+            if (value != null || !yol.startsWith("/")) return@produceState
+            delay(bekle)
+            value = withContext(Dispatchers.IO) {
+                try {
+                    val veri = Api.bayt(yol)
+                    BitmapFactory.decodeByteArray(veri, 0, veri.size)?.also { onbellek.put(yol, it) }
+                } catch (_: IOException) {
+                    null
+                }
             }
         }
     }

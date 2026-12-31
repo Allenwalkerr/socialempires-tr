@@ -83,7 +83,10 @@ impl AudioBackend for Ses {
     impl_audio_mixer_backend!(mixer);
 
     fn play(&mut self) {
-        self.caliyor = true;
+        // Motor "oynat"ı üst üste söyleyebilir; çalan akış yeniden başlatılmaz (InvalidState)
+        if std::mem::replace(&mut self.caliyor, true) {
+            return;
+        }
         if let Some(Err(hata)) = self.akis.as_ref().map(|a| a.request_start()) {
             log::warn!("Ses baslatilamadi: {hata}");
         }

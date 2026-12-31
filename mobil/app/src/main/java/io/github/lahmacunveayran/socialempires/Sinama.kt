@@ -4,12 +4,15 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.util.Log
+import android.view.MotionEvent
 import android.view.PixelCopy
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import io.github.lahmacunveayran.socialempires.arayuz.YanSayfa
 import io.github.lahmacunveayran.socialempires.oyun.OyunDurumu
+import io.github.lahmacunveayran.socialempires.oyun.OyunEtkinligi
 import io.github.lahmacunveayran.socialempires.oyun.OyunYuzeyi
 import io.github.lahmacunveayran.socialempires.oyun.Sayfa
 import kotlinx.coroutines.delay
@@ -26,6 +29,7 @@ import kotlin.coroutines.resume
  */
 object Sinama {
     private var istendi = false
+    private var ikinciTur = false
 
     fun acik(etkinlik: Activity): Boolean {
         if (BuildConfig.DEBUG && etkinlik.intent.getBooleanExtra("sinama", false)) {
@@ -49,6 +53,7 @@ object Sinama {
     }
 
     fun oyun(e: ComponentActivity, yuzey: OyunYuzeyi, durum: OyunDurumu, kademe: (Int) -> Unit) = e.lifecycleScope.launch {
+        if (ikinciTur) return@launch ikinci(e, yuzey, durum)
         delay(4000)
         pencere(e, "2-yukleme")
         while (!durum.yuklendi && durum.hata == null) delay(500)
@@ -72,7 +77,38 @@ object Sinama {
         delay(1500)
         pencere(e, "6-ayarlar")
         durum.sayfa = null
+        // Eğitimin ilk "İleri" düğmesi: oyun dokunuşu alırsa adımı sunucuya yazar
+        dokun(yuzey, 0.705f, 0.25f)
+        delay(4000)
+        Log.i(ETIKET, "SINAMA dokunus adim=${runCatching { Api.egitimAdimi() }.getOrDefault(-1)}")
+        yuzeyiCek(e, yuzey, "6-dokunus")
+        ikinciTur = true
+        OyunEtkinligi.giris = Api.gir(OyunEtkinligi.giris!!.imparatorluk.uid)
+        e.recreate()
+    }
+
+    /** Eğitim bittikten sonraki hali: tam ekran, sürüklenen harita. */
+    private suspend fun ikinci(e: ComponentActivity, yuzey: OyunYuzeyi, durum: OyunDurumu) {
+        while (!durum.yuklendi && durum.hata == null) delay(500)
+        delay(12000)
+        yuzeyiCek(e, yuzey, "7-tamekran")
+        dokun(yuzey, 0.5f, 0.6f, 0.3f, 0.4f)
+        delay(4000)
+        yuzeyiCek(e, yuzey, "8-surukleme")
         Log.i(ETIKET, "SINAMA bitti ${durum.hata ?: ""}")
+    }
+
+    private suspend fun dokun(y: OyunYuzeyi, x1: Float, y1: Float, x2: Float = x1, y2: Float = y1) {
+        val bas = SystemClock.uptimeMillis()
+        fun olay(tur: Int, x: Float, yy: Float) =
+            y.dispatchTouchEvent(MotionEvent.obtain(bas, SystemClock.uptimeMillis(), tur, x * y.width, yy * y.height, 0))
+        olay(MotionEvent.ACTION_DOWN, x1, y1)
+        for (i in 1..5) {
+            delay(250) // yavaş emülatörde her adım ayrı kareye düşsün
+            olay(MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * i / 5, y1 + (y2 - y1) * i / 5)
+        }
+        delay(250)
+        olay(MotionEvent.ACTION_UP, x2, y2)
     }
 
     private suspend fun pencere(e: Activity, ad: String) {
