@@ -2,6 +2,7 @@ package io.github.lahmacunveayran.socialempires
 
 import android.app.Activity
 import android.graphics.Bitmap
+import android.os.Debug
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -94,7 +95,7 @@ object Sinama {
         // Çizim sürerken kapatıp açma: yüzeyin motordan önce yok olması zamanlamaya bağlıdır, tek deneme yetmez
         if (acKapa-- > 0) {
             delay(1500L + 137 * acKapa)
-            Log.i(ETIKET, "SINAMA kapat-ac $acKapa ${durum.hata ?: ""}")
+            Log.i(ETIKET, "SINAMA kapat-ac $acKapa bellek=${Debug.getPss() / 1024}MB ${durum.hata ?: ""}")
             return e.recreate()
         }
         delay(12000)

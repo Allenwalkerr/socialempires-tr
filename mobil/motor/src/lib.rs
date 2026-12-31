@@ -388,6 +388,11 @@ fn calistir(mut motor: Motor, al: Receiver<Komut>) {
         let sonuc = motor.don(al);
         if let Some(oyuncu) = motor.oyuncu.take() {
             kilitle(&oyuncu).flush_shared_objects();
+            let iz = Arc::downgrade(&oyuncu);
+            drop(oyuncu);
+            if iz.strong_count() > 0 {
+                log::error!("Motor bellekte kaldi: {}", iz.strong_count()); // mobil/sinama.sh bunu arar
+            }
         }
         sonuc
     }));

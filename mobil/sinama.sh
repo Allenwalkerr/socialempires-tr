@@ -16,7 +16,9 @@ ekranlar() {
     timeout 60 adb exec-out run-as "$PAKET" cat "files/sinama/$ad" > "$EKRAN/$ad"
   done
 }
-dus() { timeout 40 adb logcat -d > gunluk-tam.txt; echo "DÜŞTÜ: $*"; ekranlar; gunluk | grep -v "Loading save" | tail -150; exit 1; }
+dus() {
+  timeout 40 adb logcat -d > gunluk-tam.txt; echo "DÜŞTÜ: $*"; ekranlar
+  timeout 20 adb shell dumpsys activity exit-info "$PAKET" | head -40; gunluk | grep -v "Loading save" | tail -150; exit 1; }
 # bekle <süre sn> <günlükte aranan>
 bekle() {
   local son=$(( $(date +%s) + $1 ))
@@ -36,11 +38,14 @@ timeout 240 adb install "$APK" || exit 1
 timeout 20 adb logcat -c
 [ "$SURUCU" = vulkan ] && vulkan=true || vulkan=false
 timeout 60 adb shell am start -W -n "$PAKET/.AnaEtkinlik" --ez sinama true --ez vulkan "$vulkan" || exit 1
+surec=$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r')
 adim "Ana ekran"
 bekle 240 "SINAMA ekran 1-ana" || dus "ana ekran açılmadı"
 adim "Oyun yükleniyor"
 bekle 420 "Oyun acildi" || dus "oyun açılmadı"
 bekle 660 "SINAMA bitti" || dus "sınama adımları bitmedi"
+[ "$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r')" = "$surec" ] || dus "uygulama sınama sırasında kapanıp yeniden açıldı"
+grep -q "Motor bellekte kaldi" gunluk.txt && dus "kapatılan oyun bellekte kaldı"
 adim "Arka plan ve dönüş"
 timeout 20 adb shell input keyevent KEYCODE_HOME; sleep 4
 timeout 20 adb shell am start -W -n "$PAKET/.AnaEtkinlik" >/dev/null
