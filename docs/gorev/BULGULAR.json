@@ -1,10 +1,10 @@
 {
   "surum": "0.08a",
-  "guncelleme": "2026-12-27",
+  "guncelleme": "2026-12-31",
   "devam_noktasi": {
     "faz": "1.4.07'ye tam geçiş (KAR-08)",
     "madde": "GEC-09",
-    "sonraki_adim": "Bulut oturumu 12.11.2026. #59 … #79 birleşti; v0.1.0-deneme2 yayında. #80, #81, #82 birleşti (#82: DNT-61…64, KAR-36; asker paketleri ve ağaç/taş/altının günde bir yenilenmesi). Sahibinin ilk oyunda bildirdiklerinin hepsi kapandı; savaştan sonra askerlerin yeri doğrulandı (TST-07 notu). Açık: (1) DNT-63: sahibinin sol panelde gördüğü üçüncü simge (sahibi: 'kalsın', bekletiliyor); (2) açık artırma: biçimi belirlendi, sahibi 'şimdilik kalsın' dedi (KAR-38); (3) Prenses hikâye serisi: 30 görevin her biri oyunda açıldı, çökme ve hata yok (DNT-50); görevlerin savaşla oynanması denenmedi. Sonra GEC-09: sahibi tablette şimdilik sorun görmedi; v0.1.0 etiketi sahibinin onayıyla. Altın Belediye ev sınırı 100 kalır (KAR-37). Yeni oturumda: git config user.name lahmacunveayran (S-65). 12.11.2026 gece, sahibi 'dur, limitim yenilenince devam' dedi. Yarım kalanlar: (a) DNT-65 (hikâye görevi kampı) bu dalda, PR'ı açılıp birleştirilecek (sahibine sor); (b) seferde (görev adası) ada bitince zorluk seçilemiyor, yıldız kazanılmıyor: incelenmedi; (c) bot köylerine profil resmindeki birlik ve ona uygun dekorasyon (sahibinin fikri): planlanacak; (d) tam ekran: eski videoda arayüz farklı görünüyor (sahibinin görseli), karşılaştırılacak; (e) v0.1.0-deneme3 sürümü yayında (sahibi etiketi açtı). 12.11.2026 ikinci yarı: ölçüme dayalı yol haritası yazıldı (docs/YOL_HARITASI_2.md, araclar/yol_haritasi_olcum.py; YOL-01…03). Seferdeki zorluk sorununun kökü bulundu (DNT-66: questsRank yazılmıyor). Sıradaki: Faz 1 = DNT-65'in birleşmesi ve DNT-66'nın düzeltmesi, ikisi aynı deneme sürümünde. 14.11.2026: #85 (DNT-68 kamp sayacı, DNT-69 Yılbaşı resmi, DNT-70 tam ekran) sahibinin onayıyla birleştiriliyor. 0926 ile 1.4.07 tam karşılaştırması bitti (DNT-71…83). Sahibi 'getir' dedi: sıradaki iş kaybolan özellikleri geri getirmek (önerilen sıra: DNT-71 hikâye penceresi, DNT-72 kamp geri sayımı, DNT-73 dart ve ırk seçici, DNT-77 ejderhanı seç, DNT-78 hayatta kalma, DNT-79 savunma stratejisi, DNT-80 Add Cash), her biri Ruffle'da ekran görüntüsüyle. Sahibi oyunun takıldığını söyledi: aynı köyde eski ve yeni sürümün kare hızı ölçülecek. 26.12.2026 (dal claude/nifty-turing-e7zrrw, PR yok): #84 ve #85 birleşti. DNT-71 ve DNT-72 yapıldı, sınandı. Sıradaki: DNT-73, sonra 77…80; kare hızı ölçümü. DNT-73 ve DNT-78 de yapıldı (dünya menüsünde Kasaba, Dart, Direniş); DNT-84, 85 bulundu ve düzeltildi. DNT-77, 79, 80 de yapıldı. DNT-81…83, 86, 87 sahibinin kararını bekliyor. 27.12.2026: Android uygulaması sıfırdan yazıldı (mobil/, KAR-39), Vulkan ile emülatörde çiziyor. Sahibi 'limitim bitmek üzere, her şeyi kaydet' dedi. Sıradaki: DNT-89 (OpenGL siyah), DNT-90 (karartma), internetsiz paket ve Wi-Fi ekranları, tüm testlerin yeniden çalıştırılması; ayrıntı docs/devlog/2026-12-27.md."
+    "sonraki_adim": "Bulut oturumu 12.11.2026. #59 … #79 birleşti; v0.1.0-deneme2 yayında. #80, #81, #82 birleşti (#82: DNT-61…64, KAR-36; asker paketleri ve ağaç/taş/altının günde bir yenilenmesi). Sahibinin ilk oyunda bildirdiklerinin hepsi kapandı; savaştan sonra askerlerin yeri doğrulandı (TST-07 notu). Açık: (1) DNT-63: sahibinin sol panelde gördüğü üçüncü simge (sahibi: 'kalsın', bekletiliyor); (2) açık artırma: biçimi belirlendi, sahibi 'şimdilik kalsın' dedi (KAR-38); (3) Prenses hikâye serisi: 30 görevin her biri oyunda açıldı, çökme ve hata yok (DNT-50); görevlerin savaşla oynanması denenmedi. Sonra GEC-09: sahibi tablette şimdilik sorun görmedi; v0.1.0 etiketi sahibinin onayıyla. Altın Belediye ev sınırı 100 kalır (KAR-37). Yeni oturumda: git config user.name lahmacunveayran (S-65). 12.11.2026 gece, sahibi 'dur, limitim yenilenince devam' dedi. Yarım kalanlar: (a) DNT-65 (hikâye görevi kampı) bu dalda, PR'ı açılıp birleştirilecek (sahibine sor); (b) seferde (görev adası) ada bitince zorluk seçilemiyor, yıldız kazanılmıyor: incelenmedi; (c) bot köylerine profil resmindeki birlik ve ona uygun dekorasyon (sahibinin fikri): planlanacak; (d) tam ekran: eski videoda arayüz farklı görünüyor (sahibinin görseli), karşılaştırılacak; (e) v0.1.0-deneme3 sürümü yayında (sahibi etiketi açtı). 12.11.2026 ikinci yarı: ölçüme dayalı yol haritası yazıldı (docs/YOL_HARITASI_2.md, araclar/yol_haritasi_olcum.py; YOL-01…03). Seferdeki zorluk sorununun kökü bulundu (DNT-66: questsRank yazılmıyor). Sıradaki: Faz 1 = DNT-65'in birleşmesi ve DNT-66'nın düzeltmesi, ikisi aynı deneme sürümünde. 14.11.2026: #85 (DNT-68 kamp sayacı, DNT-69 Yılbaşı resmi, DNT-70 tam ekran) sahibinin onayıyla birleştiriliyor. 0926 ile 1.4.07 tam karşılaştırması bitti (DNT-71…83). Sahibi 'getir' dedi: sıradaki iş kaybolan özellikleri geri getirmek (önerilen sıra: DNT-71 hikâye penceresi, DNT-72 kamp geri sayımı, DNT-73 dart ve ırk seçici, DNT-77 ejderhanı seç, DNT-78 hayatta kalma, DNT-79 savunma stratejisi, DNT-80 Add Cash), her biri Ruffle'da ekran görüntüsüyle. Sahibi oyunun takıldığını söyledi: aynı köyde eski ve yeni sürümün kare hızı ölçülecek. 26.12.2026 (dal claude/nifty-turing-e7zrrw, PR yok): #84 ve #85 birleşti. DNT-71 ve DNT-72 yapıldı, sınandı. Sıradaki: DNT-73, sonra 77…80; kare hızı ölçümü. DNT-73 ve DNT-78 de yapıldı (dünya menüsünde Kasaba, Dart, Direniş); DNT-84, 85 bulundu ve düzeltildi. DNT-77, 79, 80 de yapıldı. DNT-81…83, 86, 87 sahibinin kararını bekliyor. 27.12.2026: Android uygulaması sıfırdan yazıldı (mobil/, KAR-39), Vulkan ile emülatörde çiziyor. Sahibi 'limitim bitmek üzere, her şeyi kaydet' dedi. Sıradaki: DNT-89 (OpenGL siyah), DNT-90 (karartma), internetsiz paket ve Wi-Fi ekranları, tüm testlerin yeniden çalıştırılması; ayrıntı docs/devlog/2026-12-27.md. 31.12.2026: DNT-89 çözüldü (emülatör hatası; Vulkan varsayılan), DNT-90 ve DNT-92 düzeltildi, internetsiz oyun ve Wi-Fi ile taşıma ekranları eklendi. Sıradaki: gerçek tablette deneme; ayrıntı docs/devlog/2026-12-31.md."
   },
   "maddeler": [
     {
@@ -3359,33 +3359,33 @@
       "test": "tests/test_uygulama.py",
       "pr": null,
       "onay": "Sahibi, 26.12.2026: 'Bu oyunun android sürmünü en bastan sifirdan daha üstün daha yenillikci daha nitelikli olacak şekilde yapalım daha profesyonel olsun tamamen bagimsiz bir sekilde ele alalım'",
-      "notlar": "Eski android/ duruyor; kimlikler ayrı, yan yana kurulur. İmza anahtarı en sona (KAR-09). Yol haritası: docs/YOL_HARITASI_MOBIL.md. Gerçek cihazda denenmedi."
+      "notlar": "Eski android/ duruyor; kimlikler ayrı, yan yana kurulur. İmza anahtarı en sona (KAR-09). Yol haritası: docs/YOL_HARITASI_MOBIL.md. Gerçek cihazda denenmedi. 31.12.2026 (çalışma 52988160540): dokunma, sürükleme, tam ekran, arka plandan dönüş emülatörde sınandı."
     },
     {
       "id": "DNT-89",
-      "baslik": "Yeni Android uygulaması OpenGL ile emülatörde simsiyah",
+      "baslik": "Yeni Android uygulaması OpenGL ile emülatörde simsiyah: emülatörün OpenGL katmanındaki hata",
       "sinif": "hata",
       "onem": "Yüksek",
-      "durum": "acik",
+      "durum": "dogrulandi",
       "isaret": "✔",
-      "kanit": "Çalışma 52028193608, sinama (gl): 3-oyun.png'nin 1280×800 pikselinin hepsi (0,0,0); oyun mantığı işliyor (5,8 kare/sn), günlükte GL hatası yok. Aynı APK Vulkan ile 6226 renk. Bilgisayarda aynı motor OpenGL ile doğru çiziyor.",
+      "kanit": "Çalışma 52028193608, sinama (gl): 3-oyun.png'nin 1280×800 pikselinin hepsi (0,0,0); oyun mantığı işliyor (5,8 kare/sn), günlükte GL hatası yok. Aynı APK Vulkan ile 6226 renk. Bilgisayarda aynı motor OpenGL ile doğru çiziyor. 31.12.2026: tam günlükte 'eglCodecCommon: checkFramebufferCompleteness: stencil attachment not complete: 0x8d56' (INCOMPLETE_MULTISAMPLE) ve 'emuglGLESv2_enc ... hardware/google/gfxstream/guest/GLESv2_enc' GL error 0x506: hata emülatörün konuk OpenGL kodlayıcısından. Orta kaliteden düşüğe geçince çiziyor (çalışma 52983664020), baştan düşükle açılınca çizmiyor (52986169061). Çalışma 52988160540 (gl): bekçi 'Goruntu bos, surucu degisti' ile Vulkan'a geçti ve oyun çizildi (4318 renk).",
       "test": "mobil/sinama.sh",
       "pr": null,
       "onay": null,
-      "notlar": "Nedeni bilinmiyor; eski uygulama da aynı emülatörde boş çiziyordu, emülatörün GL katmanı olabilir (kanıtlanmadı). Varsayılan sürücü şu an OpenGL (Ayarlar.kt)."
+      "notlar": "Gerçek cihazda bu katman yok; gerçek cihazda OpenGL denenmedi. Varsayılan sürücü Vulkan yapıldı. Oyun açıldıktan sonra görüntü üç kez üst üste tek renkse uygulama öteki sürücüyü bir kez kendisi dener (OyunEtkinligi.goruntuyuDenetle). Eski uygulamanın emülatörde boş çizmesinin (DNT-88) nedeni de bu olabilir, ölçülmedi."
     },
     {
       "id": "DNT-90",
-      "baslik": "Tam ekranda karartma ekranın yalnızca bir bölümünü örtüyor",
+      "baslik": "Eğitimin karartması, delikleri ve okları tam ekranda kayıyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "acik",
+      "durum": "ci_bekliyor",
       "isaret": "✔",
-      "kanit": "Emülatör, 1280×800, eğitim penceresi (çalışma 52028193608, vulkan 3-oyun.png): karartma yalnızca sağ alt çeyrekte. Daha önce tarayıcıda 1280×800'de yalnızca sol üst ~900×900 örtülüyordu.",
-      "test": null,
+      "kanit": "Emülatör, 1280×800, eğitim penceresi (çalışma 52028193608, vulkan 3-oyun.png): karartma yalnızca sağ alt çeyrekte. Daha önce tarayıcıda 1280×800'de yalnızca sol üst ~900×900 örtülüyordu. Kök neden (31.12.2026): karartma FondoNegroTutorialMC, 32 karesi de 760×600 çizim ve içinde o adıma ait delikler var; ok yerleri TutorialMain adımlarında sabit (ax, ay). centerPopups @114-134 onu sahne ortasına taşıyor. Oyunun kendi tam ekran düğmesi eğitimde kapalı (GuiManager/toggleFullscreen @19 tutorialMode). Çalışma 52988160540: eğitimde karartma, ışıklı alan ve ok yerinde (6-dokunus.png).",
+      "test": "tests/test_uygulama.py",
       "pr": null,
       "onay": null,
-      "notlar": "Bakılan yer: GuiManager/adjustCover (buttonCover genişliği sahne boyunun 10 katı, konumu globalToLocal(0,0) - 5). Eğitim penceresinin karartması buradan mı geliyor, belirlenmedi."
+      "notlar": "Mobil uygulama eğitim bitene dek oyunu 760×600 oranında tutar, bitince tam ekrana geçer. Tarayıcı sayfasında eğitim sırasında tam ekrana geçilirse aynı kayma sürer."
     },
     {
       "id": "DNT-91",
@@ -3399,6 +3399,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Küçük köydeki fark ölçüm oynaklığı içinde, sonuç kesin değil. Gerçek ekran kartında ölçülmedi. Takılma için asıl adım KAR-39."
+    },
+    {
+      "id": "DNT-92",
+      "baslik": "Yeni Android uygulaması oyundan çıkarken çökebiliyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Çalışma 52986169061 (gl): 'local task dropped by a thread that didn't spawn it', ardından 'aborting the process'. Bekleyen ağ isteği tokio iş parçacığında uyanıp kapanmış motorun kuyruğuna gönderilemeyince görev orada yok ediliyordu. Çalışma 52988160540: kapatıp yeniden açma iki sürücüyle de çökmesiz.",
+      "test": "mobil/sinama.sh",
+      "pr": null,
+      "onay": null,
+      "notlar": "Kuyruk kapalıysa görev bırakılmaz (mem::forget). Sınama artık oyunu kapatıp yeniden açıyor."
     }
   ]
 }
