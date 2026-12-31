@@ -345,6 +345,13 @@
   // Viral teklifler ve Ada Ocağı'nın boru malzemesi: (teklif no)
   window.showPopupSEHelpOffer = function (no) { botYardimi({ tur: "teklif", no: Number(no) }); };
 
+  // "Add Cash", "+" ve "Daha Fazla Nakit" düğmeleri (Base/gotoCash@41-49: ExternalInterface.call("gotoBuy", false)). Asıl
+  // oyunda ödeme sayfası açılırdı; burada nakdin nereden kazanıldığı oyundan çıkmadan gösterilir (DNT-80).
+  window.gotoBuy = function () {
+    var pencere = document.getElementById("hazine-penceresi");
+    if (!pencere.open) pencere.showModal(); // açıkken showModal hata verir
+  };
+
   // --- Diyar Haberleri: 15 saniyede bir yoklama; en fazla 5 saniyede bir satır.
   var liste = document.getElementById("haberler");
   var ozet = document.getElementById("haber-ozeti");

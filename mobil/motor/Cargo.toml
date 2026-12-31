@@ -1,0 +1,35 @@
+# Oyun motoru: Ruffle'ın (Flash öykünücüsü) çekirdeği, tarayıcı olmadan Android yüzeyine çizer. docs/YOL_HARITASI_MOBIL.md
+[package]
+name = "se_motor"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+# Ruffle sürümü tek commit'e sabitlenir; güncellenirken android sınaması yeniden geçmeli
+[dependencies]
+ruffle_common = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a" }
+ruffle_core = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a", features = ["audio", "mp3", "lzma", "default_compatibility_rules", "default_font"] }
+ruffle_frontend_utils = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a", default-features = false, features = ["fs", "navigator"] }
+ruffle_render = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a" }
+ruffle_render_wgpu = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a" }
+android_logger = "0.15.1"
+async-task = "4.7.1"
+backtrace = "0.3.76"
+jni = "0.21.1"
+log = "0.4.32"
+ndk = { version = "0.9.0", features = ["audio", "rwh_06"] }
+serde_json = "1"
+tokio = { version = "1.52.3", features = ["rt-multi-thread"] }
+tracing = { version = "0.1.44", features = ["log", "log-always"] }
+url = "2.5.2"
+wgpu = "30.0.2"

@@ -32,7 +32,7 @@ print(" [+] Kayitlar yukleniyor...")
 load_saved_villages()
 
 HOST = "127.0.0.1"
-PORT = 5050
+PORT = int(os.environ.get("SE_PORT") or 5050)  # mobil uygulama kendi kapısını kullanır (mobil_giris.py)
 # Ruffle aynı anda çok sayıda küçük dosya istediği için iş parçacığı sayısı önemli.
 IS_PARCACIGI = 8
 OYUN_DILI = "tr"
@@ -92,7 +92,9 @@ def _uygulama_jetonu():
     jeton = os.environ.get("SE_UYGULAMA_JETONU")
     if not jeton or request.path.startswith(JETONSUZ_YOLLAR):
         return None
-    if not hmac.compare_digest(request.cookies.get(UYGULAMA_CEREZI, ""), jeton):
+    # Mobil uygulamanın motoru tek çerez taşır: oturum. Jeton girişte imzalı oturuma da yazılır (uygulama.py _gir).
+    if not (hmac.compare_digest(request.cookies.get(UYGULAMA_CEREZI, "").encode(), jeton.encode())
+            or hmac.compare_digest(str(session.get("jeton", "")).encode(), jeton.encode())):
         return ("Bu sunucu yalnizca Social Empires uygulamasindan kullanilir", 403)
     return None
 
@@ -266,6 +268,21 @@ def baslik_ucu():
     return {"seviye": int(bilgi.get("level", 0)), "rutbe": rutbe(bilgi.get("level", 0)), "xp": _xp_araligi(bilgi)}
 
 
+def oyun_girdisi(uid, kok):
+    """Oyunun SWF adresi ve açılış değişkenleri; tarayıcı sayfası (oyun.html) ve mobil uygulama aynısını kullanır."""
+    statik = kok + STATIK_YOL
+    return {
+        "swf": f"{statik}flash/SELoader.swf?swftoload={statik}flash/{OYUN_SWF}",
+        "parametreler": {
+            "spdebug": "notnull", "staticUrl": statik, "dynamicUrl": kok + DINAMIK_YOL, "skiphash12341": "notnull",
+            "fb_sig_user": uid, "user_key": "123456789", "language": OYUN_DILI, "accessToken": "local", "sex": "m",
+            "lastLoggedIn": "1349266517", "dailyBonus": "0",
+            "friendsInfo": json.dumps(fb_friends_str(uid), ensure_ascii=False), "serverTime": str(timestamp_now()),
+            "forceSyncError": "1", "forceAttackReload": "0", "forceQuestReload": "0",
+        },
+    }
+
+
 def _oyun_sayfasi(sablon, ruffle_js=None):
     uid, surum = session.get("USERID"), session.get("GAMEVERSION")
     if not uid or not surum or uid not in all_saves_userid():
@@ -276,7 +293,7 @@ def _oyun_sayfasi(sablon, ruffle_js=None):
     # 192.168.x.x üzerinden açınca da varlıklar aynı sunucudan iner.
     kok = request.host_url.rstrip("/")
     bilgi = save_info(uid)
-    return render_template(sablon, save_info=bilgi, serverTime=timestamp_now(),
+    return render_template(sablon, save_info=bilgi, oyun=oyun_girdisi(uid, kok), serverTime=timestamp_now(),
                            friendsInfo=fb_friends_str(uid), version=version_name,
                            GAMEVERSION=OYUN_SWF, SERVERIP=HOST, ruffle_js=ruffle_js,
                            statik=kok + STATIK_YOL, dinamik=kok + DINAMIK_YOL,
@@ -374,7 +391,7 @@ def js(path):
 
 
 # Diğer uçlar (içe aktarılınca rotalarını kaydeder)
-from oyun import bot_yardim, diyar, ev_agi, gunluk, hile, hiz, istemci, kayit_yedek, onindirme, profil, tasima, varliklar  # noqa: E402,F401
+from oyun import bot_yardim, diyar, ev_agi, gunluk, hile, hiz, istemci, kayit_yedek, onindirme, profil, tasima, uygulama, varliklar  # noqa: E402,F401
 
 
 def yerel_ag_adresi():

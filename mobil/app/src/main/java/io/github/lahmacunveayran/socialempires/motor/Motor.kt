@@ -1,0 +1,38 @@
+package io.github.lahmacunveayran.socialempires.motor
+
+import android.view.Surface
+
+/** Açık bir oyun. Bütün çağrılar arayüz iş parçacığından yapılır; `kapat`tan sonrakiler yok sayılır. */
+class Motor(
+    dinleyici: MotorDinleyici, adres: String, parametreler: List<Pair<String, String>>, cerez: String,
+    kayitKlasoru: String, vulkan: Boolean, kalite: String, ses: Float,
+) {
+    private var kol = MotorJni.kur(
+        dinleyici, adres, parametreler.flatMap { listOf(it.first, it.second) }.toTypedArray(), cerez, kayitKlasoru,
+        vulkan, kalite, ses,
+    )
+
+    private inline fun acikken(yap: (Long) -> Unit) {
+        if (kol != 0L) yap(kol)
+    }
+
+    fun yuzey(yuzey: Surface, en: Int, boy: Int, olcek: Double) = acikken { MotorJni.yuzey(it, yuzey, en, boy, olcek) }
+    fun yuzeyYok() = acikken { MotorJni.yuzeyYok(it) }
+    fun bas(x: Double, y: Double) = acikken { MotorJni.dokunus(it, 0, x, y) }
+    fun kaldir(x: Double, y: Double) = acikken { MotorJni.dokunus(it, 1, x, y) }
+    fun tasi(x: Double, y: Double) = acikken { MotorJni.dokunus(it, 2, x, y) }
+    fun tekerlek(x: Double, y: Double, adim: Double) = acikken { MotorJni.tekerlek(it, x, y, adim) }
+    fun metin(yazi: String) = acikken { MotorJni.metin(it, yazi) }
+    fun sil() = acikken { MotorJni.denetim(it, 0) }
+    fun satir() = acikken { MotorJni.denetim(it, 1) }
+    fun duraklat(dur: Boolean) = acikken { MotorJni.duraklat(it, dur) }
+    fun kalite(ad: String) = acikken { MotorJni.kalite(it, ad) }
+    fun ses(duzey: Float) = acikken { MotorJni.ses(it, duzey) }
+    fun tamEkran(acik: Boolean) = acikken { MotorJni.tamEkran(it, acik) }
+    fun geriCagri(ad: String, degerler: String = "[]") = acikken { MotorJni.geriCagri(it, ad, degerler) }
+
+    fun kapat() {
+        acikken { MotorJni.birak(it) }
+        kol = 0
+    }
+}

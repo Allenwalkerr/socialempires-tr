@@ -4,6 +4,7 @@
 # yeni imparatorluk, "Krallığa Gir", oyun yüklenmeli ve oyun sunucuya "init" bitişini bildirmeli.
 # Uygulama sunucuyu açamazsa beklemeden düşer.
 # Her adımın süre sınırı vardır; takılan adım günlükte adıyla görünür.
+# Oyun gerçekten çizilmiş olmalı: boş alan düşürür (DNT-88).
 # Kabuktan ekran görüntüsü (adb screencap) alınmaz: emülatörün grafik katmanını iki kez düşürdü.
 # Kullanım (emülatör açıkken, playwright-core kurulu): bash android/sinama.sh <apk> [oyun.png]
 set -uo pipefail
@@ -17,6 +18,8 @@ gunluk() {
   timeout 30 adb logcat -d -s python.stdout:V python.stderr:V SocialEmpires:V AndroidRuntime:E | tail -80
 }
 
+# Tablet boyutu: emülatörün varsayılan 640×320 ekranı oyunun 760×600 sahnesinden küçük, gerçek kullanımı göstermiyor
+timeout 20 adb shell wm size 1280x800 && timeout 20 adb shell wm density 160
 adim "APK kuruluyor"
 timeout 180 adb install -r "$APK" || exit 1
 timeout 20 adb logcat -c
@@ -50,7 +53,7 @@ pid=$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r') || true
 
 adim "WebView'a DevTools ile bağlanılıyor (pid $pid)"
 # Node'un kendi beklemeleri 600 sn'yi aşabiliyor; öldürülürse tanı çıktısı kaybolur
-timeout 900 node "$(dirname "$0")/sinama_oyun.js" "$PAKET" "$OYUN_EKRANI"
+timeout 1200 node "$(dirname "$0")/sinama_oyun.js" "$PAKET" "$OYUN_EKRANI"
 [ $? = 0 ] || {
   echo "Oyun WebView'da yüklenmedi"
   if [ "$(timeout 10 adb get-state 2>/dev/null)" != device ]; then
@@ -65,4 +68,4 @@ timeout 900 node "$(dirname "$0")/sinama_oyun.js" "$PAKET" "$OYUN_EKRANI"
     | grep -v "Loading save" | tail -120
   exit 1
 }
-adim "Tamam: sunucu hazır, oyun Android WebView'da yüklendi ve açılışını bitirdi."
+adim "Tamam: sunucu hazır, oyun Android WebView'da açıldı ve çizildi."

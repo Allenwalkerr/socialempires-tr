@@ -184,6 +184,7 @@ Testler gerçek `saves/` klasörüne dokunmaz; geçici bir klasör kullanır.
 | `oyun/hile.py` | Yerel hile paneli (`/cheat`) |
 | `araclar/` | Bot köyü üretimi, çeviri ve birim yaması araçları, Windows (kurulum, .exe ve zip) ve Android paketleri |
 | `android/` | Android uygulaması (Chaquopy + WebView) |
+| `mobil/` | Yeni Android uygulaması (tarayıcısız, Ruffle motoru); [yol haritası](docs/YOL_HARITASI_MOBIL.md) |
 | `config/`, `villages/`, `templates/`, `ceviri/` | Oyun verisi, köyler, sayfalar, çeviriler |
 | `tests/` | Testler |
 

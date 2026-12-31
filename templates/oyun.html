@@ -148,27 +148,17 @@
             varlik: {{ V | tojson }},
             // Ruffle yalnızca "Krallığa Gir"e basınca indirilir: sayfanın açılışını bekletmez.
             ruffle: {{ ruffle_js | tojson }},
-            swf: {{ (statik ~ "flash/SELoader.swf?swftoload=" ~ statik ~ "flash/" ~ GAMEVERSION) | tojson }},
-            parametreler: {
-                spdebug: "notnull",
-                staticUrl: {{ statik | tojson }},
-                dynamicUrl: {{ dinamik | tojson }},
-                skiphash12341: "notnull",
-                fb_sig_user: {{ save_info.userid | tojson }},
-                user_key: "123456789",
-                language: "tr",
-                accessToken: "local",
-                sex: "m",
-                lastLoggedIn: "1349266517",
-                dailyBonus: "0",
-                friendsInfo: JSON.stringify({{ friendsInfo | tojson }}),
-                serverTime: {{ serverTime | string | tojson }},
-                forceSyncError: "1",
-                forceAttackReload: "0",
-                forceQuestReload: "0"
-            }
+            swf: {{ oyun.swf | tojson }},
+            parametreler: {{ oyun.parametreler | tojson }}
         };
     </script>
+    <dialog class="panel hazine-penceresi" id="hazine-penceresi" aria-labelledby="hazine-basligi">
+        <h2><span class="serit-baslik" id="hazine-basligi">Hazine</span></h2>
+        <form class="icerik" method="dialog">
+{% include "hazine_icerik.html" %}
+            <button class="ust-dugme">Oyuna dön</button>
+        </form>
+    </dialog>
     <button class="ust-dugme tam-cik" id="tam-cik" type="button" hidden>Çık</button>
     <script src="/js/oyun.js"></script>
 </body>

@@ -7,6 +7,7 @@ haritası o gün yüklenmediyse 1, yüklendiyse 0, ertesi gün yine 1.
 """
 
 import datetime
+import json
 import unittest
 
 from ortak import KOK  # noqa: F401
@@ -100,8 +101,8 @@ class GundeBir(unittest.TestCase):
 
 
 class HalkaTemizligi(unittest.TestCase):
-    """Kaynak yenilemesi olmayan açılışta istemci MapInitializer$/cleanBorderTiles'ı atlar; hikâye görevi kampı ise her
-    açılışta yeniden kurulur. safeAreaClean@240-507: halkadaki (orta 3×3 dışı) binalar satılır, oyuncunun ırkından
+    """Kaynak yenilemesi olmayan açılışta istemci MapInitializer$/cleanBorderTiles'ı atlar; o açılışta yeni kamp kurulacaksa
+    (DNT-72) biten kampın kalıntısını sunucu siler. safeAreaClean@240-507: halkadaki (orta 3×3 dışı) binalar satılır, oyuncunun ırkından
     birlikler geri çekilir, hayvanlar (inek 504, koyun 505) kalır. Sunucu birliklerden yalnızca kampın birliklerini
     (getEnemyIds) siler. Ağaç (19), taş (69), altın (73) yenilenmez, kalır.
     Kimlikler config'ten: 305 Troll Wall II (b, t), 526 Devious Troll (u, t), 512 Light Knight (u, h)."""
@@ -146,8 +147,89 @@ class HalkaTemizligi(unittest.TestCase):
         self.assertNotIn([305, 5, 30, 0], h["items"])
         self.assertNotIn([526, 90, 90, 0], h["items"])
 
+    def test_suren_kamp_silinmez(self):
+        """DNT-72: haritada sandık varken (82: Constants SUBCATFUNC_TREASURE 811) kamp sürüyordur; sunucu dokunmaz."""
+        tarayici = server.app.test_client()
+        tarayici.post("/", data={"USERID": self.uid, "GAMEVERSION": "SocialEmpires1.4.07sec_fixed.swf"})
+        h = session(self.uid)["maps"][0]
+        h["items"] += [[305, 5, 30, 0], [526, 90, 90, 0], [82, 6, 31, 0]]
+        tarayici.post(INFO, data={"USERID": self.uid, "map": 0})
+        for e in ([305, 5, 30, 0], [526, 90, 90, 0], [82, 6, 31, 0]):
+            self.assertIn(e, h["items"])
+
+    def test_kamp_kurulacak(self):
+        """0926 MapInitializer$/Init@932-983 koşulu; süre Config.TIMER_OGRES_VILLAGE 14400 sn."""
+        h = {"items": [[305, 5, 30, 0]], "timestampLastTreasure": 1000}
+        self.assertFalse(istemci.kamp_kurulacak(h, 1000 + 14399))
+        self.assertTrue(istemci.kamp_kurulacak(h, 1000 + 14400))
+        self.assertTrue(istemci.kamp_kurulacak({**h, "currentQuestVars": {"spawned": False}}, 99999))
+        self.assertFalse(istemci.kamp_kurulacak({**h, "currentQuestVars": {"spawned": True}}, 99999))
+        self.assertFalse(istemci.kamp_kurulacak({**h, "items": [[82, 6, 31, 0]]}, 99999))
+
+    def test_biten_gorevin_durumu_silinir(self):
+        """CustomQuestNew/checkQuestState@156-208: 'spawned' doğruysa görev kurulmuş sayılır. Önceki görevden ya da
+        DNT-72'den önceki kayıttan (numarasız) kalırsa sıradaki kamp hiç gelmezdi."""
+        for h in ({"idCurrentTreasure": 17, "currentQuestVars": {"spawned": True}, "currentQuestVarsGorev": 16},
+                  {"idCurrentTreasure": 0, "currentQuestVars": {"spawned": True}}):
+            self.assertTrue(istemci.eski_gorev_durumunu_sil(h))
+            self.assertEqual(h["currentQuestVars"], {})
+        h = {"idCurrentTreasure": 16, "currentQuestVars": {"spawned": True}, "currentQuestVarsGorev": 16}
+        self.assertFalse(istemci.eski_gorev_durumunu_sil(h))
+        self.assertEqual(h["currentQuestVars"], {"spawned": True})
+
+    def test_acilis_biten_gorevin_durumunu_siler(self):
+        tarayici = server.app.test_client()
+        tarayici.post("/", data={"USERID": self.uid, "GAMEVERSION": "SocialEmpires1.4.07sec_fixed.swf"})
+        h = session(self.uid)["maps"][0]
+        h.update(idCurrentTreasure=17, currentQuestVars={"spawned": True}, currentQuestVarsGorev=16)
+        veri = tarayici.post(INFO, data={"USERID": self.uid, "map": 0}).get_json()
+        self.assertEqual(h["currentQuestVars"], {})
+        self.assertEqual(veri["map"]["currentQuestVars"], {})  # istemciye giden (PlayerStatus/load@81-85 okur)
+
     def setUp(self):
         self.uid = server.new_village()
+
+
+class IkinciKasaba(unittest.TestCase):
+    """DNT-73. TownManager$/loadTown@120-132 kasaba değiştirirken Base.Main.loadMap(kendi kimliği, kasaba) çağırır,
+    Base/realLoadMap@130-169 bunu `user` olarak yollar; istek yine kendi haritasıdır (Ruffle'da görüldü)."""
+
+    def setUp(self):
+        from oyun import komutlar
+        self.komutlar = komutlar
+        self.uid = server.new_village()
+        self.tarayici = server.app.test_client()
+        self.tarayici.post("/", data={"USERID": self.uid, "GAMEVERSION": "SocialEmpires1.4.07sec_fixed.swf"})
+        self.kayit = session(self.uid)
+        self.kayit["maps"].append({**json.loads(json.dumps(self.kayit["maps"][0])), "race": "t", "id": 1})
+
+    def yukle(self, **ek):
+        return self.tarayici.post(INFO, data={"USERID": self.uid, "map": 1, **ek}).get_json()
+
+    def test_kendi_kimligiyle_istenen_harita_kendi_kasabasidir(self):
+        self.komutlar._SON_PAKET[self.uid] = ("eski", "paket")
+        veri = self.yukle(user=self.uid)
+        self.assertEqual(veri["map"]["race"], "t")
+        self.assertEqual(self.kayit["playerInfo"]["acik_kasaba"], 1)
+        self.assertNotIn(self.uid, self.komutlar._SON_PAKET)  # realLoadMap@97-103: komut numarası 1'den başlar
+        self.assertIs(self.komutlar._EVDE.get(self.uid), True)
+
+    def test_kasaba_irklari_gider_kayda_yazilmaz(self):
+        """TownManager$/getSecondRace@2-28: maps[1].r."""
+        for ek in ({}, {"user": self.uid}):
+            self.assertEqual(self.yukle(**ek)["playerInfo"]["maps"], [{"r": "h"}, {"r": "t"}])
+        self.assertNotIn("maps", self.kayit["playerInfo"])
+
+    def test_mantiksal_deger_sayi_gider(self):
+        """OData/set@91-368: Boolean OString olur, "false" doğru sayılır; PlayerStatus.dartsHasFree Boolean yuvadır."""
+        self.kayit["privateState"].update(dartsHasFree=False, dartsGotExtra=False)
+        self.kayit["maps"][1]["currentQuestVars"] = {"a": [False, True]}
+        self.kayit["maps"][1]["currentQuestVarsGorev"] = self.kayit["maps"][1].get("idCurrentTreasure", 0)
+        veri = self.yukle()
+        self.assertIs(type(veri["privateState"]["dartsHasFree"]), int)
+        self.assertEqual(veri["privateState"]["dartsHasFree"], 0)
+        self.assertEqual([type(x) for x in veri["map"]["currentQuestVars"]["a"]], [int, int])
+        self.assertIs(self.kayit["privateState"]["dartsHasFree"], False)  # kayıt değişmez
 
 
 if __name__ == "__main__":

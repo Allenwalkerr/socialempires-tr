@@ -5,8 +5,20 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:  # haftada tek PR
+      python:
+        patterns: ["*"]
+    ignore:
+      # PyInstaller 6.10+ bu sürümü dışlar (S-76, #90)
+      - dependency-name: pefile
+        versions: ["2024.8.26"]
+      # Android (Chaquopy) paketi yalnızca 3.0.3 için var; yenisi gelince elle yükseltilir (S-93, #92)
+      - dependency-name: markupsafe
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]

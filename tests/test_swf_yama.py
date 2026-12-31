@@ -992,7 +992,12 @@ class KaynakYenilemeTestleri(unittest.TestCase):
     ISARET = [("getlex", 29), ("getproperty", 5501), ("getproperty", 12596)]
     BIT = ISARET + KASABA + [("rshift", None), ("pushbyte", 1), ("bitand", None)]
 
-    def _kosul(self, ek, tuket=False):
+    # Kamp varken halka temizliği yok (DNT-72): Base.Iso.eTreasureChest (786) ya da currentQuestProperties (6494).spawned (16345)
+    KAMPSIZ = [("getlex", 1), ("getproperty", 28), ("getproperty", 786), ("iftrue", None), ("getlex", 1), ("getproperty", 12),
+               ("getproperty", 6494), ("dup", None), ("iffalse", None), ("pop", None), ("getlex", 1), ("getproperty", 12),
+               ("getproperty", 6494), ("getproperty", 16345), ("iftrue", None)]
+
+    def _kosul(self, ek, tuket=False, kampsiz=False):
         """Koşulun AVM2 akışı: mod NORMAL değilse asıl koda; NORMAL'de bayrak[townID] yoksa ya da bu oturumda o kasaba
         zaten yenilendiyse (işaret biti) izin yok; izin varsa (tuket) işarete bit konur ve asıl koda geçilir.
         Dönen: izin yokken çalışan kuyruk."""
@@ -1000,10 +1005,16 @@ class KaynakYenilemeTestleri(unittest.TestCase):
         adlar = [(i.ad, i.isl[0] if i.isl else None) for i in islemler]
         tuketme = [("getlex", 29), ("getproperty", 5501)] + self.ISARET + [("pushbyte", 1)] + self.KASABA + [
             ("lshift", None), ("bitor", None), ("setproperty", 12596)] if tuket else []
-        bas = self.MOD + [("ifne", None)] + self.BAYRAK + [("iffalse", None)] + self.BIT + [("iftrue", None)] + tuketme
+        kamp = self.KAMPSIZ if kampsiz else []
+        bas = self.MOD + [("ifne", None)] + kamp + self.BAYRAK + [("iffalse", None)] + self.BIT + [("iftrue", None)] + tuketme
         self.assertEqual(adlar[:len(bas) + 1], bas + [("jump", None)])
         sira = {ad: i for i, (ad, _) in enumerate(adlar[:len(bas) + 1]) if ad in ("ifne", "iffalse", "iftrue", "jump")}
         kuyruk = islemler[len(bas) + 1].ofset
+        if kampsiz:
+            k = len(self.MOD) + 1
+            self.assertEqual(islemler[k + 3].hedefler, (kuyruk,))                          # sandık var
+            self.assertEqual(islemler[k + 8].hedefler, (islemler[k + 14].ofset,))          # görev durumu yok (null): dup kalır
+            self.assertEqual(islemler[k + 14].hedefler, (kuyruk,))                         # spawned
         self.assertEqual(islemler[sira["ifne"]].hedefler, (len(ek),))     # NORMAL değil (komşu, akın, eğitim): asıl koda
         self.assertEqual(islemler[sira["iffalse"]].hedefler, (kuyruk,))   # bu kasabanın bugünkü bayrağı yok
         self.assertEqual(islemler[sira["iftrue"]].hedefler, (kuyruk,))    # bu oturumda zaten yenilendi
@@ -1013,7 +1024,7 @@ class KaynakYenilemeTestleri(unittest.TestCase):
     def test_kosul_izin_yoksa_kendi_koyunde_doner_ya_da_atlar(self):
         self.assertEqual([i.ad for i in self._kosul(swf_yama.KAYNAK_DONUS)], ["returnvoid"])  # spawnInitResources
         self.assertEqual([i.ad for i in self._kosul(swf_yama.KAYNAK_DONUS_SON, tuket=True)], ["returnvoid"])
-        atla = self._kosul(swf_yama.KAYNAK_ATLA)
+        atla = self._kosul(swf_yama.KAYNAK_ATLA, kampsiz=True)
         self.assertEqual([i.ad for i in atla], ["jump"])
         cagri = [y for y in swf_yama.KAYNAK_YAMALARI if y[0] == "spawnInit"][0]
         sonraki = cagri[2][cagri[3]:]
@@ -1108,7 +1119,7 @@ class HikayeGoreviTestleri(unittest.TestCase):
 
     def test_yamasiz_ve_kaynak_yamali_govdeye_konur(self):
         kod = swf_yama._GOREV_KOD
-        ek = swf_yama.SAYAC_KURULUMU + swf_yama.GOREV_CAGRISI
+        ek = swf_yama.SAYAC_KURULUMU + swf_yama.KAMP_KURALI
         for kaynakli in (False, True):
             # gövde başlığı: yöntem 5, max_stack 3, local_count 2, init_scope 1, max_scope 2 (1.4.07 spawnInit)
             govde = _do_abc(["x"]) + b"".join(swf_yama._u30_yaz(u) + bas for ad, u, bas, _, _ in swf_yama.KAYNAK_YAMALARI
@@ -1151,17 +1162,25 @@ class HikayeGoreviTestleri(unittest.TestCase):
             a0, a1 = Abc(once), Abc(yeni)
             i = [k for k, v in a0.yontem_adlari().items() if v == "MapInitializer$/spawnInit"][0]
             yer = swf_yama.GOREV_YERI + (len(swf_yama.KAYNAK_ATLA) if kaynakli else 0)
-            d = len(swf_yama.SAYAC_KURULUMU + swf_yama.GOREV_CAGRISI)
+            d = len(swf_yama.SAYAC_KURULUMU + swf_yama.KAMP_KURALI)
             self.assertEqual(a1.govdeler[i].max_yigin, swf_yama.SAYAC_YIGINI)
             eski, yeni_isl = a0.coz(a0.govdeler[i]), a1.coz(a1.govdeler[i])
             kay = lambda o: o if o < yer else o + d  # noqa: E731
+            bas0 = yer - swf_yama.GOREV_YERI
+            atlanan = {o for o in eski if kay(o) not in yeni_isl}  # coz yalnızca erişilen kodu çözer
+            self.assertEqual(atlanan, {o for o in eski if bas0 + swf_yama.GOREV_YERI <= o < bas0 + 110})  # showNews satırları
             for o, isl in eski.items():
+                if o in atlanan:
+                    continue
                 karsi = yeni_isl[kay(o)]
                 self.assertEqual((karsi.ad, karsi.isl, karsi.hedefler), (isl.ad, isl.isl, tuple(map(kay, isl.hedefler))))
             adlar = [(yeni_isl[o].ad, a1.ad(yeni_isl[o].isl[0]) if yeni_isl[o].isl and yeni_isl[o].ad != "pushint" else "")
                      for o in sorted(yeni_isl) if yer <= o < yer + d]
-            self.assertEqual([a for a, _ in adlar[-5:]],
-                             ["findpropstrict", "getlex", "getproperty", "getproperty", "callpropvoid"])
+            # kuralın çıkışları: yeni kampta spawnRemainingIdleTrolls (@110), ötekilerde returnvoid (@118)
+            cikis = sorted({h for o, x in yeni_isl.items() if yer <= o < yer + d for h in x.hedefler if h >= yer + d})
+            self.assertEqual([(yeni_isl[c].ad) for c in cikis], ["getlex", "returnvoid"])
+            self.assertEqual(cikis, [kay(o + (yer - swf_yama.GOREV_YERI)) for o in (110, 118)])
+            self.assertEqual(sum(x == ("callpropvoid", "spawnQuestInMap") for x in adlar), 1)
             # 0926 GuiManager/addTimer@95-236: new CountdownTimer(5 argüman) -> countdownTimerOgres, mcTrolls.addChild
             self.assertIn(("constructprop", "CountdownTimer"), adlar)
             self.assertIn(("setproperty", "countdownTimerOgres"), adlar)
@@ -1187,15 +1206,14 @@ class KampSayaciTestleri(unittest.TestCase):
         self.assertEqual(len(cagrilar), 2)
         self.assertEqual([adlar[k - 1][0] for k in cagrilar], ["pushfalse", "pushtrue"])
         for k in cagrilar:  # öncesinde sayacın boşluğu denetlenmiş olmalı
-            once = adlar[:k]
-            son_sayac = max(j for j, x in enumerate(once) if x == ("getproperty", (5382,)))
-            self.assertIn(once[son_sayac + 1][0], ("iffalse", "dup"))
+            self.assertTrue(any(adlar[j] == ("getproperty", (5382,)) and adlar[j + 1][0] == "iffalse" for j in range(k)))
         self.assertIn(("callpropvoid", (21102, 1)), adlar)  # setTextOgres(trol)
         # kap (mcTrolls 4259) yalnızca gösterilirken açılır (1.4.07 StateNormal/enter@374-384 gizler; 0926'da yok)
         kap = [k for k, x in enumerate(adlar) if x == ("getproperty", (4259,))]
-        self.assertEqual(len(kap), 1)
-        self.assertEqual(adlar[kap[0] + 1:kap[0] + 3], [("pushtrue", ()), ("setproperty", (34,))])
-        self.assertGreater(kap[0], cagrilar[1])
+        self.assertEqual(len(kap), 2)  # ilki okuma: geri sayım zaten görünüyorsa her karede yeniden yazılmaz (DNT-72)
+        self.assertEqual(adlar[kap[0] + 1], ("getproperty", (34,)))
+        self.assertEqual(adlar[kap[1] + 1:kap[1] + 3], [("pushtrue", ()), ("setproperty", (34,))])
+        self.assertGreater(kap[1], cagrilar[1])
 
     def test_gercek_istemcide_dallar(self):
         yol = os.environ.get("SE_ISTEMCI_SWF")
@@ -1222,7 +1240,7 @@ class KampSayaciTestleri(unittest.TestCase):
         # 239 callpropvoid boşaltır). AVM2 yığın etkileri: getlex/getlocal/push* +1, getproperty 0, dup +1, setproperty -2,
         # iffalse/iftrue -1, ifeq/ifngt -2, pop -1, callpropvoid ad,n -(1+n), jump/nop 0.
         etki = {"getlex": 1, "getlocal_2": 1, "pushbyte": 1, "pushtrue": 1, "pushfalse": 1, "dup": 1, "getproperty": 0,
-                "setproperty": -2, "iffalse": -1, "iftrue": -1, "ifeq": -2, "ifngt": -2, "pop": -1, "jump": 0, "nop": 0}
+                "setproperty": -2, "iffalse": -1, "iftrue": -1, "ifeq": -2, "ifngt": -2, "ifgt": -2, "pop": -1, "jump": 0, "nop": 0}
         derinlik, en_cok, yollar = {yer: 0}, 0, [yer]
         while yollar:
             o = yollar.pop()
@@ -1250,7 +1268,437 @@ class KampSayaciTestleri(unittest.TestCase):
         govde = swf_yama._govde(veri)
         govde = govde[0] if isinstance(govde, tuple) else govde
         self.assertIn(swf_yama.SAYAC_YAZISI, govde)
-        self.assertIn(swf_yama.SAYAC_KURULUMU + swf_yama.GOREV_CAGRISI, govde)
+        self.assertIn(swf_yama.SAYAC_KURULUMU + swf_yama.KAMP_KURALI, govde)
+        self.assertIn(swf_yama.PENCERE_KOD, govde)
+
+
+class _Calistir:
+    """Yamadaki bayt kodunu sahte nesnelerle yürüten küçük AVM2 yorumlayıcısı: dalların varlığı değil sonucu sınanır."""
+
+    ADLAR = {1: "Base", 12: "Main", 28: "Iso", 34: "visible", 45: "Gui", 55: "PopUp", 66: "Quest", 83: "confirmWindow",
+             148: "bgBar", 156: "GameMode", 194: "gameModeCurrent", 283: "NORMAL", 329: "tutorialMode",
+             474: "currentQuestId", 594: "prepareInit", 786: "eTreasureChest", 1226: "setMapQuest", 1688: "_currentCount",
+             4259: "mcTrolls", 5382: "countdownTimerOgres", 6494: "currentQuestProperties", 16185: "spawnQuestInMap",
+             16345: "spawned", 19535: "deferredPopupQuestInfo", 20143: "setTimerOgres", 21102: "setTextOgres",
+             23807: "setVisibleTimerOgres", 24334: "openPopupQuestInfo", 11: "Language", 16: "MouseEvent", 19: "getLiteral",
+             20: "addEventListener", 22: "y", 23: "x", 24: "TextFieldUtil", 26: "setHTML", 41: "Player", 46: "addChild",
+             74: "CLICK", 178: "getChildAt", 228: "init", 239: "MOUSE_OUT", 240: "MOUSE_OVER", 635: "iconMenuWorld",
+             1057: "playerInfo", 1889: "TownManager", 5133: "iconMenuGames", 8480: "maps", 10170: "removeTooltipWorld",
+             11324: "showTooltipWorld", 14266: "ICON_MENU_GAME_DARTS", 17350: "ICON_MENU_WORLD_SURVIVAL",
+             23912: "abrirSelectorMundo", 25664: "survivalButton", 25666: "openPopupSurvival", 25898: "abrirDarts",
+             28390: "survivalText", 137: "scaleX", 152: "scaleY", 768: "ButtonGenericTall", 2393: "NewButtonTall",
+             7844: "openPopupPvp", 10112: "POPUP_OPCIONES_BATALLA_ESTRATEGIA", 11818: "btnAttackLog", 12134:
+             "POPUP_CHOOSE_YOUR_DRAGON", 192: "buildingArray", 317: "activation", 2704: "mc", 3018: "activation",
+             8694: "minTime", 9400: "initedContainedUnits", 9989: "collected_at", 13758: "btnRanking", 22545: "openPopupBattleOptions", 23653: "onDeactivate"}
+
+    def __init__(self, kod, kapsam, yerel=None):
+        self.cagrilar = []
+        islemler = {i.ofset: i for i in KaynakYenilemeTestleri._coz(kod)}
+        y, p, yerel = [], 0, yerel or {}
+        while p < len(kod):
+            i = islemler[p]
+            p = i.sonraki
+            ad = self.ADLAR.get(i.isl[0]) if i.isl else None
+            if i.ad in ("getlex", "findpropstrict"):
+                y.append(kapsam.get(ad, kapsam))
+            elif i.ad == "getproperty":
+                y.append(y.pop()[ad])
+            elif i.ad == "setproperty":
+                deger = y.pop()
+                y.pop()[ad] = deger
+            elif i.ad in ("callproperty", "callpropvoid"):
+                arg = [y.pop() for _ in range(i.isl[1])][::-1]
+                nesne = y.pop()
+                self.cagrilar.append((ad, *arg))
+                sonuc = nesne.get(ad)
+                sonuc = sonuc(*arg) if callable(sonuc) else sonuc
+                if i.ad == "callproperty":
+                    y.append(sonuc)
+            elif i.ad == "constructprop":
+                arg = [y.pop() for _ in range(i.isl[1])][::-1]
+                y.append(y.pop()(*arg))
+            elif i.ad in ("returnvoid", "returnvalue"):
+                break
+            elif i.ad in ("nop", "label", "coerce_a", "pushscope", "kill"):
+                pass
+            elif i.ad == "not":
+                y.append(not y.pop())
+            elif i.ad in ("equals", "greaterthan", "greaterequals"):
+                b, a = y.pop(), y.pop()
+                y.append({"equals": a == b, "greaterthan": a > b, "greaterequals": a >= b}[i.ad])
+            elif i.ad == "getlocal":
+                y.append(yerel[i.isl[0]])
+            elif i.ad.startswith("setlocal"):
+                yerel[i.isl[0] if i.isl else int(i.ad[-1])] = y.pop()
+            elif i.ad == "nextvalue":
+                n, nesne = y.pop(), y.pop()
+                y.append(nesne[n - 1])
+            elif i.ad == "hasnext2":
+                nesne, n = i.isl
+                yerel[n] += 1
+                y.append(yerel[n] <= len(yerel[nesne]))
+            elif i.ad == "pushshort":
+                y.append((i.isl[0] & 0xFFFF ^ 0x8000) - 0x8000)
+            elif i.ad == "pushbyte":
+                y.append(i.isl[0] - 256 if i.isl[0] > 127 else i.isl[0])
+            elif i.ad.startswith("push"):
+                y.append({"pushnull": None, "pushtrue": True, "pushfalse": False}.get(i.ad, i.isl[0] if i.isl else None))
+            elif i.ad.startswith("getlocal_"):
+                y.append(yerel[int(i.ad[-1])])
+            elif i.ad == "dup":
+                y.append(y[-1])
+            elif i.ad == "pop":
+                y.pop()
+            elif i.ad == "jump":
+                p = i.hedefler[0]
+            elif i.ad in ("iftrue", "iffalse"):
+                if bool(y.pop()) == (i.ad == "iftrue"):
+                    p = i.hedefler[0]
+            else:
+                b, a = y.pop(), y.pop()
+                if {"ifne": a != b, "ifeq": a == b, "ifgt": a > b, "ifngt": not a > b}[i.ad]:
+                    p = i.hedefler[0]
+        self.yigin, self.son = y, p
+
+
+class KampKuraliTestleri(unittest.TestCase):
+    """DNT-72. Beklenen değerlerin kaynağı 0926 MapInitializer$/Init@892-1148: setTimerOgres() 0 ve sandık yoksa ve görev
+    'spawned' değilse spawnInit; süre 0 ama kamp varsa Quest.setMapQuest(id) ve prepareInit; süre sürüyorsa hiçbiri."""
+
+    def kur(self, kalan=0, sandik=None, gorev=None, egitim=False):
+        self.main = {"currentQuestId": 7, "currentQuestProperties": gorev, "tutorialMode": egitim,
+                     "deferredPopupQuestInfo": False}
+        kapsam = {"Base": {"Main": self.main, "Gui": {"countdownTimerOgres": {"setTimerOgres": kalan}},
+                           "Iso": {"eTreasureChest": sandik}}, "Quest": {}}
+        c = _Calistir(swf_yama.KAMP_KURALI, kapsam)
+        self.assertEqual(c.yigin, [])
+        self.assertEqual(c.cagrilar[0], ("setTimerOgres",))  # sayaç her açılışta yeniden başlar
+        return c.cagrilar[1:], c.son - len(swf_yama.KAMP_KURALI) + swf_yama.GOREV_YERI
+
+    YENI, SUREN = [("spawnQuestInMap", 7)], [("setMapQuest", 7), ("prepareInit",)]
+
+    def test_sure_dolmus_kamp_yoksa_kurulur_ve_pencere_beklemeye_alinir(self):
+        for gorev in (None, {"spawned": None}, {"spawned": False}):
+            self.assertEqual(self.kur(gorev=gorev), (self.YENI, 110))
+            self.assertIsNone(self.main["currentQuestProperties"])  # MapInitializer$/loadNextQuest@17-35
+            self.assertTrue(self.main["deferredPopupQuestInfo"])
+
+    def test_geri_sayimda_kamp_kurulmaz(self):
+        self.assertEqual(self.kur(kalan=9000), ([], 118))
+        self.assertFalse(self.main["deferredPopupQuestInfo"])
+
+    def test_suren_kamp_yeniden_kurulmaz(self):
+        for ek in ({"sandik": {"id": 82}}, {"gorev": {"spawned": True}}):
+            self.assertEqual(self.kur(**ek), (self.SUREN, 118))
+            self.assertFalse(self.main["deferredPopupQuestInfo"])
+
+    def test_egitimde_pencere_yok(self):
+        """0926 spawnInit@100-103: tutorialMode ise pencere atlanır."""
+        self.assertEqual(self.kur(egitim=True), (self.YENI, 110))
+        self.assertFalse(self.main["deferredPopupQuestInfo"])
+
+
+class SayacVePencereTestleri(unittest.TestCase):
+    """DNT-71, DNT-72: IsoEngine/Update'e eklenen kodun sonucu."""
+
+    def calistir(self, trol=0, kalan=0, mod=1, sayac=True, bekleyen=False, pencere=None, kap=False):
+        self.kap, self.main = {"visible": kap}, {"gameModeCurrent": mod, "deferredPopupQuestInfo": bekleyen}
+        kapsam = {"GameMode": {"NORMAL": 1}, "Base": {
+            "Main": self.main, "PopUp": {"confirmWindow": pencere},
+            "Gui": {"countdownTimerOgres": {"_currentCount": kalan} if sayac else None, "bgBar": {"mcTrolls": self.kap}}}}
+        c = _Calistir(swf_yama.SAYAC_YAZISI, kapsam, {2: trol})
+        self.assertEqual((c.yigin, c.son), ([], len(swf_yama.SAYAC_YAZISI)))
+        return c.cagrilar
+
+    def test_trol_varken_sayi(self):
+        self.assertEqual(self.calistir(trol=5), [("setVisibleTimerOgres", True), ("setTextOgres", 5)])
+        self.assertTrue(self.kap["visible"])
+
+    def test_geri_sayimda_gorunur_ama_sayi_yazilmaz(self):
+        self.assertEqual(self.calistir(kalan=100), [("setVisibleTimerOgres", True)])
+        self.assertTrue(self.kap["visible"])
+        self.assertEqual(self.calistir(kalan=100, kap=True), [])  # her karede yeniden yazılmaz
+
+    def test_ne_trol_ne_sure(self):
+        self.assertEqual(self.calistir(), [])
+        self.assertFalse(self.kap["visible"])
+
+    def test_komsuda_gizlenir_pencere_acilmaz(self):
+        self.assertEqual(self.calistir(trol=5, mod=2, bekleyen=True), [("setVisibleTimerOgres", False)])
+        self.assertTrue(self.main["deferredPopupQuestInfo"])
+
+    def test_sayac_yoksa_dokunmaz(self):
+        """S-86: sayaç boşken setVisibleTimerOgres TypeError #1009 verir."""
+        for mod in (1, 2):
+            self.assertEqual(self.calistir(trol=5, kalan=9, mod=mod, sayac=False), [])
+
+    def test_bekleyen_pencere_bir_kez_acilir(self):
+        self.assertEqual(self.calistir(bekleyen=True), [("openPopupQuestInfo",)])
+        self.assertFalse(self.main["deferredPopupQuestInfo"])
+
+    def test_baska_pencere_acikken_bekler(self):
+        self.assertEqual(self.calistir(bekleyen=True, pencere={"ad": "günlük ödül"}), [])
+        self.assertTrue(self.main["deferredPopupQuestInfo"])
+
+
+class GorevPenceresiTestleri(unittest.TestCase):
+    """DNT-71. Beklenen gövdenin kaynağı 1.4.07'nin kendi PopupManager/openPopupTreasure'ı (aynı pencere, tür 1) ve
+    PopupQuestInfo2.TYPE_START 0 (0926 openPopupQuestInfo@120 pushbyte 0)."""
+
+    def test_bos_govde_yoksa_dokunmaz(self):
+        govde = _do_abc(["x"])
+        self.assertEqual(swf_yama.gorev_penceresi(govde), (govde, 0))
+        iki = govde + swf_yama._PENCERE_BOS * 2
+        self.assertEqual(swf_yama.gorev_penceresi(iki), (iki, 0))
+
+    def test_gercek_istemcide_openPopupTreasure_ile_ayni(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        et = [e for _, e in abc_etiketleri(open(yol, "rb").read()) if b"spawnRemainingResources" in e][0]
+        yeni, sayi = swf_yama.gorev_penceresi(et)
+        self.assertEqual(sayi, 1)
+        a = Abc(yeni)
+        no = {v: k for k, v in a.yontem_adlari().items()}
+        acan, hazine = (a.govdeler[no["PopupManager/" + n]] for n in ("openPopupQuestInfo", "openPopupTreasure"))
+
+        def dizi(g):
+            isl = a.coz(g)
+            return [(isl[o].ad, isl[o].isl) for o in sorted(isl) if isl[o].ad != "jump"]
+        beklenen = dizi(hazine)
+        tur = max(i for i, x in enumerate(beklenen) if x == ("pushbyte", (1,)))
+        beklenen[tur] = ("pushbyte", (a.sabitler("PopupQuestInfo2")["TYPE_START"],))
+        self.assertEqual(dizi(acan), beklenen)
+        self.assertEqual(acan.max_yigin, hazine.max_yigin)
+
+
+class GizliDugmeTestleri(unittest.TestCase):
+    """DNT-73, DNT-78. Hangi düğmenin hangi işleve bağlandığının kaynağı 0926 GuiManager/createButtonsHerramientas@894-911,
+    @1031-1072, @1122-1171 (hayatta kalma) ve @1211-1292 (dart, kasaba seçici)."""
+
+    @staticmethod
+    def dinleyen(olaylar):
+        return {"addEventListener": lambda olay, islev: olaylar.append((olay, islev))}
+
+    def cubuk(self):
+        self.olay = {ad: [] for ad in ("dart", "kasaba", "direnis")}
+        self.cocuk = []
+        self.dart_yazi = {"ad": "dartsText"}
+        # DefineSprite 169'un derinlik sırası: zemin, herramientaDarts, herramientaSelectorMundo, dartsText, txtSelectorMundo
+        oyunlar = [{}, self.dinleyen(self.olay["dart"]), self.dinleyen(self.olay["kasaba"]), self.dart_yazi, {}]
+        self.oyun_menusu = {"visible": False, "x": 837, "getChildAt": lambda n: oyunlar[n]}
+        self.dunya = {"addChild": self.cocuk.append, "survivalText": {"visible": False},
+                      "survivalButton": {"visible": False, **self.dinleyen(self.olay["direnis"])}}
+        return {"iconMenuGames": self.oyun_menusu, "iconMenuWorld": self.dunya}
+
+    def test_dugmeler_baglanir(self):
+        yazilar = []
+        gui = {"bgBar": self.cubuk(), **{a: a for a in ("abrirDarts", "abrirSelectorMundo", "openPopupSurvival",
+                                                        "showTooltipWorld", "removeTooltipWorld")}}
+        kapsam = {"MouseEvent": {a: a for a in ("CLICK", "MOUSE_OVER", "MOUSE_OUT")},
+                  "TextFieldUtil": {"setHTML": lambda alan, yazi: yazilar.append((alan, yazi))},
+                  "Language": {"getLiteral": lambda ad: "yazı:" + ad,
+                               **{a: a for a in ("ICON_MENU_GAME_DARTS", "ICON_MENU_WORLD_SURVIVAL")}}}
+        c = _Calistir(swf_yama.DUGME_EKI, kapsam, {0: gui})
+        self.assertEqual((c.yigin, c.son), ([], len(swf_yama.DUGME_EKI)))
+        self.assertEqual(self.olay, {"dart": [("CLICK", "abrirDarts")], "kasaba": [("CLICK", "abrirSelectorMundo")],
+                                     "direnis": [("CLICK", "openPopupSurvival"), ("MOUSE_OVER", "showTooltipWorld"),
+                                                 ("MOUSE_OUT", "removeTooltipWorld")]})
+        self.assertTrue(self.dunya["survivalButton"]["visible"] and self.dunya["survivalText"]["visible"])
+        self.assertEqual(self.cocuk, [self.oyun_menusu])  # dünya menüsüyle açılıp kapanır
+        self.assertEqual([y for _, y in yazilar], ["yazı:ICON_MENU_GAME_DARTS", "yazı:ICON_MENU_WORLD_SURVIVAL"])
+        self.assertIs(yazilar[0][0], self.dart_yazi)
+        # Menü 69 birim geniş (DefineSprite 169 sınırları): dünya menüsünün solunda, ona değmeden
+        self.assertLessEqual(self.oyun_menusu["x"] + 69, 0)
+
+    def test_dunya_menusuyle_gorunur(self):
+        """1.4.07 openWorldMenu@61-69 iconMenuGames'i gizler."""
+        c = _Calistir(swf_yama.OYUN_MENUSU_EKI, {}, {0: {"bgBar": self.cubuk()}})
+        self.assertEqual(c.yigin, [])
+        self.assertTrue(self.oyun_menusu["visible"])
+
+    def test_kasaba_listesi_verilir(self):
+        """TownManager$/hasSecondTown@2-24: maps.length > 1; maps boşken TypeError #1009 (Ruffle'da görüldü)."""
+        verilen, haritalar = [], [{"r": "h"}, {"r": "t"}]
+        c = _Calistir(swf_yama.KASABA_EKI, {"TownManager": {"init": verilen.append},
+                                            "Base": {"Player": {"playerInfo": {"maps": haritalar}}}})
+        self.assertEqual((c.yigin, verilen), ([], [haritalar]))
+
+    def test_govde_eksikse_hicbirine_dokunmaz(self):
+        kodlar = [b"\xd0\x30" + bytes([n]) * 5 + b"\x47" for n in (1, 2)]
+        tablo = tuple((len(k), zlib.crc32(k), 2, b"\x02\x02", y) for k, y in zip(kodlar, (6, 1)))
+        baslik = b"\x03\x02\x01\x02"
+        t = b"".join(baslik + swf_yama._u30_yaz(len(k)) + k for k in kodlar)
+        with mock.patch.object(swf_yama, "DUGME_YAMALARI", tablo):
+            yeni, sayi = swf_yama.gizli_dugmeleri_ac(t)
+            self.assertEqual(sayi, 2)
+            self.assertEqual(yeni, b"\x06\x02\x01\x02\x0a" + kodlar[0][:2] + b"\x02\x02" + kodlar[0][2:]  # yığın yükselir
+                             + b"\x03\x02\x01\x02\x0a" + kodlar[1][:2] + b"\x02\x02" + kodlar[1][2:])    # düşmez
+            for bozuk in (t.replace(kodlar[1], kodlar[1][:-1] + b"\x48"), t + t[-13:]):
+                self.assertEqual(swf_yama.gizli_dugmeleri_ac(bozuk), (bozuk, 0))
+
+    def test_gercek_istemcide(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        with open(yol, "rb") as f:
+            et = [e for _, e in abc_etiketleri(f.read()) if b"spawnRemainingResources" in e][0]
+        yeni, sayi = swf_yama.gizli_dugmeleri_ac(et)
+        self.assertEqual(sayi, 3)
+        a0, a1 = Abc(et), Abc(yeni)
+        no = {v: k for k, v in a0.yontem_adlari().items()}
+        for ad, (_, _, yer, ek, yigin) in zip(("createButtonsHerramientas", "openWorldMenu", "abrirSelectorMundo"),
+                                              swf_yama.DUGME_YAMALARI):
+            g0, g1 = a0.govdeler[no["GuiManager/" + ad]], a1.govdeler[no["GuiManager/" + ad]]
+            self.assertEqual(g1.kod, g0.kod[:yer] + ek + g0.kod[yer:])
+            self.assertGreaterEqual(g1.max_yigin, max(yigin, g0.max_yigin))
+            eski, isl = a0.coz(g0), a1.coz(g1)
+            for o, x in eski.items():  # hiçbir dal ekin üstünden geçmez; ek yerine gelen dal ekin başına düşer
+                for h in x.hedefler:
+                    self.assertTrue(o < yer >= h or o >= yer < h or o >= yer <= h, (ad, o, h))
+            self.assertTrue(all(o in isl for o in eski if o < yer))
+        ust = {a1.ad(i): i for i in (74, 178, 228, 1889, 5133, 8480, 10170, 11324, 23912, 25664, 25666, 25898, 28390)}
+        self.assertEqual({k: v for k, v in ust.items() if _Calistir.ADLAR[v] != k}, {})
+
+
+class EjderhaVeSavunmaTestleri(unittest.TestCase):
+    """DNT-77 (0926 Config sınıf kurucusu @1883-1887: POPUP_CHOOSE_YOUR_DRAGON = true) ve DNT-79 (0926
+    ExplorationsManager/doArmy@17-19: PopUp.openPopupBattleOptions)."""
+
+    def test_ejderha_secimi_acilir(self):
+        ata, ad = b"\x5e\xe6\x5e%s\x61\xe6\x5e", 12134
+        self.assertEqual(swf_yama._u30_yaz(ad), b"\xe6\x5e")
+        t = b"on" + ata % b"\x27" + b"arka"
+        self.assertEqual(swf_yama.ejderha_secimini_ac(t), (b"on" + ata % b"\x26" + b"arka", 1))
+        for bozuk in (b"on" + ata % b"\x26", t + t, b""):
+            self.assertEqual(swf_yama.ejderha_secimini_ac(bozuk), (bozuk, 0))
+
+    def test_savunma_dugmesi_pvp_penceresinde(self):
+        cocuk, sarma, olay = [], [], []
+        dugme = {"addEventListener": lambda o, i: olay.append((o, i))}
+        gunluk, siralama = {"x": -228, "y": 238}, {"x": -84, "y": 238, "scaleX": .86, "scaleY": .87}
+
+        def ekle(c):
+            cocuk.append(c)
+            return c
+        kapsam = {"NewButtonTall": lambda: dugme, "ButtonGenericTall": lambda d, yazi: sarma.append((d, yazi)),
+                  "btnAttackLog": gunluk, "btnRanking": siralama, "MouseEvent": {"CLICK": "CLICK"},
+                  "Base": {"Main": {"onDeactivate": "onDeactivate"}},
+                  "Language": {"getLiteral": lambda a: "yazı:" + a, "POPUP_OPCIONES_BATALLA_ESTRATEGIA": "STRATEJI"}}
+        c = _Calistir(swf_yama.SAVUNMA_EKI, kapsam, {0: {"addChild": ekle}})
+        self.assertEqual((c.yigin, c.son), ([], len(swf_yama.SAVUNMA_EKI)))
+        self.assertEqual((cocuk, olay), ([dugme], [("CLICK", "onDeactivate")]))
+        self.assertEqual(sarma, [(dugme, "yazı:STRATEJI")])
+        self.assertEqual((dugme["y"], dugme["scaleX"], dugme["scaleY"]), (238, .86, .87))
+        # Üç düğme (134 geniş, ortadan konumlu) pencerede (-368) ve yeşil düğmeden (71) önce, birbirine değmeden durur
+        x = [-368 - 67, gunluk["x"], siralama["x"], dugme["x"], 71 + 67]
+        self.assertTrue(all(b - a >= 134 for a, b in zip(x, x[1:])), x)
+
+    def test_tiklayinca_savunma_penceresi_kapaninca_pvp(self):
+        acilan = []
+        c = _Calistir(swf_yama.SAVUNMA_AC + b"\x26", {"Base": {"PopUp": {
+            "openPopupPvp": "openPopupPvp", "openPopupBattleOptions": acilan.append}}})
+        self.assertEqual((c.yigin, c.son), ([], len(swf_yama.SAVUNMA_AC)))  # returnvoid: arkasındaki eski gövde işlemez
+        self.assertEqual(acilan, ["openPopupPvp"])
+
+    def test_gercek_istemcide(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        with open(yol, "rb") as f:
+            et = [e for _, e in abc_etiketleri(f.read()) if b"spawnRemainingResources" in e][0]
+        (e1, s1), (e2, s2) = swf_yama.ejderha_secimini_ac(et), swf_yama.savunma_dugmesi(et)
+        self.assertEqual((s1, s2), (1, 2))
+        a0, a1, a2 = Abc(et), Abc(e1), Abc(e2)
+        no = {v: k for k, v in a0.yontem_adlari().items()}
+        config = no["Config/<sınıf>"]
+        fark = [(p, x) for p, x in enumerate(a1.govdeler[config].kod) if x != a0.govdeler[config].kod[p]]
+        self.assertEqual(fark, [(2005, 0x26)])
+        for ad, (_, _, yer, ek, _) in zip(("PopupPvp/<kurucu>", "Base/onDeactivate"), swf_yama.SAVUNMA_YAMALARI):
+            g0, g2 = a0.govdeler[no[ad]], a2.govdeler[no[ad]]
+            self.assertEqual(g2.kod, g0.kod[:yer] + ek + g0.kod[yer:])
+        ust = {a0.ad(i): i for i in _Calistir.ADLAR}
+        self.assertEqual({k: v for k, v in ust.items() if _Calistir.ADLAR[v] != k}, {})
+        # onDeactivate'i istemcide başka çağıran ya da dinleyen yok: eski işi (duraklatma) kimseden alınmaz
+        kullanan = [m for m, g in a0.govdeler.items() if m != no["Base/onDeactivate"]
+                    for i in a0.coz(g).values() if i.isl and i.ad in ("getproperty", "getlex", "callproperty", "callpropvoid")
+                    and i.isl[0] == 23653]
+        self.assertEqual(kullanan, [])
+
+
+class YarimHaritaTestleri(unittest.TestCase):
+    """DNT-88: eğitimdeki köy yavaş kurulurken ağaçlar siliniyor, sayaç çöküyor, ekran bomboş kalıyordu."""
+
+    def _yamala(self):
+        self.once = _do_abc(["x"]) + swf_yama._ISLEME_KURALI
+        sayac = swf_yama._u30_yaz(len(swf_yama._ETKIN_SAYAC_KOD)) + swf_yama._ETKIN_SAYAC_KOD
+        yeni, sayi = swf_yama.yarim_haritayi_koru(self.once + sayac)
+        self.assertEqual((sayi, len(yeni)), (1, len(self.once + sayac)))
+        return yeni[len(_do_abc(["x"])):len(self.once)], yeni[-len(swf_yama._ETKIN_SAYAC_KOD):]
+
+    def _isler_mi(self, egitim, kip, hazir):
+        kural, _ = self._yamala()
+        kural = kural[:-3] + b"\x47"  # ardından gelen getlex PopupCollect yerine returnvoid
+        ana = {"tutorialMode": egitim, "gameModeCurrent": kip, "initedContainedUnits": hazir}
+        kapsam = {"Base": {"Main": ana}, "GameMode": {"NORMAL": 0}}
+        return _Calistir(kural, kapsam, {0: {"activation": 3}}).son == len(kural)
+
+    def test_harita_kurulmadan_bina_islemez(self):
+        # Beklenen: oyunun eğitim dışı kuralı (IsoElement/tick@110-156), eğitimde de aynı
+        for egitim in (False, True):
+            self.assertFalse(self._isler_mi(egitim, 0, False))
+            self.assertTrue(self._isler_mi(egitim, 0, True))
+            self.assertTrue(self._isler_mi(egitim, 1, False))  # kendi köyü değilse kural yok (değişmedi)
+
+    def _etkin_mi(self, binalar):
+        _, kod = self._yamala()
+        c = _Calistir(kod, {"Base": {"Main": {"buildingArray": binalar}}}, {0: {"minTime": 60}})
+        return c.yigin[-1]
+
+    def test_sayac_resmi_olmayan_binada_cokmez(self):
+        hazir = {"mc": {"activation": 100, "collected_at": 100}}
+        suruyor = {"mc": {"activation": 10, "collected_at": 5}}
+        self.assertIs(self._etkin_mi([{"mc": None}]), False)
+        self.assertIs(self._etkin_mi([suruyor, {"mc": None}, suruyor]), False)
+        # setTimer@91-279 etkin sayaç varsa bütün binaların mc'sini okur: biri boşsa "yok" denmeli
+        self.assertIs(self._etkin_mi([{"mc": None}, hazir]), False)
+        self.assertIs(self._etkin_mi([suruyor, hazir]), True)   # asıl davranış aynı
+        self.assertIs(self._etkin_mi([suruyor]), False)
+        self.assertIs(self._etkin_mi([]), False)
+
+    def test_govdelerden_biri_eksikse_dokunmaz(self):
+        govde = _do_abc(["x"]) + swf_yama._ISLEME_KURALI
+        self.assertEqual(swf_yama.yarim_haritayi_koru(govde), (govde, 0))
+
+    def test_gercek_istemcide(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        et = [e for _, e in abc_etiketleri(open(yol, "rb").read()) if b"spawnRemainingResources" in e][0]
+        yeni, sayi = swf_yama.yarim_haritayi_koru(et)
+        self.assertEqual((sayi, len(yeni)), (1, len(et)))
+        a = Abc(yeni)
+        yontem = {v: k for k, v in a.yontem_adlari().items()}
+        tick = a.coz(a.govdeler[yontem["IsoElement/tick"]])
+        self.assertEqual([tick[p].ad for p in (110, 118, 119, 156)], ["pushtrue", "dup", "iffalse", "returnvoid"])
+        etkin = a.coz(a.govdeler[yontem["CountdownTimer/checkForActives"]])
+        self.assertEqual((a.ad(etkin[73].isl[0]), etkin[76].ad, etkin[76].hedefler[0]), ("mc", "iffalse", 140))
+        self.assertIn(90, etkin)
+        sonuc = swf_yama.turkcelestir(open(yol, "rb").read())
+        veri = sonuc[0] if isinstance(sonuc, tuple) else sonuc
+        self.assertNotIn(swf_yama._ISLEME_KURALI, swf_yama._govde(veri))  # turkcelestir yamayı uygular
 
 
 class TamEkranBoyuTestleri(unittest.TestCase):
