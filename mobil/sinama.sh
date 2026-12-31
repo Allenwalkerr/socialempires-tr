@@ -15,7 +15,7 @@ ekranlar() {
     timeout 60 adb exec-out run-as "$PAKET" cat "files/sinama/$ad" > "$EKRAN/$ad"
   done
 }
-dus() { echo "DÜŞTÜ: $*"; ekranlar; gunluk | grep -v "Loading save" | tail -150; exit 1; }
+dus() { timeout 40 adb logcat -d > gunluk-tam.txt; echo "DÜŞTÜ: $*"; ekranlar; gunluk | grep -v "Loading save" | tail -150; exit 1; }
 # bekle <süre sn> <günlükte aranan>
 bekle() {
   local son=$(( $(date +%s) + $1 ))
@@ -39,7 +39,7 @@ adim "Ana ekran"
 bekle 240 "SINAMA ekran 1-ana" || dus "ana ekran açılmadı"
 adim "Oyun yükleniyor"
 bekle 420 "Oyun acildi" || dus "oyun açılmadı"
-bekle 120 "SINAMA bitti" || dus "sınama adımları bitmedi"
+bekle 240 "SINAMA bitti" || dus "sınama adımları bitmedi"
 adim "Arka plan ve dönüş"
 timeout 20 adb shell input keyevent KEYCODE_HOME; sleep 4
 timeout 20 adb shell am start -W -n "$PAKET/.AnaEtkinlik" >/dev/null

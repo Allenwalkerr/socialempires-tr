@@ -74,7 +74,7 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
         kok.addView(ComposeView(this).apply { setContent { OyunUstu(durum, ayarlar, islemler) } })
         setContentView(kok)
         onBackPressedDispatcher.addCallback(this) { durum.geri() }
-        if (Sinama.acik(this)) Sinama.oyun(this, yuzey, durum)
+        if (Sinama.acik(this)) Sinama.oyun(this, yuzey, durum, islemler::kademe)
     }
 
     private val islemler = object : OyunIslemleri {

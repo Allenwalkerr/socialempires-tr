@@ -29,7 +29,7 @@ object Sinama {
     fun acik(etkinlik: Activity): Boolean {
         if (BuildConfig.DEBUG && etkinlik.intent.getBooleanExtra("sinama", false)) {
             istendi = true
-            if (etkinlik.intent.getBooleanExtra("vulkan", false)) Ayarlar(etkinlik).vulkan = true
+            if (etkinlik.intent.hasExtra("vulkan")) Ayarlar(etkinlik).vulkan = etkinlik.intent.getBooleanExtra("vulkan", true)
         }
         return istendi
     }
@@ -41,7 +41,7 @@ object Sinama {
         gir()
     }
 
-    fun oyun(e: ComponentActivity, yuzey: OyunYuzeyi, durum: OyunDurumu) = e.lifecycleScope.launch {
+    fun oyun(e: ComponentActivity, yuzey: OyunYuzeyi, durum: OyunDurumu, kademe: (Int) -> Unit) = e.lifecycleScope.launch {
         delay(4000)
         pencere(e, "2-yukleme")
         while (!durum.yuklendi && durum.hata == null) delay(500)
@@ -50,6 +50,11 @@ object Sinama {
             Log.i(ETIKET, "SINAMA olcum ${durum.olcum}")
         }
         yuzeyiCek(e, yuzey, "3-oyun")
+        for (k in KADEMELER.indices) {
+            kademe(k)
+            delay(5000)
+            yuzeyiCek(e, yuzey, "kademe-$k")
+        }
         durum.ac(Sayfa.MENU)
         delay(1500)
         pencere(e, "4-menu")

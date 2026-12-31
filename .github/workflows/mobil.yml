@@ -129,5 +129,5 @@ jobs:
           name: mobil-ekran-${{ matrix.surucu }}
           path: |
             ekran-*/
-            gunluk.txt
+            gunluk*.txt
           if-no-files-found: ignore

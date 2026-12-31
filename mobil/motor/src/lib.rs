@@ -355,7 +355,7 @@ fn gunluk_ac() {
             android_logger::Config::default()
                 .with_max_level(log::LevelFilter::Info)
                 .with_tag("SEMotor")
-                .with_filter(android_logger::FilterBuilder::new().parse("warn,se_motor=info,wgpu_hal=error").build()),
+                .with_filter(android_logger::FilterBuilder::new().parse("warn,se_motor=info").build()),
         );
         std::panic::set_hook(Box::new(|bilgi| {
             log::error!("Motor coktu: {bilgi}\n{:?}", backtrace::Backtrace::new());
