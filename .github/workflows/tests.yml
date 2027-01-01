@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Aynı PR'a yeni gönderim gelince eskisinin koşusu durur: geçersiz commit sonradan düşüp posta atmasın (S-105)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest

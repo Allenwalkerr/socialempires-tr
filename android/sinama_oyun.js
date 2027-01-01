@@ -4,10 +4,11 @@
 //
 // Kullanım: node android/sinama_oyun.js <paket> [ekran.png]
 // Çıkış kodu 0: oyun yüklendi (Ruffle "loadeddata", yükleme perdesi kalktı), oyun sunucuya açılışının bittiğini
-// bildirdi ("track_game_status: 129b-init"), sayfa hatası yok ve oyun gerçekten çizilmiş (DNT-88): ekran görüntüsünde
-// oyunun alanı tek renk değil. Aşamalar oyunun mantığından gelir; ekran bomboş yeşilken de "tamam" diyorlardı.
+// bildirdi ("track_game_status: 129b-init"), sayfa hatası yok ve oyun gerçekten çizilmiş (DNT-88): oyunun
+// tuvali de gerçek ekrandaki alanı da tek renk değil. Aşamalar oyunun mantığından gelir; ekran bomboş yeşilken de "tamam" diyorlardı.
 // Sonra öteki kaliteler de açılıp aynı ölçüyle denetlenir. Görüntüler ekran.png ve ekran-<kalite>.png.
 
+const fs = require("fs");
 const { _android: android } = require("playwright-core");
 
 const PAKET = process.argv[2];
@@ -27,24 +28,49 @@ function konsoluYaz() {
   if (hatalar.length) console.log(`--- sayfa hataları ---\n${hatalar.join("\n")}`);
 }
 
-// Oyunun alanındaki farklı renk sayısı (kanal başına 4 bit) ve en yaygın rengin payı
+// Oyunun alanındaki farklı renk sayısı (kanal başına 4 bit) ve en yaygın rengin payı, iki yerden:
+// "tuval": Ruffle'ın çizdiği (WebGL tuvali yalnızca kare içinde okunur; 20 karenin en dolusu),
+// "ekran": uygulamanın penceresinden gerçekten ekrana çizilen (MainActivity.SinamaEkrani, PixelCopy).
+// Playwright'ın ekran görüntüsü kullanılmaz: Android WebView'da oyunun tuvalini içermiyor, oyun gerçek ekranda
+// çizilmişken sayfanın yeşil arka planını görüp "boş" diyordu (S-106).
 async function cizimOlc(sayfa, dosya) {
-  const png = await sinirli(sayfa.screenshot({ path: dosya, timeout: 60000 }), 60000);
-  return sayfa.evaluate(async (b64) => {
-    const ham = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const resim = await createImageBitmap(new Blob([ham], { type: "image/png" }));
-    const k = document.getElementById("oyun-kutusu").getBoundingClientRect(), o = resim.width / innerWidth;
-    const t = document.createElement("canvas");
-    t.width = Math.floor(k.width * o); t.height = Math.floor(k.height * o);
-    const c = t.getContext("2d");
-    c.drawImage(resim, -k.left * o, -k.top * o);
-    const p = c.getImageData(0, 0, t.width, t.height).data, say = new Map();
-    for (let i = 0; i < p.length; i += 4) {
-      const r = ((p[i] >> 4) << 8) | ((p[i + 1] >> 4) << 4) | (p[i + 2] >> 4);
-      say.set(r, (say.get(r) || 0) + 1);
+  const o = await sinirli(sayfa.evaluate(async () => {
+    const say = (c, g, y) => {
+      const p = c.getImageData(0, 0, g, y).data, m = new Map();
+      for (let i = 0; i < p.length; i += 4) {
+        const r = ((p[i] >> 4) << 8) | ((p[i + 1] >> 4) << 4) | (p[i + 2] >> 4);
+        m.set(r, (m.get(r) || 0) + 1);
+      }
+      return { renk: m.size, enYaygin: Math.round((Math.max(...m.values()) * 400) / p.length) };
+    };
+    const yeni = (g, y) => {
+      const t = document.createElement("canvas");
+      t.width = g; t.height = y;
+      return t.getContext("2d", { willReadFrequently: true });
+    };
+    const oyuncu = document.querySelector("ruffle-player");
+    const tuval = oyuncu && oyuncu.shadowRoot && oyuncu.shadowRoot.querySelector("canvas");
+    let icerik = { renk: 0, enYaygin: 100 };
+    if (tuval) {
+      const c = yeni(tuval.width, tuval.height);
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        c.drawImage(tuval, 0, 0);
+        const s = say(c, tuval.width, tuval.height);
+        if (s.renk > icerik.renk) icerik = s;
+      }
     }
-    return { renk: say.size, enYaygin: Math.round((Math.max(...say.values()) * 400) / p.length) };
-  }, png.toString("base64"));
+    const k = document.getElementById("oyun-kutusu").getBoundingClientRect(), d = devicePixelRatio;
+    const png = window.SinamaEkrani.cek(...[k.left, k.top, k.right, k.bottom].map((n) => Math.round(n * d)));
+    if (png.startsWith("HATA")) throw new Error(png);
+    const ham = Uint8Array.from(atob(png), (h) => h.charCodeAt(0));
+    const resim = await createImageBitmap(new Blob([ham], { type: "image/png" }));
+    const e = yeni(resim.width, resim.height);
+    e.drawImage(resim, 0, 0);
+    return { tuval: icerik, ekran: say(e, resim.width, resim.height), png };
+  }), 120000);
+  fs.writeFileSync(dosya, Buffer.from(o.png, "base64"));
+  return o;
 }
 
 (async () => {
@@ -136,9 +162,15 @@ async function cizimOlc(sayfa, dosya) {
     const o = await cizimOlc(sayfa, ilk ? EKRAN : EKRAN.replace(/\.png$/, `-${ad}.png`));
     const gl = konsol.filter((k) => k.includes("GL_INVALID_FRAMEBUFFER_OPERATION")).length;
     const kullanilan = (konsol.join(" ").match(/Used renderer: ([\w-]+)/) || [])[1];
-    console.log(`[${sure()}] Çizim, ${ad} (${kullanilan}): ${o.renk} renk, en yaygın %${o.enYaygin}, çerçeve hatası ${gl}`);
-    if (o.renk < EN_AZ_RENK) bos.push(ad);
+    console.log(`[${sure()}] Çizim, ${ad} (${kullanilan}): tuval ${o.tuval.renk} renk (en yaygın %${o.tuval.enYaygin}), ekran ${o.ekran.renk} renk (en yaygın %${o.ekran.enYaygin}), çerçeve hatası ${gl}`);
+    if (Math.min(o.tuval.renk, o.ekran.renk) < EN_AZ_RENK) bos.push(ad);
   }
+  // Ölçümün kendisi: oyun gizlenince ekran boş sayılmalı. Sayılmıyorsa yukarıdaki sonuçların değeri yoktur.
+  await sayfa.evaluate(() => { document.querySelector("ruffle-player").style.visibility = "hidden"; });
+  await sayfa.waitForTimeout(3000);
+  const kor = await cizimOlc(sayfa, EKRAN.replace(/\.png$/, "-bos-deneme.png"));
+  console.log(`[${sure()}] Ölçümün kendisi, oyun gizliyken: ekran ${kor.ekran.renk} renk`);
+  if (kor.ekran.renk >= EN_AZ_RENK) throw new Error("Çizim ölçümü boş ekranı ayırt edemiyor");
   if (bos.length) throw new Error(`Oyun çizilmedi (boş alan): ${bos.join(", ")}`);
   console.log(`[${sure()}] Tamam: oyun Android WebView'da açıldı ve çizildi.`);
   await sinirli(cihaz.close(), 10000).catch(() => {});
