@@ -4,6 +4,8 @@ flask==3.1.3
 jsonpatch==1.49
 waitress==3.0.2
 brotli==1.2.1
+# Godot istemcisinin çizim paketleri (oyun/cizim_boya.py). Android (Chaquopy) için hazır son sürüm budur:
+pillow==11.0.0
 # 2030 sonrası bayram tarihleri (oyun/takvim.py; denetim EKF-05)
 hijridate==2.7.0
 # Dolaylı bağımlılıklar (flask ve jsonpatch getirir; paketleme --no-deps değil, ama yine de sabit kalsın):

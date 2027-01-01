@@ -56,7 +56,7 @@ fun JSONArray?.nesneler(): List<JSONObject> = this?.liste { getJSONObject(it) }.
 object Api {
     @Volatile private var oturum: String? = null
 
-    private val cerez: String get() = listOfNotNull("se_uygulama=${Sunucu.jeton}", oturum).joinToString("; ")
+    val cerez: String get() = listOfNotNull("se_uygulama=${Sunucu.jeton}", oturum).joinToString("; ")
 
     /** Motor tek çerez taşır; Path verilmezse yalnızca SWF'nin klasörüne giderdi ve oyunun komutları reddedilirdi. */
     val motorCerezi: String get() = "$oturum; Path=/"

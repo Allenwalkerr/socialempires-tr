@@ -129,16 +129,34 @@ def sekil(c, no, olcek):
     boyut = (max(1, math.ceil((x1 - x0 + 1) * olcek)), max(1, math.ceil((y1 - y0 + 1) * olcek)))
     m = [olcek, 0, 0, olcek, -x0 * olcek, -y0 * olcek]
     geri = [1 / olcek, 0, 0, 1 / olcek, x0, y0]
+    yayik = boyut[0] * boyut[1] > 1e6 and 2 * _kat_alani(s) * olcek * olcek < boyut[0] * boyut[1]  # dağınık: tek tuvale boyanmaz
 
-    def kat(renkli, maske):
+    def koy(k, yer):
+        """Yalnız boyanan yere dokunur: kimi çizimde binlerce küçük şekil var."""
         nonlocal yigin
-        k = onceden_carp(Image.merge("RGBA", (*renkli.split()[:3], ImageChops.multiply(renkli.getchannel("A"), maske))))
-        yigin = k if yigin is None else ust_uste(yigin, k)
+        if yayik:
+            L.append((k, carp(geri, [1, 0, 0, 1, *yer])))
+            return
+        if yigin is None:
+            yigin = Image.new("RGBA", boyut)
+        alan = (*yer, yer[0] + k.width, yer[1] + k.height)
+        yigin.paste(ust_uste(yigin.crop(alan), k), yer)
+
+    def kat(renkli, maske, yer):
+        koy(onceden_carp(Image.merge("RGBA", (*renkli.split()[:3], ImageChops.multiply(renkli.getchannel("A"), maske)))), yer)
+
+    def alan(yollar, pay):
+        """Yolların kapladığı yer: (dönüşüm, boyut, köşe)."""
+        P = [n for yol in yollar for n in _duzle(yol, m)]
+        a, b = max(0, int(min(q[0] for q in P) - pay)), max(0, int(min(q[1] for q in P) - pay))
+        z, t = min(boyut[0], int(max(q[0] for q in P) + pay) + 2), min(boyut[1], int(max(q[1] for q in P) + pay) + 2)
+        return [m[0], 0, 0, m[3], m[4] - a, m[5] - b], (max(1, z - a), max(1, t - b)), (a, b)
 
     for k in s["kat"]:
         d = k.get("dolgu")
         if d is None:
-            kat(Image.new("RGBA", boyut, tuple(k["cizgi"]["renk"])), _cizgi(k, m, boyut))
+            am, ab, ay = alan(k["yol"], k["cizgi"]["en"] * olcek)
+            kat(Image.new("RGBA", ab, tuple(k["cizgi"]["renk"])), _cizgi(k, am, ab), ay)
         elif "resim" in d:
             if d["resim"] not in c.resim:
                 c.eksik.add("eksik resim %d" % d["resim"])
@@ -150,18 +168,30 @@ def sekil(c, no, olcek):
                     yigin = None
                 L.append((r, d["m"]))
             else:
-                doku = donustur(r, carp(m, d["m"]), boyut)
-                mas = _maske(k["yol"], m, boyut)
+                am, ab, ay = alan(k["yol"], 1)
+                doku = donustur(r, carp(am, d["m"]), ab)
+                mas = _maske(k["yol"], am, ab)
                 doku = Image.merge("RGBA", [ImageChops.multiply(a, mas) for a in doku.split()])
-                yigin = doku if yigin is None else ust_uste(yigin, doku)
+                koy(doku, ay)
         elif "gecis" in d:
-            kat(_gecis(d, m, boyut), _maske(k["yol"], m, boyut))
+            am, ab, ay = alan(k["yol"], 1)
+            kat(_gecis(d, am, ab), _maske(k["yol"], am, ab), ay)
         else:
-            kat(Image.new("RGBA", boyut, tuple(d["renk"])), _maske(k["yol"], m, boyut))
+            am, ab, ay = alan(k["yol"], 1)
+            kat(Image.new("RGBA", ab, tuple(d["renk"])), _maske(k["yol"], am, ab), ay)
     if yigin is not None:
         L.append((yigin, geri))
     s["parca"] = (olcek, L)
     return L
+
+
+def _kat_alani(s):
+    """Katların kapladığı dikdörtgenlerin toplam alanı."""
+    t = 0
+    for k in s["kat"]:
+        P = [q[-2:] for yol in k["yol"] for q in yol]
+        t += (max(q[0] for q in P) - min(q[0] for q in P)) * (max(q[1] for q in P) - min(q[1] for q in P))
+    return t
 
 
 def _cizgi(k, m, boyut):
@@ -263,3 +293,195 @@ def ciz(c, no, kare, kutu, olcek=2, ic=0):
             d = donustur(r, m, z.size)
             z = ust_uste(z, renkle(d, renk) if renk else d)
     return z
+
+
+# --- Godot paketi
+
+SAYFA = 2048
+PAY = 2
+BUTCE = 16e6  # bir çizim için en çok piksel (64 MB)
+
+
+def _sinir(c, no, kare, m, kutu):
+    if no in c.sekil:
+        x0, y0, x1, y1 = c.sekil[no]["kutu"]
+        for x in (x0, x1):
+            for y in (y0, y1):
+                u, v = m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]
+                kutu[:] = [min(kutu[0], u), min(kutu[1], v), max(kutu[2], u), max(kutu[3], v)]
+    elif no in c.film and c.film[no]["kare"]:
+        for y in c.film[no]["kare"][kare]:
+            if "kes" not in y:
+                _sinir(c, y["no"], 0, carp(m, y["m"]), kutu)
+
+
+def _buyukluk(c, kok):
+    """Her simgenin ekranda en çok kaç kat büyüdüğü (dönüşümlerin çarpımı; en büyük tekil değer)."""
+    en, yigin = {kok: 1.0}, [kok]
+    while yigin:
+        no = yigin.pop()
+        if no not in c.film:
+            continue
+        gor = set()
+        for kare in c.film[no]["kare"]:
+            if id(kare) in gor:
+                continue
+            gor.add(id(kare))
+            for y in kare:
+                a, b, k, e = y["m"][:4]
+                t, f = (a * a + b * b + k * k + e * e) / 2, a * e - b * k
+                s = en[no] * math.sqrt(t + math.sqrt(max(0.0, t * t - f * f)))
+                if s > en.get(y["no"], 0) * 1.0001:
+                    en[y["no"]] = s
+                    yigin.append(y["no"])
+    return en
+
+
+def _eklenenler(c, kok):
+    """Renk eklenerek gösterilen şekiller."""
+    sonuc, gor, yigin = set(), set(), [(kok, False)]
+    while yigin:
+        no, ekli = yigin.pop()
+        if (no, ekli) in gor:
+            continue
+        gor.add((no, ekli))
+        if no in c.sekil:
+            if ekli:
+                sonuc.add(no)
+            continue
+        for kare in c.film[no]["kare"] if no in c.film else ():
+            for y in kare:
+                yigin.append((y["no"], ekli or any(v >= 1 for v in y.get("r", ())[4:])))
+    return sorted(sonuc)
+
+
+def _olcek(kutu, istenen):
+    """Boyama ölçeği: göründüğü kadar; hiçbir şekil bir sayfadan büyük olmaz."""
+    uzun = max(kutu[2] - kutu[0], kutu[3] - kutu[1], 1)
+    return max(0.02, min(istenen, (SAYFA - 2 * PAY - 4) / uzun))
+
+
+def _yuvarla(L, n=4):
+    return [round(v, n) for v in L]
+
+
+def paketle(c, ad, olcek=2, betik=None):
+    """(bilgi sözlüğü, [sayfa resimleri]). Bilgi: parca [[sayfa, x, y, en, boy, a, b, c, d, tx, ty]], sekil {no: [parça]},
+    film {no: {kare: [liste no], liste: [[[no, a, b, c, d, tx, ty, ek?]...]], betik}}, kok, kutu (kök karelerinin sınırı)."""
+    kok = c.ad.get(ad)
+    if kok is None:  # kimi dosyada sınıf adı dosya adından ayrıdır: kök sahnedeki tek simge
+        ilk = c.kok["kare"][0] if c.kok["kare"] else []
+        kok = ilk[0]["no"] if len(ilk) == 1 else None
+    if kok not in c.film:
+        raise ValueError("kök simge yok: " + ad)
+    gerekli, yigin = [], [kok]
+    while yigin:
+        no = yigin.pop()
+        if no in gerekli:
+            continue
+        gerekli.append(no)
+        for kare in (c.film[no]["kare"] if no in c.film else ()):
+            yigin += [y["no"] for y in kare]
+    parca, resimler, sekiller, yer = [], [], {}, {}
+    buyukluk = _buyukluk(c, kok)
+    alan = 0
+    olcekler = {}
+    for no in gerekli:  # dev efektler: bütün çizim bütçeyi aşmasın diye hepsi aynı oranda küçülür
+        if no in c.sekil:
+            s = c.sekil[no]
+            o = olcek * buyukluk.get(no, 0)
+            doku = [k["dolgu"]["m"] for k in s["kat"] if "resim" in (k.get("dolgu") or {})]
+            if doku and len(doku) == len(s["kat"]):  # yalnız resim: kendi çözünürlüğünden büyük boyanmaz
+                o = min(o, max(1 / max(1e-6, math.hypot(*m[:2])) for m in doku))
+            olcekler[no] = o = _olcek(s["kutu"], o)
+            k = s["kutu"]
+            alan += min((k[2] - k[0]) * (k[3] - k[1]), _kat_alani(s)) * o * o
+    kucult = min(1, math.sqrt(BUTCE / max(alan, 1)))
+    for no in sorted(n for n in gerekli if n in c.sekil):
+        sekiller[no] = []
+        for r, m in sekil(c, no, max(0.02, olcekler[no] * kucult)):
+            k = r.getbbox()
+            if not k:
+                continue
+            b = math.hypot(m[0], m[1]), math.hypot(m[2], m[3])
+            q = min(1, max(b) * olcekler[no] * kucult)  # ekranda küçük duran büyük resim göründüğü boyda saklanır
+            q = 1 if q > 0.8 else max(0.02, q)
+            if (id(r), q) not in yer:
+                yer[id(r), q] = len(resimler)
+                kesik = r.crop(k)
+                resimler.append(kesik if q == 1 else kesik.resize((max(1, round(kesik.width * q)), max(1, round(kesik.height * q))),
+                                                                  Image.Resampling.BOX if q < 0.5 else Image.Resampling.BILINEAR))
+            i = yer[id(r), q]
+            sekiller[no].append(len(parca))
+            parca.append([i, carp(m, [(k[2] - k[0]) / resimler[i].width, 0, 0, (k[3] - k[1]) / resimler[i].height, k[0], k[1]])])
+    golge = {}
+    for no in _eklenenler(c, kok):  # renk ekleme: aynı biçimin yalnız alfası, üstüne toplanarak çizilir (alfası 0: altı örtmez)
+        golge[no] = []
+        for i in sekiller.get(no, ()):
+            r, m = parca[i]
+            if (r, "golge") not in yer:
+                yer[r, "golge"] = len(resimler)
+                a = resimler[r].getchannel("A")
+                resimler.append(Image.merge("RGBA", (a, a, a, Image.new("L", a.size))))
+            golge[no].append(len(parca))
+            parca.append([yer[r, "golge"], m])
+    sayfalar, konum = _diz(resimler)
+    filmler = {}
+    simge = {n: a.split(".")[-1].split("::")[-1] for a, n in c.ad.items()}
+    for no in gerekli:
+        if no not in c.film:
+            continue
+        listeler, kareler, gor = [], [], {}
+        for kare in c.film[no]["kare"]:
+            if id(kare) not in gor:
+                gor[id(kare)] = len(listeler)
+                L = []
+                for y in kare:
+                    s = [y["no"], *_yuvarla(y["m"])]
+                    ek = {}
+                    if "r" in y:
+                        ek["r"] = _yuvarla(y["r"])
+                    if y["bas"] and y["no"] in c.film:
+                        ek["bas"] = y["bas"]
+                    for a in ("karisim", "kes", "derin"):
+                        if a in y:
+                            ek[a] = y[a]
+                    L.append(s + [ek] if ek else s)
+                listeler.append(L)
+            kareler.append(gor[id(kare)])
+        filmler[no] = {"kare": kareler, "liste": listeler}
+        b = (betik or {}).get(simge.get(no))
+        if b:  # etiketle yazılmış hedef kare numarasına çevrilir
+            b = {k: c.film[no]["etiket"].get(h, 0) if isinstance(h, str) else h for k, h in b.items() if not str(h).startswith("?")}
+        if b:
+            filmler[no]["betik"] = b
+    kutular = []
+    for i in range(min(len(c.film[kok]["kare"]), 8)):
+        k = [1e9, 1e9, -1e9, -1e9]
+        _sinir(c, kok, i, [1, 0, 0, 1, 0, 0], k)
+        kutular.append(_yuvarla(k, 2) if k[0] < 1e9 else [0, 0, 0, 0])
+    return {"ad": ad, "hiz": c.hiz, "kok": kok, "kutu": kutular, "film": filmler, "sekil": sekiller, "golge": golge,
+            "parca": [[*konum[r], *_yuvarla(m, 5)] for r, m in parca], "sayfa": len(sayfalar), "eksik": sorted(c.eksik)}, sayfalar
+
+
+def _diz(resimler):
+    """Resimleri sayfalara raf raf dizer: [(sayfa, x, y, en, boy)]."""
+    sira = sorted(range(len(resimler)), key=lambda i: -resimler[i].height)
+    alan = sum((r.width + PAY) * (r.height + PAY) for r in resimler)
+    en = min(SAYFA, max([64] + [r.width + 2 * PAY for r in resimler] + [int(math.sqrt(alan) * 1.1)]))
+    en = max(en, max((r.width + 2 * PAY for r in resimler), default=0))
+    konum, sayfa, x, y, raf, yukler = {}, 0, PAY, PAY, 0, [0]
+    for i in sira:
+        r = resimler[i]
+        if x + r.width + PAY > en:
+            x, y, raf = PAY, y + raf + PAY, 0
+        if y + r.height + PAY > SAYFA and y > PAY:
+            sayfa, x, y, raf = sayfa + 1, PAY, PAY, 0
+            yukler.append(0)
+        konum[i] = (sayfa, x, y, r.width, r.height)
+        x, raf = x + r.width + PAY, max(raf, r.height)
+        yukler[sayfa] = max(yukler[sayfa], y + r.height + PAY)
+    sayfalar = [Image.new("RGBA", (en, max(1, h))) for h in yukler]
+    for i, (s, x, y, *_) in konum.items():
+        sayfalar[s].paste(resimler[i], (x, y))
+    return sayfalar, konum

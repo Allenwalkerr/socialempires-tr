@@ -335,11 +335,11 @@ class Cizim:
                     kare = [liste[d] for d in sorted(liste)]
                     kareler.append(kareler[-1] if kareler and kareler[-1] == kare else kare)
                 elif tur in (26, 70):
-                    self._yerlestir(tur, a, z, liste)
+                    self._yerlestir(tur, a, liste, len(kareler))
                 elif tur == 4:
                     no, d = struct.unpack_from("<HH", v, a)
                     b = _Bit(v, a + 4)
-                    liste[d] = {"no": no, "m": b.matris()}
+                    liste[d] = {"no": no, "m": b.matris(), "bas": len(kareler)}
                 elif tur in (5, 28):
                     liste.pop(struct.unpack_from("<H", v, a + (2 if tur == 5 else 0))[0], None)
                 elif tur == 43:
@@ -368,7 +368,7 @@ class Cizim:
                 self.eksik.add("etiket %d okunamadı: %s" % (tur, hata))
         return {"kare": kareler, "etiket": etiket}
 
-    def _yerlestir(self, tur, i, son, liste):
+    def _yerlestir(self, tur, i, liste, kare):
         v = self.v
         f = v[i]
         g = 0
@@ -384,6 +384,7 @@ class Cizim:
         y = dict(liste[d]) if f & 1 and d in liste else {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}
         if f & 2:
             y["no"] = b.u16()
+            y["bas"] = kare  # içteki film bu karede baştan başlar
         if f & 4:
             y["m"] = b.matris()
         if f & 8:

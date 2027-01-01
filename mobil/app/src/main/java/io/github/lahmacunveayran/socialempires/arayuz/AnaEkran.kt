@@ -62,7 +62,7 @@ fun Manzara(sunucuHazir: Boolean) {
 @Composable
 fun AnaEkran(
     durum: Sunucu.Durum, tazele: Int, mesgul: Boolean,
-    gir: (String) -> Unit, yeni: () -> Unit, yedekten: () -> Unit, yenidenDene: () -> Unit,
+    gir: (String) -> Unit, koy: (String) -> Unit, yeni: () -> Unit, yedekten: () -> Unit, yenidenDene: () -> Unit,
     yanSayfa: YanSayfa?, yanAc: (YanSayfa?) -> Unit, degisti: () -> Unit,
 ) {
     val hazir = durum == Sunucu.Durum.Hazir
@@ -108,7 +108,7 @@ fun AnaEkran(
                         imparatorluklar == null -> Bilgi("Diyar hazırlanıyor…")
                         imparatorluklar.isEmpty() -> Bilgi("Henüz bir imparatorluğun yok. Hadi ilkini kuralım!", "Yeni İmparatorluk", yeni)
                         else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(imparatorluklar, key = { it.uid }) { ImparatorlukSatiri(it, !mesgul) { gir(it.uid) } }
+                            items(imparatorluklar, key = { it.uid }) { ImparatorlukSatiri(it, !mesgul, { koy(it.uid) }) { gir(it.uid) } }
                         }
                     }
                 }
@@ -130,7 +130,7 @@ private fun Bilgi(yazi: String, dugme: String? = null, tikla: () -> Unit = {}) {
 }
 
 @Composable
-private fun ImparatorlukSatiri(o: Imparatorluk, etkin: Boolean, gir: () -> Unit) {
+private fun ImparatorlukSatiri(o: Imparatorluk, etkin: Boolean, koy: () -> Unit, gir: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().dokuzParca(R.drawable.beyaz_hap, 9, 10.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -141,6 +141,7 @@ private fun ImparatorlukSatiri(o: Imparatorluk, etkin: Boolean, gir: () -> Unit)
             Yazi(listOf(o.rutbe, "${o.seviye}. seviye").filter { it.isNotEmpty() }.joinToString(" · "), boy = 13.sp, renk = Renk.muhur, satir = 1)
             Cubuk(o.oran, Modifier.fillMaxWidth(), "${sayi(o.xp)} / ${sayi(o.sonrakiXp)} XP")
         }
+        Dugme("Yeni Köy", ikincil = true, etkin = etkin, boy = 14.sp, tikla = koy)
         Dugme("Gir", etkin = etkin, tikla = gir)
     }
 }
