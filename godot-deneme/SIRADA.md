@@ -26,3 +26,12 @@ Ben onaylamadan kodlama."
 Öncelik sahibinden: birim üstünlükleri, arazi etkileri, seferler. Hepsi birden eklenmez. İki mod: Klasik aynen kalır, Yeni Çağ
 ayrı kayıtla oynanır. Döngü: keşfet, bölgeyi tanı, ona uygun ordu kur, savaşta taktik kullan, özel ödülle dön, imparatorluğunu
 kendi yolunda geliştir.
+
+## 3. Yeni Çağ'ın ana hikâyesi: yalnızca belge
+
+Hikâye: `docs/yeni-cag/SEKIZINCI_IMPARATORLUK.md` (sahibinin belgesi, olduğu gibi).
+
+Sahibinin sözleri: "Ekteki hikâye Yeni Çağ modunun ana hikâyesi. Önce [Ö] işaretli her şeyi 1.4.07'de doğrula, yanlış olanı kanıtıyla
+yaz. Sonra yalnızca 'Başlangıç' ve '1. Bölüm' için sahne sahne senaryo çıkar: tetikleyici, konuşma, karar, sonuç, kullanılacak
+çizim. Konuşmaları doğal Türkçeyle yaz, 9. bölümdeki kurallara uy. Köyün kopyasını savaş haritası olarak açmak mümkün mü, ayrıca
+araştır. Klasik moda dokunma, ben onaylamadan kodlama."
