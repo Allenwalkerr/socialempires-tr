@@ -18,12 +18,13 @@ Durum işaretleri: ✔ çalıştırıldı, ◐ dolaylı, ? doğrulanmadı.
 - ✔ Gece yere düşen ışık: ekran yeri de `vertex()`'te hesaplanınca emülatörde göründü (`SCREEN_UV` da aynı bloktan geliyordu).
 - ✔ Birleşik sürüm emülatörde: dört vakit, kaydırma, efekt düğmesi, kaleyi seçme (kenar ve ad), boşa dokununca bırakma.
   Seçme yük altındaki ilk denemede olmadı; büyük olasılıkla dokunma 500 ms sınırını aştı.
-- ? Android'de iki parmak, ekran döndürme ve simge görülmedi. Gerçek tablette hiç denenmedi; FPS, ısınma, bellek bilinmiyor.
-- ? Sıkıştırılmış dokular (ASTC) hiçbir gerçek aygıtta denenmedi; desteklemeyen aygıtta açılış yavaş, bellek ~390 MB olur.
+- ✔ Sahibinin tabletinde açıldı: akıcı, 120 FPS (sahibinin gözlemi, 1 Ocak 2027). ? Isınma ve bellek bilinmiyor; emülatörde iki parmak,
+  ekran döndürme ve simge görülmedi.
+- ? Sıkıştırılmış dokular (ASTC) sahibinin tabletinde kullanılıp kullanılmadığı bilinmiyor; desteklemeyen aygıtta açılış yavaş, bellek ~390 MB olur.
 
 ## Sıradaki adım
 
-1. Sahibi APK'yı tablette dener: FPS, kaydırma, yakınlaştırma, renkler.
+1. Geçişin ilk aşaması G1: `docs/YOL_HARITASI_GODOT.md`.
 2. Sıradaki istekler ve sınırları: `SIRADA.md`. Kurallar sahibi onaylamadan kodlanmaz.
 
 Emülatör: yerelde KVM yok, `emulator -accel off`; IPv6 olmadığı için `ADB_SERVER_SOCKET=localabstract:adbgd` ve

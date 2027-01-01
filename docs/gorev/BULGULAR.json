@@ -3438,6 +3438,19 @@
       "pr": "#99",
       "onay": null,
       "notlar": "Bekleyen ağ işleri kapanışta motorun iş parçacığında bırakılır (kopru::bekleyenleri_birak). Sınama 'Motor bellekte kaldi' satırını ve süreç numarasının değişmesini düşüş sayar. Ek: aynı GL koşusunda ekran, görüntü kademesi değişince karardı; boş ekran bekçisi artık otomatik kademe değişiminden sonra da bakar. Ölçüm: düzeltmesiz 5df6fe8'de 4 sınamanın 4'ü 'Motor bellekte kaldi' ile düştü (bellek 1197-2115 MB); düzeltmeli 8ee12aa'da 4 sınamada satır yok, bellek 785-818 MB'ta sabit."
+    },
+    {
+      "id": "KAR-42",
+      "baslik": "Oyunun tamamı Godot'a geçer; sunucu ve kayıt aynı kalır, son aşamaya dek Ruffle sürümü silinmez",
+      "sinif": "karar",
+      "onem": "Yüksek",
+      "durum": "karar_verildi",
+      "isaret": "✔",
+      "kanit": "Deneme APK'sı (claude/godot-deneme, 66f4053) sahibinin tabletinde açıldı; gözlemi: akıcı, 120 FPS. Emülatörde dört vakit, kaydırma, seçme görüldü.",
+      "test": null,
+      "pr": null,
+      "onay": "Sahibi, 1.1.2027: 'Onay VERİYORUM. Projenin tamamını Godota geçir. Oyun hem akıcı hem de 120 FPSydi'",
+      "notlar": "Aşamalar ve kapılar: docs/YOL_HARITASI_GODOT.md. Sunucunun ve kaydın aynı kalması ile aşama sırası uygulayanın önerisidir."
     }
   ]
 }

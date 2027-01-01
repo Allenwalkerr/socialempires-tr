@@ -1,8 +1,8 @@
 # Sırada bekleyen istekler (sahibi, 1 Ocak 2027)
 
-Kod yazılmadı. Sahibi onaylamadan kurallar kodlanmaz.
+Oyunun Godot'a geçişi onaylandı: `docs/YOL_HARITASI_GODOT.md`. Aşağıdakiler onun dışındadır, kodları yazılmadı. Sahibi onaylamadan kurallar kodlanmaz.
 
-## 1. Biyom denemesi: APK tablette beğenildikten sonra
+## 1. Biyom denemesi: APK tablette beğenildi, sırası gelince
 
 Sahibinin sözleri: "Sıradaki Godot denemesi biyomlar, şimdilik yalnızca görsel. Önce 1.4.07'de zeminleri, parça yapısını ve
 vahşi bölge kurallarını doğrula. Ortadaki 9 parça çimen kalsın; dış halkayı kar, çöl, orman ve maden yap, bulutu sonraya bırak.
