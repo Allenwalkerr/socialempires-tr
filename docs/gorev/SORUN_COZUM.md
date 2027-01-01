@@ -1,7 +1,7 @@
 # Sorun ve çözüm kaydı
 
 Bu depoda çalışırken karşılaşılan sorunlar ve çözümleri burada tutulur, böylece aynı sorun ikinci kez zaman yemez.
-Oturum başında göz gezdirilir. Yeni bir sorunla karşılaşınca ya da bir sorunu çözünce buraya bir satır eklenir.
+Oturum başında baştan sona okunmaz; sorun çıkınca içinde aranır. Yeni bir sorunla karşılaşınca ya da bir sorunu çözünce buraya bir satır eklenir.
 
 - Maddeler silinmez. Çözüm değişirse eski satırın altına yenisi yazılır.
 - Oyunun hata ve özellikleri `BULGULAR.json`'a yazılır; burası ortam, araç ve çalışma biçimi sorunları içindir.

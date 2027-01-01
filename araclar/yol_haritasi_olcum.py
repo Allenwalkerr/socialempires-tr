@@ -409,7 +409,8 @@ def saglik():
                 sayi += len(re.findall(r"^\s+def test_", metin, re.M))
         satir = sum(1 for _ in open(os.path.join(KOK, "oyun", sistem + ".py"), encoding="utf-8"))
         testler[sistem] = {"satir": satir, "test_dosyalarindaki_test": sayi}
-    b = json.load(open(os.path.join(KOK, "docs", "gorev", "BULGULAR.json"), encoding="utf-8"))
+    b = {"maddeler": [m for ad in ("BULGULAR.json", "BULGULAR-ARSIV.json") for m in json.load(
+        open(os.path.join(KOK, "docs", "gorev", ad), encoding="utf-8"))["maddeler"]]}
     acik = Counter(m["durum"] for m in b["maddeler"])
     acik_liste = [(m["id"], m["durum"], m["baslik"][:90]) for m in b["maddeler"]
                   if m["durum"] in ("acik", "onay_bekliyor", "dogrulandi", "ci_bekliyor", "engelli", "ertelendi")]

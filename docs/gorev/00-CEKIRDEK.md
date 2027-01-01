@@ -1,6 +1,6 @@
 # SOCIAL EMPIRES TR GÖREV KİTABI: ÇEKİRDEK (her oturumda okunur)
 
-Sürüm: 30 Ekim 2026 · Depo: `lahmacunveayran/socialempires-tr` · Okuyucu: bu depoda çalışan yapay zekâ oturumu
+Sürüm: 1 Ocak 2027 · Depo: `lahmacunveayran/socialempires-tr` · Okuyucu: bu depoda çalışan yapay zekâ oturumu
 
 Kitap üç dosyadır; bölüm numaraları dosyalar boyunca süreklidir ve başvurular (§) dosya sınırını aşar. Yöntem
 `lahmacunveayran/Lyraska` deposundaki görev kitabından alındı: amaç, her oturumun yaptığını sonradan **denetlenebilir**
@@ -11,12 +11,14 @@ kılmak.
 | `00-CEKIRDEK.md` (bu dosya) | §0 okuyucu, §1 proje gerçekleri, §2 çalışma sözleşmesi, §3 durum ve hafıza, §10 örnekler | her oturumda             |
 | `10-BOLUM-I.md`             | §4 bulgu kaydının özeti, §5 yol haritası fazları (Faz 0–4) ve tasarım işleri        | geçmiş işi denetlerken   |
 | `20-BOLUM-II.md`            | §6 açık işler, §7 sahibinin elle yapacağı testler                                   | yeni işe başlarken       |
-| `BULGULAR.json`             | Her maddenin durumu, kanıtı, testi, PR'ı, onayı (makinece okunur)                   | her oturumda             |
+| `DEVIR.md`                  | Güncel durum, açık PR'lar, sıradaki adım; tek devir notu                             | her oturumda             |
+| `BULGULAR.json`             | Açık maddeler: durum, kanıt, test, PR, onay. `python araclar/bulgular.py` listeler  | listesi her oturumda     |
+| `BULGULAR-ARSIV.json`       | Kapanan maddeler ve kararlar; `python araclar/bulgular.py --ara <kelime>`           | geçmişte bir şey ararken |
 | `KAPILAR.md`                | Kalite kapıları: komutlar, nerede çalıştıkları, son sonuçları                       | push'tan önce            |
-| `SORUN_COZUM.md`            | Ortam, araç ve çalışma biçimi sorunları ile çözümleri (S-01 …)                      | her oturumda; sorun çıkınca |
+| `SORUN_COZUM.md`            | Ortam, araç ve çalışma biçimi sorunları ile çözümleri (S-01 …)                      | sorun çıkınca aranır     |
 | `../YOL_HARITASI_1407.md`   | 1.4.07'ye tam geçişin aşamaları, kabul kapıları ve tahminleri (KAR-08)              | yeni aşamaya başlarken   |
 
-**Kanıt işaretleri** (kitaptaki ve `BULGULAR.json`'daki iddialar için):
+**Kanıt işaretleri** (kitaptaki ve bulgu kaydındaki iddialar için):
 
 - ✔ Çalıştırıldı ya da ölçüldü; nasıl ölçüldüğü yanında yazılı.
 - ◐ Kod okumasına ya da dolaylı kanıta dayanıyor; çalıştırılıp gözle doğrulanmadı.
@@ -49,16 +51,15 @@ oynar, dener ve karar verir. Onunla her zaman **Türkçe**, sade ve adım adım 
 
 ## 1. Proje gerçekleri
 
-Hepsi ✔ (bu depodan okundu ya da çalıştırıldı, 30 Ekim 2026, `master` @ `cd80a86`), aksi belirtilmedikçe.
-
-- Python 3.12 (CI) / Flask + Waitress (8 iş parçacığı); ayrıntı `oyun/sunucu.py` `calistir`. Bu ortamda Python 3.13.
-- Testler: `python -m unittest discover -s tests` → 589 test (✔ çalıştırıldı, 11 Kasım 2026, bulut oturumu, #60 ile; `requirements-test.txt` gerekir, S-50);
-  `node --test tests/js/*.test.js` → 3 test (✔ 6 Kasım 2026, bulut oturumu). Yeni konteynerde önce bağımlılıklar
-  kurulur (`SORUN_COZUM.md` S-01, Windows'ta S-27).
+- Python 3.12 (CI) / Flask + Waitress (8 iş parçacığı); ayrıntı `oyun/sunucu.py` `calistir`.
+- Testler: 865 Python, 19 JS (✔ 1 Ocak 2027, bulut oturumu). Yeni konteynerde önce bağımlılıklar kurulur (S-01; Windows'ta
+  S-27, S-50).
+- Android uygulaması `mobil/`: Kotlin arayüz, Rust oyun motoru (Ruffle), cihazın içinde Python sunucu. Telefonsuz oynatmak için
+  `mobil/masaustu`. Eski WebView uygulaması `android/` duruyor.
 - Proje sahibinin bilgisayarında `D:\socialempires-tr` (S-25). Orada Python 3.12, Node yok (S-28), konsol cp1254 (S-26).
 - CI (`.github/workflows/`): `tests` (Python + JS testleri), CodeQL (Python, JavaScript, Java/Kotlin), `windows` (paket
   üretir, temiz Windows'ta 60 sn kapısıyla sınar, `v*` etiketinde sürüm yayınlar), `android` (APK ve emülatör
-  sınaması), `claude-inceleme` (PR incelemesi).
+  sınaması), `mobil` (yeni uygulama: motor, APK, telefon ve tablet biçiminde emülatör), `claude-inceleme` (PR incelemesi).
 - Oyun sayfası Lighthouse (masaüstü): skor 100, LCP 0,7 sn, CLS 0 (✔ `lighthouse@12`, ayrıntı `docs/YOL_HARITASI_DURUM.md`).
 - Windows paketi temiz Windows'ta 1,1 sn'de hazır (✔ CI `windows / sinama`, PR #10).
 - Ortam sınırları (bu bulut oturumu): python.org'a erişim yok (Windows paketi yalnızca CI'da tam üretilir);
@@ -110,13 +111,16 @@ Durum sohbette değil dosyada tutulur; yeni bir oturum dosyalardan ve git geçmi
 
 | Dosya                           | İçerik                                                  | Biçim          |
 | ------------------------------- | ------------------------------------------------------- | -------------- |
-| `docs/gorev/BULGULAR.json`      | Maddelerin durumu, kanıtı, testi, PR'ı, onayı           | yapısal (JSON) |
+| `docs/gorev/DEVIR.md`           | Bugünkü durum ve sıradaki adım; üstüne yazılır          | serbest metin  |
+| `docs/gorev/BULGULAR.json`      | Açık maddelerin durumu, kanıtı, testi, PR'ı, onayı      | yapısal (JSON) |
+| `docs/gorev/BULGULAR-ARSIV.json` | Kapanan maddeler, aynı alanlarla                       | yapısal (JSON) |
 | `docs/gorev/KAPILAR.md`         | Kapı komutları, nerede çalıştıkları, son sonuçları      | serbest metin  |
 | `docs/gorev/SORUN_COZUM.md`     | Karşılaşılan sorunlar ve çözümleri                      | tablo          |
-| `docs/devlog/YYYY-AA-GG.md`     | Devir notu (§10 şablonu; aynı gün ikinci oturumsa `-2`) | serbest metin  |
+| `docs/devlog/YYYY-AA-GG.md`     | O gün yapılanlar (§10; aynı gün ikinci oturumsa `-2`)    | serbest metin  |
 | `docs/YOL_HARITASI_DURUM.md`    | Yol haritası fazlarının kabul kapıları ve ölçümleri     | mevcut biçim   |
 
-`BULGULAR.json` alanları korunur, **maddeler asla silinmez**; durumları güncellenir. `tests/test_gorev.py` şemayı
+Alanlar korunur, **maddeler asla silinmez**; durumları güncellenir. `duzeltildi`, `curutuldu` ve `karar_verildi` olanlar
+`python araclar/bulgular.py --arsivle` ile arşive geçer. `tests/test_gorev.py` iki dosyanın şemasını da
 denetler (CI'da çalışır). Durum değerleri:
 
 | Durum           | Anlamı                                                              |
@@ -131,14 +135,12 @@ denetler (CI'da çalışır). Durum değerleri:
 | `engelli`       | Bu ortamdan ya da bu istemciyle yapılamıyor (nedeni `notlar`'da)    |
 | `ertelendi`     | Bilerek sonraya bırakıldı                                           |
 
-**Oturum açılışı:** `git status` ve `git log --oneline -15`; son devir notunu, `BULGULAR.json`'daki
-`devam_noktasi`'ni, `KAPILAR.md`'yi ve `SORUN_COZUM.md`'yi oku; hızlı kapıları çalıştır; sonra işe başla. Bir sorunu
-çözünce ya da yeni bir sorunla karşılaşınca `SORUN_COZUM.md`'ye satır ekle.
+**Oturum açılışı:** `DEVIR.md` ve bu dosya okunur, `python araclar/bulgular.py` çalıştırılır; `git status` ve
+`git log --oneline -15`. Hepsi 40 KB'ın altında kalır (`tests/test_gorev.py` ölçer). Öteki belgeler gerektiğinde açılır.
 
-**Her PR'da:** ilgili maddelerin `durum`/`pr`/`test` alanlarını güncelle; o günün devir notundaki "Durum" ve
-"Sıradaki adım" bölümlerini güncelle.
+**Her PR'da:** ilgili maddelerin `durum`/`pr`/`test` alanları, `DEVIR.md` ve çıkan sorun için `SORUN_COZUM.md` güncellenir.
 
-**Oturum kapanışı:** `devam_noktasi`'ni güncelle, devir notunu yaz, commit + push.
+**Oturum kapanışı:** `DEVIR.md` güncel mi bakılır, `docs/devlog/` notu yazılır, commit + push.
 
 </hafiza>
 
@@ -167,28 +169,8 @@ denetler (CI'da çalışır). Durum değerleri:
 </example>
 
 <example>
-Devir notu (`docs/devlog/YYYY-AA-GG.md`):
-
-```markdown
-# Devir notu — GG Ay YYYY
-
-## Bu oturumda yapılanlar
-
-- ...
-
-## Durum
-
-- CI: yeşil / kırmızı (neden)
-- Açık PR'lar: ...
-
-## Sıradaki adım
-
-- ...
-
-## Notlar / açık sorular
-
-- ...
-```
+`docs/devlog/YYYY-AA-GG.md`: başlık, "Yapılanlar" (madde numarası, ne yapıldı, nasıl doğrulandı), "Öğrenilen". Durum ve
+sıradaki adım yazılmaz; onlar `DEVIR.md`'dedir.
 </example>
 
 </ornekler>
