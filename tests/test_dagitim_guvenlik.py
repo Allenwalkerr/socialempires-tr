@@ -10,7 +10,10 @@ import hashlib
 import importlib.util
 import os
 import re
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from ortak import KOK
@@ -77,6 +80,22 @@ class IsAkislari(unittest.TestCase):
         self.assertRegex(metin, r"if: env\.ANAHTAR_VAR != 'true'\n\s+run: echo \"::notice::İnceleme YAPILMADI")
         eylem = next(a for a in adimlar(metin) if "claude-code-action@" in a)
         self.assertIn("if: env.ANAHTAR_VAR == 'true'", eylem)
+
+    def test_emulator_sinamasi_yalnizca_emulator_olunce_yinelenir(self):
+        """S-106: sinama.sh sahte adb ile koşar. Emülatör yaşarken düşen sınama işaret bırakmaz, yani yinelenmez."""
+        for durum, beklenen in (("device", False), ("offline", True)):
+            with tempfile.TemporaryDirectory() as d:
+                sahte = Path(d, "adb")
+                sahte.write_text(f'#!/bin/sh\n[ "$1" = get-state ] && echo {durum} && exit 0\nexit 1\n')
+                sahte.chmod(0o755)
+                Path(d, "sleep").write_text("#!/bin/sh\n"); Path(d, "sleep").chmod(0o755)
+                s = subprocess.run(["bash", os.path.join(KOK, "android", "sinama.sh"), "yok.apk"], cwd=d, capture_output=True,
+                                   env={**os.environ, "PATH": f"{d}:{os.environ['PATH']}"}, timeout=60)
+                self.assertEqual(s.returncode, 1)
+                self.assertEqual(Path(d, "emulator-kapandi").exists(), beklenen, durum)
+        metin = akislar()["android.yml"]
+        self.assertIn('if [ ! -f emulator-kapandi ]; then', metin)
+        self.assertEqual(metin.count("continue-on-error"), 1)
 
     def test_ayni_gonderim_iki_kez_kosmaz(self):
         """PR'da koşan akış, çalışma dalına gönderimde ayrıca koşmaz (S-105)."""

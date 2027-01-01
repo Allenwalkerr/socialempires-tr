@@ -18,6 +18,17 @@ gunluk() {
   timeout 30 adb logcat -d -s python.stdout:V python.stderr:V SocialEmpires:V AndroidRuntime:E | tail -80
 }
 
+# Düşünce emülatörün kendisi ölmüşse işaret bırakılır: iş akışı yalnızca o zaman bir kez baştan dener (S-106)
+rm -f emulator-kapandi
+trap 'kod=$?; [ "$kod" = 0 ] || emulator_oldu_mu; exit "$kod"' EXIT
+emulator_oldu_mu() {
+  for _ in 1 2 3 4 5; do
+    [ "$(timeout 10 adb get-state 2>/dev/null)" = device ] && return
+    sleep 3
+  done
+  echo "Emülatör kapanmış: uygulamanın değil emülatörün hatası"; touch emulator-kapandi
+}
+
 # Tablet boyutu: emülatörün varsayılan 640×320 ekranı oyunun 760×600 sahnesinden küçük, gerçek kullanımı göstermiyor
 timeout 20 adb shell wm size 1280x800 && timeout 20 adb shell wm density 160
 adim "APK kuruluyor"
