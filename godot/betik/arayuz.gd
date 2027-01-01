@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC karesi, 0'dan (GameStatic/typeCostToFrame - 1)
 
-const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt"} # oyunun yapı menüsü (menuTools)
+const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt", "BotonKapi": "Aç"} # oyunun yapı menüsü (menuTools)
 
 const SABIT := {"StoreButtonGraphic": "Dükkân", "GiftButtonGraphic": "Depo", "IconAssaultObjectivMC": "Ordu"} # bir şey seçili değilken
 
@@ -16,6 +16,7 @@ var _kur: Kur
 var _dugmeler := {} # ad -> [Figur, Label]
 var _dugme_acik := false
 var _bedel := ""
+var _kapi := ""
 var _nufus: Label
 var _sayi := {} # kaynak -> [Label, Figur]
 var fps_y: Label
@@ -197,8 +198,9 @@ func boyut(b: Vector2) -> void:
 		_dugmeyi_koy(_sabit[a], Vector2(b.x - pay.z - (70 + sag * 124) * kat, b.y - pay.w - 92 * kat), yazi)
 		sag += 1
 	var i := 0
-	var n := _dugmeler.size() - (1 if _bedel == "" else 0) # yükseltme düğmesi sondadır
-	for a: String in _dugmeler: # 64 birim: en az 48 dp
+	var acik := _dugmeler.keys().filter(_secenek)
+	var n := acik.size()
+	for a: String in acik: # 64 birim: en az 48 dp
 		_dugmeyi_koy(_dugmeler[a], Vector2(b.x / 2.0 + (i - (n - 1) / 2.0) * 112 * kat, b.y - pay.w - 92 * kat), yazi)
 		i += 1
 	fps_y.size = Vector2(114, 34) * kat
@@ -247,15 +249,24 @@ func dugmeleri_kur(cizimler: Dictionary) -> void:
 	boyut(get_viewport().get_visible_rect().size)
 
 
-## bedel: yükseltmenin bedeli; boşsa yapı yükseltilemez, düğmesi çıkmaz.
-func dugmeleri_goster(acik: bool, bedel := "") -> void:
+## Seçili yapıda bu düğme var mı: yükseltilemeyenin yükseltme, kapı olmayanın kapı düğmesi çıkmaz.
+func _secenek(a: String) -> bool:
+	return not (a == "BotonSell_MC" and _bedel == "") and not (a == "BotonKapi" and _kapi == "")
+
+
+## bedel: yükseltmenin bedeli ya da ""; kapi: sur kapısında "Aç" ya da "Kapat".
+func dugmeleri_goster(acik: bool, bedel := "", kapi := "") -> void:
 	_dugme_acik = acik
 	_bedel = bedel
+	_kapi = kapi
+	if _dugmeler.has("BotonKapi"):
+		_dugmeler["BotonKapi"][1].text = kapi
+		(_dugmeler["BotonKapi"][0] as Figur).kareyi_sec(1 if kapi == "Kapat" else 0)
 	if _dugmeler.has("BotonSell_MC"):
 		_dugmeler["BotonSell_MC"][1].text = DUGMELER["BotonSell_MC"] + "\n" + bedel
 	for a: String in _dugmeler:
 		for d: CanvasItem in _dugmeler[a]:
-			d.visible = acik and (a != "BotonSell_MC" or bedel != "")
+			d.visible = acik and _secenek(a)
 	boyut(get_viewport().get_visible_rect().size)
 
 
@@ -273,7 +284,7 @@ func tasima(acik: bool, yeni := false) -> void:
 	_kur.visible = false
 	for a: String in _dugmeler:
 		for d: CanvasItem in _dugmeler[a]:
-			d.visible = _dugme_acik and (a == "BotonMove_MC" or not acik and (a != "BotonSell_MC" or _bedel != ""))
+			d.visible = _dugme_acik and (a == "BotonMove_MC" or not acik and _secenek(a))
 	if _dugmeler.has("BotonMove_MC"):
 		_dugmeler["BotonMove_MC"][1].text = "Vazgeç" if acik else DUGMELER["BotonMove_MC"]
 	bildir("Sürükle ya da yeni yerine dokun." if acik else "")

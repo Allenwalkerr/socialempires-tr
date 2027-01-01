@@ -14,6 +14,8 @@ var _geri := 0.0 # tarla haritanın en altındadır
 var icinde := [] # içindeki birliklerin numaraları
 var siga := 0
 var girebilen := [] # şimdi girebilecek birlik türleri
+var acik := false # sur kapısı açık mı
+var kesen: Birlik # ağacı kesen köylü
 var simge: Figur
 var _kaynak := 0
 var _yukseklik := 0.75 # Constants.DIST_ALTURA_TIRO; tarlada 0,5 (IsoElement/addIconoCollect @126-196)

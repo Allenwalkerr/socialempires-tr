@@ -4,7 +4,7 @@ extends Tuval
 
 const KART := Vector2(128, 181)
 
-var tur := "" # "dukkan", "depo"
+var tur := "" # "dukkan", "depo", "soru"
 var veri := {}
 var kategori := 0
 var alt := 0
@@ -29,6 +29,8 @@ func _init() -> void:
 
 
 func ac(t: String) -> void:
+	if tur == "soru":
+		veri = {}
 	tur = t
 	visible = true
 	_kay = 0.0
@@ -43,6 +45,42 @@ func ac(t: String) -> void:
 	_suz()
 
 
+## Başlık, yazı, resim ve düğmeler. secenek: [[yazı, ne yapar, [kaynak türü, bedel] ya da []]...]
+func sor(baslik: String, metin: String, secenek: Array, resim_ := "") -> void:
+	tur = "soru"
+	visible = true
+	_kay = 0.0
+	_liste = []
+	veri = {"baslik": baslik, "metin": metin, "secenek": secenek, "resim": resim_}
+	tazele()
+
+
+func _soru_ciz(r: Rect2) -> void:
+	yaz(veri.baslik, Rect2(r.position + Vector2(40, 14) * kat, Vector2(r.size.x - 120 * kat, 52 * kat)), 30 * kat)
+	var n: int = veri.secenek.size()
+	var alt_boy := 128.0 * kat if veri.secenek.any(func(s: Array) -> bool: return not s[2].is_empty()) else 90.0 * kat
+	var g := Rect2(r.position + Vector2(40, 84) * kat, Vector2(r.size.x - 80 * kat, r.size.y - 110 * kat - alt_boy))
+	if veri.resim != "":
+		sigdir(veri.resim, Rect2(g.position, Vector2(g.size.x, g.size.y * 0.55)))
+		g = g.grow_side(SIDE_TOP, -g.size.y * 0.58)
+	yaz(veri.metin, g, 24 * kat, KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 6)
+	var en := minf(250 * kat, (r.size.x - 80 * kat) / n - 14 * kat)
+	var x := r.get_center().x - (en + 14 * kat) * n / 2.0 + 7 * kat
+	for s: Array in veri.secenek:
+		if not s[2].is_empty():
+			bedel(s[2][0], int(s[2][1]), Rect2(x + en * 0.2, r.end.y - 130 * kat, en * 0.7, 30 * kat))
+		dugme(s[0], Rect2(x, r.end.y - 94 * kat, en, 58 * kat), _sec.bind(s))
+		x += en + 14 * kat
+
+
+func _sec(s: Array) -> void:
+	if not s[2].is_empty() and not koy.yeter(int(s[2][1]), s[2][0]):
+		koy.arayuz.bildir("Yeterli %s yok." % koy.veri.yazi.get(s[2][0], "kaynak"), 2.5)
+		return
+	kapat()
+	(s[1] as Callable).call()
+
+
 func kapat() -> void:
 	visible = false
 	_basili = false
@@ -55,6 +93,8 @@ func tazele() -> void:
 
 
 func _suz() -> void:
+	if tur == "soru": # yanıt beklenirken başka pencere açıldı
+		return
 	_kay = 0.0
 	_hiz = 0.0
 	if veri.is_empty():
@@ -71,6 +111,9 @@ func cerceve() -> Rect2:
 	var b := size
 	var p: Vector4 = koy.arayuz.pay
 	var ic := Rect2(p.x, p.y, b.x - p.x - p.z, b.y - p.y - p.w)
+	if tur == "soru":
+		var s := Vector2(minf(ic.size.x - 16 * kat, 680 * kat), minf(ic.size.y - 20 * kat, (480 if veri.resim != "" else 360) * kat))
+		return Rect2(ic.get_center() - s / 2.0, s)
 	var o := Vector2(minf(ic.size.x - 16 * kat, 1160 * kat), ic.size.y - 62 * kat - 12 * kat)
 	return Rect2(Vector2(ic.get_center().x - o.x / 2.0, ic.position.y + 58 * kat), o) # kaynak sayıları üstte görünür kalır
 
@@ -84,6 +127,10 @@ func _draw() -> void:
 	var k := Rect2(x, r.position.y + 12 * kat, 52 * kat, 52 * kat)
 	sigdir("kapat", k.grow(-4 * kat))
 	alanlar.append([k, kapat])
+	if tur == "soru":
+		_ic.size = Vector2.ZERO
+		_soru_ciz(r)
+		return
 	var ust := Rect2(r.position + Vector2(22, 12) * kat, Vector2(x - r.position.x - 30 * kat, 52 * kat))
 	var g := Rect2(r.position + Vector2(40, 108) * kat, r.size - Vector2(80, 146) * kat)
 	if veri.is_empty():
@@ -138,7 +185,7 @@ func _en_cok() -> float:
 
 func _ic_ciz() -> void:
 	_ic_alan.clear()
-	if veri.is_empty():
+	if veri.is_empty() or tur == "soru":
 		return
 	var o := _olcu()
 	for i in _liste.size():

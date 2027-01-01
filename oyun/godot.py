@@ -12,11 +12,11 @@ import threading
 
 from flask import request, send_file, send_from_directory
 
-from oyun import dukkan, savas
-from oyun.config import get_client_game_config
+from oyun import dogal, dukkan, savas
+from oyun.config import en_yuksek_seviye, get_client_game_config, seviye_araligi
 from oyun.ekonomi import timestamp_now
-from oyun.istemci import _oturumdaki_kayit
-from oyun.kayit import save_lock
+from oyun.istemci import _oturumdaki_kayit, kaynak_bayraklari, kaynak_yenilendi
+from oyun.kayit import neighbors, save_lock, save_session
 from oyun.kaynaklar import ISTEMCI_YOLU
 from oyun.komutlar import command, yer_bildir
 from oyun.sunucu import OYUN_DILI, app
@@ -31,6 +31,7 @@ ARAYUZ = {"IconCollect": (), "IconResourcesMC": (), "BotonMove_MC": (), "BotonFl
           "BotonSell_MC": (),  # adı satış, resmi ve işi yükseltme (AbstractEpIsoElement/initBasicButtons @149-178: upgradeItem)
           "BotonDepo": ("EP_House_MC", "menuTools", "btPutInStorage")}
 ARAYUZ.update({"BarraVidaMC": (), "CanKirmizi": ("BarraVidaMC", "barraRoja")})  # can çubuğu
+ARAYUZ["BotonKapi"] = ("SE_Lib_fla.buttonAbrirCerrarMuralla_516",)  # sur kapısı: 1 aç, 2 kapat
 ARAYUZ.update({"FireMC": (), "BloodSpilled2MC": ()})  # canı azalan yapının yangını, vurulan birliğin kanı
 ARAYUZ.update({"StoreButtonGraphic": (), "GiftButtonGraphic": (), "IconAssaultObjectivMC": ()})  # dükkân, depo, ordu düğmeleri
 # Pencerelerin zeminleri: istemcinin SWF'sindeki şekillerin numarası. Oyunda nerede durdukları adlarından bellidir.
@@ -71,7 +72,7 @@ def cizim_paketi(ad):
         with open(kaynak, "rb") as d:
             c = Cizim(d.read())
         if ARAYUZ.get(ad):
-            c.ad[ad] = _icinden(c, *ARAYUZ[ad])
+            c.ad[ad] = _icinden(c, *ARAYUZ[ad])  # tek ad verilirse simgenin kendisi
         bilgi, sayfalar = cizim_boya.paketle(c, ad, betik=_betik(ad))
         os.makedirs(CIZIM_DIR, exist_ok=True)
         for i, s in enumerate(sayfalar):
@@ -248,15 +249,34 @@ def koy_bilgisi(kayit, harita_no=0):
     metinler = {int(m["id"]): m["text"] for m in ayar["localization_strings"]}
     saldiri = savas.saldiri_bilgisi(harita, metinler)
     koyde = {str(e[0]) for e in esya} | {arazi}
-    gerekli = koyde | {str(i) for e in esya for i in e[10]} | {str(i) for i in saldiri["tum"]}
+    gerekli = koyde | {str(i) for e in esya for i in e[10]} | {str(i) for i in saldiri["tum"]} \
+        | {str(n) for n in dogal.YENILENEN} | {str(dukkan.BINICI[n]) for n in {int(e[0]) for e in esya} & set(dukkan.BINICI)}
     tanim = {kimlik: tanim_satiri(binalar[kimlik], binalar) for kimlik in gerekli & set(binalar)}
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
             "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
-            "savas": saldiri, "gerekli": sorted(koyde & set(tanim)),
+            "savas": saldiri, "binici": dukkan.BINICI, "arazi_bedeli": arazi_bedeli(kayit, harita, ayar), "asama": seviye_bilgisi(harita, ayar),
+            "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "gerekli": sorted(koyde & set(tanim)),
             "kuyruk_no": max([int(k) for k in kuyruklar or {} if str(k).isdigit()], default=0),
             "nufus": dukkan.nufus(harita, kuyruklar, binalar), "azami_nufus": dukkan.EN_COK_NUFUS,
             "yazi": {k: " ".join(metinler[n].split()) for k, n in YAZILAR.items()}}
+
+
+def arazi_bedeli(kayit, harita, ayar):
+    """Base/purchaseLand: [altın, nakit, altınla almak için gereken komşu, olan komşu]; ortadaki dokuz arazi açıldıysa []."""
+    acik = {int(g) for g in harita.get("expansions") or []}
+    fiyat = ayar["expansion_prices"]
+    if acik >= set(dogal.ORTA):
+        return []
+    f = fiyat[min(len(acik) - 1, len(fiyat) - 1)]
+    return [int(f["coins"]), int(f["cash"]), int(f["neighbors"]), len(neighbors(kayit["playerInfo"]["pid"]))]
+
+
+def seviye_bilgisi(harita, ayar):
+    """PlayerStatus/checkForLevelUp: [alt eşik, sonraki eşik, sonraki seviyenin ödülünün türü, miktarı, adı]; son seviyede ödül yoktur."""
+    sv = int(harita.get("level") or 1)
+    o = ayar["levels"][sv] if sv < en_yuksek_seviye() else {}
+    return [*seviye_araligi(sv), o.get("reward_type") or "", int(o.get("reward_amount") or 0), o.get("name") or ""]
 
 
 def _hal(esya, bina, sosyal, simdi, degiskenler):
@@ -283,7 +303,22 @@ def godot_koy():
     if kayit is None:
         return {"hata": "Önce imparatorluğa girilmeli."}, 401
     yer_bildir(uid, True)  # kendi köyü: öldürülen düşmanın ödülü verilir (komutlar.kill)
-    return koy_bilgisi(kayit)
+    with save_lock:
+        if _kaynaklari_yenile(kayit, 0):
+            save_session(uid)
+        return koy_bilgisi(kayit)
+
+
+def _kaynaklari_yenile(kayit, no):
+    """Köy açılırken: süresi dolan taş ve altın geri gelir, eksilen ağaç, maden ve hayvan günde bir tamamlanır."""
+    harita, ayar = kayit["maps"][no], get_client_game_config(OYUN_DILI)
+    binalar = {i["id"]: i for i in ayar["items"]}
+    n = dogal.yenilenenler(harita, timestamp_now(), float(binalar["80"]["activation"]))
+    if kaynak_bayraklari(kayit)[no]:
+        n += dogal.tamamla(kayit, harita, binalar, int(ayar["globals"].get("ANIMALS_PER_DAY", 20)))
+        kaynak_yenilendi(kayit, no)
+        n += 1
+    return n
 
 
 @app.route("/godot/komut", methods=["POST"])
@@ -298,4 +333,4 @@ def godot_komut():
     with save_lock:
         command(uid, veri)
         koy = koy_bilgisi(kayit)
-        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no")}
+        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi_bedeli", "asama")}

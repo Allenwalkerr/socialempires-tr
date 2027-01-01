@@ -72,7 +72,7 @@ class Uclar(unittest.TestCase):
 
     def test_koy_bilgisi(self):
         """Tanımsız eşya köyü bozmaz; tarla istemcideki gibi 20000 geriye alınır; zemin "skin" alanına göredir."""
-        b = godot.koy_bilgisi({"playerInfo": {"name": "x"}, "maps": [{"skin": 2, "expansions": [13], "items": [
+        b = godot.koy_bilgisi({"playerInfo": {"name": "x", "pid": "x"}, "maps": [{"skin": 2, "expansions": [13], "items": [
             [200, 50, 50, 0, 0], [999999, 1, 1, 0, 0], [224, 60, 60, 1, 0, 0, [], {}]]}]})
         self.assertEqual([e[:4] for e in b["esya"]], [[200, 50, 50, 0], [224, 60, 60, 1]])
         self.assertEqual(b["tanimsiz"], ["999999"])

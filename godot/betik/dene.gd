@@ -123,6 +123,71 @@ func _ready() -> void:
 			print("kare ", koy.savas.n, " adim ", t.adim, " sag ", sag.size(), " mermi ", koy.savas.mermiler.size(), " yıkılan ", t.yikilan, " ölen ", t.olen, " ",
 				sag.slice(0, 3).map(func(b: Variant) -> Array: return [b.kare, b.can, b.hedef.isim if b.hedef else "-"] if is_instance_valid(b) else []), " fps ", Engine.get_frames_per_second())
 		print("kaynak ", JSON.stringify(koy.kaynak), " figür ", koy.figurler.size())
+	elif A[0] == "kapi": # dene kapi <önek>: kapıyı açar, bir birlik içinden geçer
+		var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.islev == "222")[0]
+		koy.merkez = y.position
+		koy.olcek = 1.0
+		koy.secili = y
+		koy._dugmeleri_goster()
+		await _foto(A[1] + "1.png")
+		await _bas(koy.arayuz._dugmeler["BotonKapi"][1].position + Vector2(40, -10))
+		await _foto(A[1] + "2.png")
+		print("acik ", y.acik, " kare ", y.hal, " yol ", koy.izgara.is_point_solid(Vector2i(y.tx, y.ty)))
+	elif A[0] == "arazi": # dene arazi <önek>: ilk açılabilir araziyi açar
+		var no: int = koy.ACILABILIR.filter(func(q: int) -> bool: return not koy.veri.zemin.has(float(q)))[0] - 1
+		koy._arazi_sor(Vector2i(no % 5 * 20 + 9, no / 5 * 20 + 9))
+		koy.merkez = koy.yer(no % 5 * 20 + 9, no / 5 * 20 + 9)
+		await _foto(A[1] + "1.png")
+		print("arazi ", koy.veri.arazi_bedeli, " ", koy.veri.zemin, " ", koy.kaynak)
+		koy.arayuz.pencere._sec(koy.arayuz.pencere.veri.secenek[0])
+		await get_tree().create_timer(2.0).timeout
+		await _foto(A[1] + "2.png")
+		print("arazi ", koy.veri.arazi_bedeli, " ", koy.veri.zemin, " ", koy.kaynak)
+		koy.veri.asama[1] = koy.kaynak.xp # eşiği geçmiş gibi
+		await get_tree().create_timer(2.0).timeout
+		await _foto(A[1] + "3.png")
+		print("seviye ", koy.veri.seviye, " ", koy.veri.asama)
+	elif A[0] == "ahir": # dene ahir <okçu no>: sahipsiz atı yakalar, ahıra sokar, okçuyu atlandırır
+		for d: Figur in koy.savas.dusmanlar.duplicate():
+			koy._kaldir(d)
+		var h: Birlik = koy.figurler.filter(func(q: Figur) -> bool: return q.taraf == 2 and q.islev == "88")[0]
+		var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == 227)[0]
+		var k := Vector2i(y.tx + 1, y.ty + 1)
+		h.kare = k
+		h.position = koy.yer(k.x, k.y)
+		var b: Birlik = koy.figurler.filter(func(q: Figur) -> bool: return q is Birlik and q.taraf == 0 and q.no == int(A[1]))[0]
+		b.kare = koy.yakin_bos(k)
+		b.position = koy.yer(b.kare.x, b.kare.y)
+		print("ahir ", y.icinde, " ", y.girebilen)
+		for i in 8:
+			await get_tree().create_timer(1.0).timeout
+			if y.icinde.size() > 0 and y.girebilen.has(float(b.no)):
+				break
+		print("ahir ", y.icinde, " ", y.girebilen)
+		koy._emret(b, y, k)
+		await get_tree().create_timer(4.0).timeout
+		print("ahir ", y.icinde, " atlı ", koy.figurler.filter(func(q: Figur) -> bool: return q.no == koy.veri.binici[A[1]]).size())
+	elif A[0] == "kes": # dene kes <önek> <işlev>: bir köylü en yakın kaynağa yollanır
+		var b: Birlik = koy.figurler.filter(func(q: Figur) -> bool: return q is Birlik and q.islev == "71")[0]
+		for d: Figur in koy.savas.dusmanlar.duplicate(): # yakındaki düşman köylüyü öldürmesin
+			koy._kaldir(d)
+		var y: Yapi = koy._kesilecek(A[2], b.kare, 100)
+		print("kaynak ", JSON.stringify(koy.kaynak), " ağaç ", koy.yapilar.filter(func(q: Yapi) -> bool: return q.islev == A[2]).size(), " ", y, " ", koy.veri.dogal)
+		koy.olcek = 1.0
+		b.kare = koy.yakin_bos(Vector2i(y.tx, y.ty)) # yanına koy
+		b.position = koy.yer(b.kare.x, b.kare.y)
+		koy.merkez = y.position
+		await get_tree().process_frame
+		koy._secimi_kaldir()
+		koy.secili = b
+		koy.grup = [b] as Array[Birlik]
+		koy.sec(koy.get_canvas_transform() * y.sinir().get_center())
+		print("emir ", b.kesilen, " ", b.yol)
+		for i in 5:
+			await get_tree().create_timer(2.5).timeout
+			if i == 1:
+				await _foto(A[1] + ".png")
+		print("kaynak ", JSON.stringify(koy.kaynak), " ağaç ", koy.yapilar.filter(func(q: Yapi) -> bool: return q.islev == A[2]).size(), " kesilen ", b.kesilen, " ", b.kare)
 	elif A[0] == "dukkan": # dene dukkan <önek> <no>: dükkânı açar, alır, yerleştirir; depoyu açar, yerleştirir; asker eğitir
 		await _foto(A[1] + "0.png")
 		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))

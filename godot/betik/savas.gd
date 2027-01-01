@@ -17,6 +17,7 @@ const SALDIRGAN := 1
 const KACAN := 3
 const DK := 1800 # 60 * 1000 * 0.03 kare
 const OLU_SURESI := 4.0 # TIMER_DEAD_DISAPPEAR
+const TARAFSIZ := ["125", "126", "127", "128", "1111"] # ağaç, taş, altın, ada: PLAYER_NEUTRAL, kimse saldırmaz
 const MEZARSIZ := ["74", "75", "88", "90"] # hayvanlar; köylüler de girmez (checkPutToGraveyard)
 
 var koy: Node2D
@@ -75,7 +76,7 @@ func kur(k: Node2D) -> void:
 
 ## Haritaya giren her figür (yeni asker, yeni yapı) savaşa da girer.
 func kat(f: Figur) -> void:
-	if f.en_can <= 0:
+	if f.en_can <= 0 or f.taraf == 2 or TARAFSIZ.has(f.islev):
 		return
 	(dusmanlar if f.taraf == 1 else bizim).append(f)
 	if f is Yapi and f.mermi != null:
@@ -160,6 +161,7 @@ func saldir(b: Birlik, h: Figur) -> bool:
 	if b.oldu or h.oldu or h.taraf == b.taraf:
 		return false
 	b.hedef = h
+	b.birak()
 	b.zorla = false
 	b.girecek = null
 	b.son_emir = n

@@ -96,7 +96,11 @@ if [ "$SURUCU" = vulkan ]; then
     echo "$satir"
     grep -q " eksik= sure" <<< "$satir" || dus "Godot köyünde eksik çizim var"
     [ "$(stat -c %s "$EKRAN/10-godot-$kez.png")" -gt 200000 ] || dus "Godot köyü çizilmedi (boş ekran)" # boş ekran 6-13 KB
-    timeout 20 adb shell input keyevent KEYCODE_BACK; sleep 5; timeout 20 adb logcat -c
+    timeout 20 adb shell input keyevent KEYCODE_BACK
+    for _ in $(seq 10); do # yüklü emülatörde kapanış 5 saniyeyi geçebiliyor (S-118)
+      sleep 2; [ -n "$(timeout 20 adb shell pidof "$PAKET:koy")" ] || break
+    done
+    timeout 20 adb logcat -c
     [ "$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r')" = "$surec" ] || dus "köy açıkken ya da kapanınca sunucu kapandı"
     [ -z "$(timeout 20 adb shell pidof "$PAKET:koy")" ] || dus "geri tuşu köyü kapatmadı"
   done

@@ -154,10 +154,15 @@ KOYLU_YAPILARI = ("121", "122", "124")  # değirmen, tarla, ocak
 HAYVAN_AGILI = {"74": INEK, "75": KOYUN, "90": (340, 341, 342)}  # inek, koyun, domuz
 YAVRULAR = (504, 505, 571, 584)  # beyaz inek, beyaz koyun, at, domuz
 
+# Talim Ahırı'nda at varken giren okçu ve piyade atlı olur, at gider (IsoUnit/updateMove @934-1790; kimlikler Constants'tan)
+BINICI = {516: 572, 517: 515, 518: 573, 540: 574, 509: 512, 510: 513, 511: 514, 539: 541}
+
 
 def girebilir(birim, bina, icinde):
     """Birlik yapıya girebilir mi (yer varsa)."""
     no, b, alt = int(bina["id"]), int(birim["id"]), birim["subcat_functional"]
+    if no == TALIM_AHIRI and b in BINICI:
+        return bool(icinde)
     if len(icinde) >= _tam(bina["unit_capacity"]):
         return False
     if bina["subcat_functional"] == SIGINAK:

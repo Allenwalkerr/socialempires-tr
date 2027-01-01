@@ -12,6 +12,8 @@ var yon := 5
 var hiz := 30.0
 var bekleme := 0.0
 var girecek: Yapi # varınca içine girer
+var kesilen: Yapi # kestiği ağaç, taş ya da altın
+var _kesme := 0.0
 var davranis := 0 # 1 saldırgan, 2 edilgen, 3 kaçan (IA.CONDITION_*)
 var zorla := false # oyuncunun emriyle yürüyor: varana kadar dövüşmez (IA.STATE_FORCE_MOVE)
 var cekildi := false
@@ -38,6 +40,9 @@ func yuru(delta: float) -> void:
 	if yol.is_empty():
 		if hedef or taraf == 1:
 			return
+		if kesilen:
+			_kes(delta)
+			return
 		bekleme -= delta
 		if bekleme <= 0.0:
 			_yol_sec()
@@ -61,7 +66,9 @@ func yuru(delta: float) -> void:
 			koy.iceri_gir(self, y)
 			return
 		kareyi_sec(yon - 1)
-		if kare != ev and (kare - ev).length_squared() > GEZINTI * GEZINTI * 2 and taraf == 0: # savaşta yeri değişti
+		if kesilen:
+			_kesme = float(koy.veri.dogal[kesilen.islev][0]) if is_instance_valid(kesilen) else 0.0
+		elif kare != ev and (kare - ev).length_squared() > GEZINTI * GEZINTI * 2 and taraf == 0: # savaşta yeri değişti
 			koy.yerlesti(self)
 	else:
 		_don(yol[0] - kare)
@@ -128,6 +135,40 @@ func _don(d: Vector2i) -> void:
 	else:
 		yon = 4 if y > 0 else 2
 	kareyi_sec(4 + yon)
+
+
+# --- doğal kaynak
+
+## Köylü ağaca, taşa ya da altına gider, yanında durup keser; biri biter bitmez en yakındaki aynı türe geçer (IsoElement/tick).
+func kes(y: Yapi) -> bool:
+	hedef = null
+	kesilen = null
+	if not git(Vector2i(y.tx, y.ty), y):
+		return false
+	girecek = null # içine girmez, yanında durur
+	kesilen = y
+	y.kesen = self
+	return true
+
+
+func _kes(delta: float) -> void:
+	if not is_instance_valid(kesilen) or kesilen.kesen != self:
+		kesilen = null
+		return
+	_don((kesilen.merkez_kare() - kare).sign())
+	kareyi_sec((9 if kesilen.islev == "125" else 19) + yon) # ANIMATION_ATTACKING, ANIMATION_HARVESTING
+	_kesme -= delta
+	if _kesme > 0.0:
+		return
+	var y := kesilen
+	kesilen = null
+	koy.kesildi(self, y)
+
+
+func birak() -> void:
+	if kesilen and is_instance_valid(kesilen):
+		kesilen.kesen = null
+	kesilen = null
 
 
 # --- savaş

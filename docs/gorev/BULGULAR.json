@@ -721,6 +721,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Eksik: ejder ve kahramanların özel güçleri, şifacının iyileştirmesi, kamikaze patlaması, büyüler, kamplar, görev adaları; 405 birliğin kendine özgü mermisi yok ya da bulunamadı (menzilliyse ok atar). Android'de görülmedi."
+    },
+    {
+      "id": "GOD-14",
+      "baslik": "Godot köyünde ağaç, taş ve altın kesme, doğal kaynakların yenilenmesi, sur kapısı, sahipsiz hayvanlar, atlandırma, arazi açma ve seviye atlama",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Kurallar 1.4.07 bayt kodundan: IsoElement/tick @300-2610, IsoEngine/getResourceMultiplier, MapInitializer$/regenerateResources ve spawnInitResources, IsoBuilding/abrirCerrarMuralla, IA/checkAnimalBehaviour, IsoUnit/updateMove @934-1790, Base/purchaseLand, PlayerStatus/checkForLevelUp. Masaüstü Godot'ta denendi (dene kes, kapi, ahir, arazi): odun, taş ve altın arttı, köylü sıradakine geçti; kapı açıldı; yakalanan at ahıra girdi, okçu atlandı; arazi 150.000 altına açıldı; 35. seviyenin ödülü verildi.",
+      "test": "tests/test_dogal.py (14 bozmanın 14'ü yakalandı)",
+      "pr": null,
+      "onay": null,
+      "notlar": "Godot tarafındaki davranışların (kesme, kapı, yakalama) otomatik testi yok, elle denendi. Eksik: koleksiyon parçası düşmesi, seviye atlayınca gelen ork ejderi. Android'de görülmedi."
     }
   ]
 }

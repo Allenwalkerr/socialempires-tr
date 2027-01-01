@@ -4,6 +4,10 @@ extends Node2D
 const EN_UZAK := 0.35
 const EN_YAKIN := 3.0
 const PAY := 300.0
+const TALIM_AHIRI := 227
+const HAYVAN := ["74", "75", "88", "90"] # inek, koyun, at, yaban domuzu
+const KAPI := "222" # SUBCATFUNC_BUILDING_DOOR
+const KOYLU := "71" # SUBCATFUNC_UNIT_PEASANT
 const ULASILAMIYOR := "Sunucuya ulaşılamıyor, yeniden deneniyor…"
 
 var sunucu: Sunucu
@@ -41,6 +45,8 @@ var _bakis := 0.0
 var savas := Savas.new()
 var grup: Array[Birlik] = [] # birlikte yürütülen askerler; secili ilkidir
 var _son_dokunus := 0
+var _yakalama := 0.0
+var _seviye_bekliyor := false
 var _kare := 0
 var _fps_zamani := 0.0
 var _parmaklar := {}
@@ -201,6 +207,8 @@ func _figur_yap(e: Array, koy_ := true) -> Figur:
 		f.no = int(e[0])
 		f.savas_bilgisi(t)
 		(f as Birlik).basla(self, Vector2(e[1], e[2]), float(t[5]))
+		if HAYVAN.has(f.islev) and not acik_arazi(Vector2i(int(e[1]), int(e[2]))):
+			f.taraf = 2 # sahipsiz (MapInitializer$/repatriarAnimalsEnElMeuTerritori)
 	else:
 		f.yapi_kaymasi()
 		(f as Yapi).basla(e, t)
@@ -224,7 +232,8 @@ func _kaldir(y: Figur) -> void:
 	_kapla(y, false)
 	figurler.erase(y)
 	savas.cikar(y)
-	grup.erase(y)
+	if y is Birlik:
+		grup.erase(y)
 	if y is Yapi:
 		yapilar.erase(y)
 	if secili == y:
@@ -272,6 +281,11 @@ func _kareyi_isle(delta: float) -> void:
 		_egitimlere_bak()
 	if hazir:
 		savas.ilerle(delta)
+		_yakalama += delta
+		if _yakalama > 1.0:
+			_yakalama = 0.0
+			_hayvanlari_yakala()
+			_seviyeye_bak()
 	for f: Figur in figurler.duplicate(): # yürüyen birlik listede yer değiştirir
 		var g := gorunen.has_point(f.position)
 		if g != f.visible:
@@ -454,6 +468,9 @@ func sec(ekran: Vector2) -> void:
 	var f := bul(ekran)
 	if f is Birlik and f.oldu:
 		f = null
+	if f == null and emir and emir.islev == KOYLU: # taşın resmi boşlukludur: aradan görünen yere değen parmak da taşa değmiştir
+		var a: Variant = dolu.get(kare_bul(_dunyada(ekran)))
+		f = a if a is Yapi and veri.dogal.has(a.islev) else null
 	if emir and emir.saldiri > 0:
 		var d := _dusman_bul(_dunyada(ekran))
 		f = d if d else f
@@ -470,6 +487,8 @@ func sec(ekran: Vector2) -> void:
 		topla(secili)
 		secili = null
 	if secili == null:
+		if f == null and emir == null:
+			_arazi_sor(kare_bul(_dunyada(ekran)))
 		return
 	arayuz.goster(secili.isim)
 	_dugmeleri_goster()
@@ -499,7 +518,8 @@ func _dugmeleri_goster() -> void:
 	arayuz.egitim.ac(secili)
 	if secili is Yapi:
 		var g: Variant = (secili as Yapi).yukseltme
-		arayuz.dugmeleri_goster(true, "" if g == null else Arayuz.binlik(int(g[1])) + " " + str(veri.yazi.get(g[2], "")))
+		arayuz.dugmeleri_goster(true, "" if g == null else Arayuz.binlik(int(g[1])) + " " + str(veri.yazi.get(g[2], "")),
+			"" if secili.islev != KAPI else "Kapat" if (secili as Yapi).acik else "Aç")
 	else:
 		arayuz.dugmeleri_goster(false)
 
@@ -583,6 +603,12 @@ func islem(ad: String) -> void:
 			sunucu.komut("store_item", [y.tx, y.ty, int(veri.kasaba), y.no])
 		"BotonSell_MC":
 			_yukselt(y)
+		"BotonKapi": # IsoBuilding/abrirCerrarMuralla: açık kapının karesi iki ileridedir, içinden geçilir; kayda yazılmaz
+			y.acik = not y.acik
+			y.kareyi_sec(y.hal.x + (2 if y.acik else -2))
+			for k in y.kareler():
+				izgara.set_point_solid(k, not y.acik)
+			_dugmeleri_goster()
 
 
 ## IsoBuilding/upgrade: seviye, sonra bedel denetlenir; eski bina kalkar, yenisi aynı yere bedeliyle alınır.
@@ -757,6 +783,17 @@ func _emir_ver(ordu: Array, f: Figur, k: Vector2i) -> bool:
 			if b.saldiri > 0:
 				savas.saldir(b, f)
 		return true
+	if f is Yapi and veri.dogal.has(f.islev):
+		if ordu[0].islev != KOYLU:
+			return false
+		var simdi: Figur = f
+		for b: Birlik in ordu: # her köylüye bir ağaç
+			b.birak()
+			if simdi == null or not b.kes(simdi):
+				arayuz.bildir("Oraya yol yok.", 2.0)
+				break
+			simdi = _kesilecek(f.islev, Vector2i(f.tx, f.ty), 6)
+		return true
 	if f is Yapi:
 		if not f.girebilen.has(float(ordu[0].no)):
 			return false
@@ -773,8 +810,38 @@ func _emir_ver(ordu: Array, f: Figur, k: Vector2i) -> bool:
 	return true
 
 
+## Aynı türden, kimsenin kesmediği en yakın kaynak (IsoEngine/findElementsOf).
+func _kesilecek(tur: String, k: Vector2i, uzak: int) -> Yapi:
+	var en: Yapi = null
+	var u := uzak * uzak + 1
+	for y in yapilar:
+		if y.islev == tur and not is_instance_valid(y.kesen):
+			var m := (Vector2i(y.tx, y.ty) - k).length_squared()
+			if m < u:
+				u = m
+				en = y
+	return en
+
+
+func kesildi(b: Birlik, y: Yapi) -> void:
+	var d: Array = veri.dogal[y.islev] # [süre, miktar, kaynak karesi, yerine gelen]
+	var k := Vector2i(y.tx, y.ty)
+	var tur := y.islev
+	var kasaba := int(veri.kasaba)
+	var L := [{"cmd": "collect_new", "args": [k.x, k.y, kasaba, y.no, 1, int(d[4]), 0]},
+		{"cmd": "sell", "args": [k.x, k.y, y.no, kasaba, 0, "HARVEST"]}]
+	if int(d[3]) > 0:
+		L.append({"cmd": "buy", "args": [int(d[3]), k.x, k.y, 1, kasaba, 0, 1, "b"]})
+	sunucu.komutlar(L)
+	_kaldir(y)
+	var s := _kesilecek(tur, k, 3)
+	if s == null or not b.kes(s):
+		_kaydini_tasi(b, b.kare)
+
+
 func _emret(b: Birlik, y: Yapi, k: Vector2i) -> bool:
 	b.hedef = null
+	b.birak()
 	if y:
 		if not y.girebilen.has(float(b.no)):
 			return false
@@ -783,7 +850,7 @@ func _emret(b: Birlik, y: Yapi, k: Vector2i) -> bool:
 		else:
 			arayuz.bildir("Oraya yol yok.", 2.0)
 		return true
-	if not acik_arazi(k) or not b.git(k):
+	if not b.git(k): # Base/startMovements: birlik açılmamış araziye de gider
 		arayuz.bildir("Oraya gidilemez.", 2.0)
 		return true
 	b.zorla = true
@@ -866,6 +933,9 @@ func mermi_cizimi(ad: String) -> Cizim:
 
 
 func iceri_gir(b: Birlik, y: Yapi) -> void:
+	if is_instance_valid(y) and y.no == TALIM_AHIRI and veri.binici.has(str(b.no)):
+		_atlandir(b, y)
+		return
 	if not is_instance_valid(y) or y.icinde.size() >= y.siga:
 		arayuz.bildir("İçeride yer kalmadı.", 2.0)
 		return
@@ -873,6 +943,44 @@ func iceri_gir(b: Birlik, y: Yapi) -> void:
 	y.icinde.append(float(b.no))
 	y.birim = y.icinde.size()
 	_kaldir(b)
+
+
+## Talim Ahırı: okçu ya da piyade ahırdaki ata biner (IsoUnit/updateMove @1472-1790). Komut sırası istemcininki.
+func _atlandir(b: Birlik, y: Yapi) -> void:
+	if y.icinde.is_empty():
+		return
+	var yeni := int(veri.binici[str(b.no)])
+	var at := int(y.icinde.pop_front())
+	y.birim = y.icinde.size()
+	var kasaba := int(veri.kasaba)
+	sunucu.komutlar([{"cmd": "pop_unit", "args": [y.tx, y.ty, kasaba, at]},
+		{"cmd": "sell", "args": [b.tx, b.ty, b.no, kasaba, 1, "STABL"]},
+		{"cmd": "buy", "args": [yeni, b.kare.x, b.kare.y, 1, kasaba, 1, 1, "u"]}])
+	_kaldir(b)
+
+
+## Haritada gezen sahipsiz hayvan, yanına dört kare yaklaşan birliğin olur ve ağıla yürür (IA/checkAnimalBehaviour).
+func _hayvanlari_yakala() -> void:
+	for h in figurler:
+		if h.taraf != 2:
+			continue
+		for f in figurler:
+			if f is Birlik and f.taraf == 0 and not f.oldu and not HAYVAN.has(f.islev) and (f.kare - (h as Birlik).kare).length_squared() <= 16:
+				var b := h as Birlik
+				b.taraf = 0
+				savas.kat(b)
+				var en: Yapi = null
+				for y in yapilar:
+					if y.girebilen.has(float(b.no)) and y.icinde.size() < y.siga and (en == null or y.position.distance_to(b.position) < en.position.distance_to(b.position)):
+						en = y
+				if en:
+					b.zorla = b.git(Vector2i(en.tx, en.ty), en)
+				else:
+					for y in yapilar:
+						if y.konak and _emret(b, null, yakin_bos(Vector2i(y.tx, y.ty))):
+							break
+				arayuz.bildir("%s senin oldu." % b.isim, 2.0)
+				break
 
 
 func disari_cikar(y: Yapi, i: int) -> void:
@@ -964,6 +1072,52 @@ func yakin_bos(m: Vector2i) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Açılmamış araziye dokununca: ortadaki dokuz arazi altınla (yeterli komşu varsa) ya da nakitle açılır (Base/purchaseLand).
+const ACILABILIR := [7, 8, 9, 12, 13, 14, 17, 18, 19]
+
+func _arazi_sor(k: Vector2i) -> void:
+	if k.x < 0 or k.y < 0 or k.x > 99 or k.y > 99 or acik_arazi(k) or veri.arazi_bedeli.is_empty():
+		return
+	var no := k.x / 20 + 5 * (k.y / 20) + 1
+	if not ACILABILIR.has(no):
+		return
+	var b: Array = veri.arazi_bedeli
+	var s := [["Nakitle al", _arazi_al.bind(no, "cash"), ["c", b[1]]]]
+	var metin := "Burayı açarsan üstüne yapı kurabilirsin."
+	if int(b[3]) >= int(b[2]):
+		s.push_front(["Altınla al", _arazi_al.bind(no, "gold"), ["g", b[0]]])
+	else:
+		metin += "\nAltınla almak için %d komşu daha gerekiyor." % (int(b[2]) - int(b[3]))
+	arayuz.pencere.sor("Yeni arazi", metin, s)
+
+
+func _arazi_al(no: int, neyle: String) -> void:
+	sunucu.komut("expand", [no, neyle, int(veri.kasaba)])
+
+
+func _araziyi_tazele(yeni: Array) -> void:
+	if yeni == veri.zemin:
+		return
+	veri.zemin = yeni
+	for f in zemin:
+		f.queue_free()
+	zemin.clear()
+	_arazi()
+	for i in zemin.size():
+		dunya.move_child(zemin[i], i)
+
+
+## PlayerStatus/checkForLevelUp: eşik geçilince seviye artar, ödülü sunucu verir (rt_level_up).
+func _seviyeye_bak() -> void:
+	var a: Array = veri.asama
+	if a[2] == "" or int(kaynak.xp) < int(a[1]) or _seviye_bekliyor or arayuz.pencere.visible or tasinan:
+		return
+	_seviye_bekliyor = true
+	var sv := int(veri.seviye) + 1
+	sunucu.komut("rt_level_up", [sv])
+	arayuz.pencere.sor("Seviye %d!" % sv, "Yeni unvanın: %s\nÖdülün: %s %s" % [a[4], Arayuz.binlik(int(a[3])), veri.yazi.get(a[2], "")], [["Tamam", func() -> void: pass, []]], "seviye")
+
+
 func acik_arazi(k: Vector2i) -> bool:
 	return veri.zemin.has(float(k.x / 20 + 5 * (k.y / 20) + 1))
 
@@ -1000,9 +1154,15 @@ func _yanit(v: Dictionary) -> void:
 		fark[k] = int(v.kaynak[k]) - int(kaynak.get(k, 0))
 	kaynak = v.kaynak
 	arayuz.kaynaklar(kaynak, v.seviye, fark)
+	if v.seviye != veri.seviye:
+		_seviye_bekliyor = false
 	veri.seviye = v.seviye
+	veri.arazi_bedeli = v.arazi_bedeli
+	veri.asama = v.asama
+	_araziyi_tazele(v.zemin)
 	veri.nufus = v.nufus
 	veri.kuyruk_no = v.kuyruk_no
+	veri.dogal = v.dogal
 	arayuz.nufus(v.nufus)
 	veri.tanim.merge(v.tanim, true)
 	var yeni := {} # (no, x, y) -> [eşya...]: aynı karede aynı birlikten iki tane olabilir
