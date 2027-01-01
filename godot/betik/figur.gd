@@ -11,6 +11,10 @@ var kayma := Vector2.ZERO
 var ters := false
 var faz := 0
 var sira := 0.0 # zIndex
+var no := 0
+var tx := 0 # kayıttaki kare
+var ty := 0
+var boyut := Vector2i.ONE # kapladığı kareler: (tx, ty) ve ondan geriye
 var _an := -1
 
 
@@ -25,6 +29,19 @@ func kur(c: Cizim, kok: int, ic := 0) -> void:
 func yapi_kaymasi() -> void:
 	var k: Array = cizim.bilgi.kutu[mini(hal.x, cizim.bilgi.kutu.size() - 1)]
 	kayma = Vector2(-int((k[2] - k[0]) / 2.0), -(k[3] - k[1]))
+
+
+func kareler(x := tx, y := ty) -> Array[Vector2i]:
+	var r: Array[Vector2i] = []
+	for i in boyut.x:
+		for j in boyut.y:
+			r.append(Vector2i(x - i, y - j))
+	return r
+
+
+## Utils$/assignZIndex
+func sirasi(x := tx, y := ty) -> float:
+	return 20000.0 + 100.0 * (x + y - boyut.x)
 
 
 func kareyi_sec(k: int) -> void:

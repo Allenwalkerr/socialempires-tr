@@ -6,10 +6,17 @@ const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC ka
 
 const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt"} # oyunun yapı menüsü (menuTools)
 
+const SABIT := {"StoreButtonGraphic": "Dükkân", "GiftButtonGraphic": "Depo"} # bir şey seçili değilken
+
 var ana: Node2D
+var pencere: Pencere
+var egitim: Egitim
+var _sabit := {}
+var _kur: Kur
 var _dugmeler := {} # ad -> [Figur, Label]
 var _dugme_acik := false
 var _bedel := ""
+var _nufus: Label
 var _sayi := {} # kaynak -> [Label, Figur]
 var fps_y: Label
 var etiket: Label
@@ -39,7 +46,21 @@ func kur(a: Node2D) -> void:
 	durum.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	durum.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	durum.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	add_child(durum)
+	egitim = Egitim.new()
+	_kur = Kur.new()
+	pencere = Pencere.new()
+	for t: Tuval in [egitim, _kur, pencere]:
+		t.koy = a
+		add_child(t)
+	add_child(durum) # uyarılar pencerenin de üstünde
+
+
+func tazele() -> void:
+	for t: Tuval in [egitim, pencere]:
+		t.tazele()
+	_kur.queue_redraw()
+	if _nufus:
+		_nufus.queue_redraw()
 
 
 func _zemin(ad: String, x: float, y: float, renk := Color.WHITE) -> StyleBoxTexture:
@@ -79,6 +100,17 @@ func kaynaklari_kur(c: Cizim) -> void:
 		f.material = m
 		add_child(f)
 		_sayi[k] = [l, f]
+	_nufus = Label.new()
+	_nufus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_nufus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_nufus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nufus.add_theme_color_override("font_color", Color(0.29, 0.15, 0.05))
+	_nufus.draw.connect(func() -> void: egitim.sigdir("nufus", Rect2(10 * kat, 4 * kat, 30 * kat, 32 * kat), Color.WHITE, _nufus))
+	add_child(_nufus)
+	for r: String in ["pencere", "kapat", "kart", "serit", "dugme", "c", "g", "f", "w", "s", "seviye", "sure"]:
+		pencere.resim(r) # ilk açılışta hazır olsun
+	move_child(pencere, -1)
+	move_child(durum, -1)
 	boyut(get_viewport().get_visible_rect().size)
 
 
@@ -87,6 +119,11 @@ func kaynaklar(v: Dictionary, seviye: Variant, fark := {}) -> void:
 		_sayi[k][0].text = binlik(int(v.get(k, 0)))
 		if int(fark.get(k, 0)) != 0:
 			_ucur(k, int(fark[k]))
+
+
+func nufus(n: Array) -> void:
+	if _nufus:
+		_nufus.text = "%d/%d" % [int(n[0]), int(n[1])]
 
 
 static func binlik(n: int) -> String:
@@ -143,31 +180,50 @@ func boyut(b: Vector2) -> void:
 		f.scale = Vector2.ONE * minf(46 * kat / s.size.x, 38 * kat / s.size.y)
 		f.position = l.position + Vector2(26 * kat, l.size.y / 2.0) - s.get_center() * f.scale.x
 		x += 160 * kat
+	if _nufus:
+		_nufus.add_theme_font_override("font", yazi)
+		_nufus.add_theme_font_size_override("font_size", roundi(19 * kat))
+		_nufus.add_theme_stylebox_override("normal", _zemin("beyaz-hap", 12, 12))
+		_nufus.size = Vector2(150, 40) * kat
+		_nufus.position = Vector2(x, 10 * kat + pay.y)
+	for t: Tuval in [egitim, _kur, pencere]:
+		t.kat = kat
+		t.yazi = yazi
+		t.size = b
+		t.queue_redraw()
+	pencere.tazele()
+	var sag := 0
+	for a: String in _sabit:
+		_dugmeyi_koy(_sabit[a], Vector2(b.x - pay.z - (70 + sag * 124) * kat, b.y - pay.w - 92 * kat), yazi)
+		sag += 1
 	var i := 0
 	var n := _dugmeler.size() - (1 if _bedel == "" else 0) # yükseltme düğmesi sondadır
 	for a: String in _dugmeler: # 64 birim: en az 48 dp
-		var f: Figur = _dugmeler[a][0]
-		var l: Label = _dugmeler[a][1]
-		var s := f.cizim.sinir(f.hal, 0)
-		f.scale = Vector2.ONE * 64 * kat / maxf(s.size.x, s.size.y)
-		var orta := Vector2(b.x / 2.0 + (i - (n - 1) / 2.0) * 112 * kat, b.y - pay.w - 92 * kat)
-		f.position = orta - s.get_center() * f.scale.x
-		l.add_theme_font_override("font", yazi)
-		l.add_theme_font_size_override("font_size", roundi(18 * kat))
-		l.add_theme_constant_override("outline_size", roundi(6 * kat))
-		l.add_theme_constant_override("line_spacing", roundi(-8 * kat))
-		l.size = Vector2(112, 26) * kat
-		l.position = orta + Vector2(-56, 33) * kat
+		_dugmeyi_koy(_dugmeler[a], Vector2(b.x / 2.0 + (i - (n - 1) / 2.0) * 112 * kat, b.y - pay.w - 92 * kat), yazi)
 		i += 1
 	fps_y.size = Vector2(114, 34) * kat
 	fps_y.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fps_y.position = Vector2(b.x - 130 * kat - pay.z, 10 * kat + pay.y)
 
 
+func _dugmeyi_koy(d: Array, orta: Vector2, yazi: Font) -> void:
+	var f: Figur = d[0]
+	var l: Label = d[1]
+	var s := f.cizim.sinir(f.hal, 0)
+	f.scale = Vector2.ONE * minf(64 * kat / s.size.y, 104 * kat / s.size.x)
+	f.position = orta - s.get_center() * f.scale.x
+	l.add_theme_font_override("font", yazi)
+	l.add_theme_font_size_override("font_size", roundi(18 * kat))
+	l.add_theme_constant_override("outline_size", roundi(6 * kat))
+	l.add_theme_constant_override("line_spacing", roundi(-8 * kat))
+	l.size = Vector2(112, 26) * kat
+	l.position = orta + Vector2(-56, 33) * kat
+
+
 func dugmeleri_kur(cizimler: Dictionary) -> void:
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	for a: String in DUGMELER:
+	for a: String in DUGMELER.keys() + SABIT.keys():
 		if cizimler.get(a) == null:
 			continue
 		var f := Figur.new()
@@ -176,12 +232,17 @@ func dugmeleri_kur(cizimler: Dictionary) -> void:
 		f.material = m
 		add_child(f)
 		var l := Label.new()
-		l.text = DUGMELER[a]
+		l.text = DUGMELER.get(a, SABIT.get(a))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 		add_child(l)
-		_dugmeler[a] = [f, l]
+		if SABIT.has(a):
+			_sabit[a] = [f, l]
+		else:
+			_dugmeler[a] = [f, l]
+	move_child(pencere, -1)
+	move_child(durum, -1)
 	dugmeleri_goster(false)
 	boyut(get_viewport().get_visible_rect().size)
 
@@ -199,7 +260,17 @@ func dugmeleri_goster(acik: bool, bedel := "") -> void:
 
 
 ## Taşırken yalnız vazgeçme düğmesi kalır.
-func tasima(acik: bool) -> void:
+func tasima(acik: bool, yeni := false) -> void:
+	_kur.visible = acik and yeni
+	_kur.queue_redraw()
+	egitim.visible = not acik and egitim.yapi != null
+	for a: String in _sabit:
+		for d: CanvasItem in _sabit[a]:
+			d.visible = not acik
+	if yeni:
+		bildir("Yerine sürükle, sonra Kur'a dokun.")
+		return
+	_kur.visible = false
 	for a: String in _dugmeler:
 		for d: CanvasItem in _dugmeler[a]:
 			d.visible = _dugme_acik and (a == "BotonMove_MC" or not acik and (a != "BotonSell_MC" or _bedel != ""))
@@ -210,8 +281,15 @@ func tasima(acik: bool) -> void:
 
 ## Noktadaki düğmenin adı, yoksa "".
 func dugme(nokta: Vector2) -> String:
-	for a: String in _dugmeler:
-		var l: Label = _dugmeler[a][1]
+	if _kur.visible:
+		return "kur" if _kur.kur.has_point(nokta) else ("BotonMove_MC" if _kur.vazgec.has_point(nokta) else "")
+	if egitim.visible:
+		for i in range(egitim.alanlar.size() - 1, -1, -1):
+			if (egitim.alanlar[i][0] as Rect2).has_point(nokta):
+				return "egitim%d" % i
+	var hepsi := _dugmeler.merged(_sabit)
+	for a: String in hepsi:
+		var l: Label = hepsi[a][1]
 		if l.visible and Rect2(l.position - Vector2(0, 66 * kat), Vector2(112, 96) * kat).has_point(nokta):
 			return a
 	return ""
@@ -235,3 +313,18 @@ func etiketi_koy(yer: Vector2, kutu: Rect2) -> void:
 
 func _process(_d: float) -> void:
 	fps_y.text = "%d FPS" % roundi(ana.fps)
+
+
+## Yeni eşya yerleştirilirken alttaki iki düğme.
+class Kur:
+	extends Tuval
+	var kur: Rect2
+	var vazgec: Rect2
+
+	func _draw() -> void:
+		alanlar.clear()
+		var y: float = size.y - koy.arayuz.pay.w - 96 * kat
+		kur = Rect2(size.x / 2.0 + 8 * kat, y, 200 * kat, 62 * kat)
+		vazgec = Rect2(size.x / 2.0 - 208 * kat, y, 200 * kat, 62 * kat)
+		dugme("Kur", kur, Callable())
+		dugme("Vazgeç", vazgec, Callable())

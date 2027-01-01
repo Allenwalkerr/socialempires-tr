@@ -10,8 +10,9 @@ import os
 import tempfile
 import threading
 
-from flask import request, send_from_directory
+from flask import request, send_file, send_from_directory
 
+from oyun import dukkan
 from oyun.config import get_client_game_config
 from oyun.ekonomi import timestamp_now
 from oyun.istemci import _oturumdaki_kayit
@@ -29,6 +30,12 @@ CIZIM_DIR = os.path.join(INDIRILEN_DIR, "godot-cizim-%d" % PAKET_SURUMU)
 ARAYUZ = {"IconCollect": (), "IconResourcesMC": (), "BotonMove_MC": (), "BotonFlip_MC": (),
           "BotonSell_MC": (),  # adı satış, resmi ve işi yükseltme (AbstractEpIsoElement/initBasicButtons @149-178: upgradeItem)
           "BotonDepo": ("EP_House_MC", "menuTools", "btPutInStorage")}
+ARAYUZ.update({"StoreButtonGraphic": (), "GiftButtonGraphic": ()})  # alttaki dükkân ve depo düğmeleri
+# Pencerelerin zeminleri: istemcinin SWF'sindeki şekillerin numarası. Oyunda nerede durdukları adlarından bellidir.
+RESIMLER = {"pencere": ("StoreMC", 980), "kapat": ("closeButt", 77), "kart": ("GiftButtonMC", 3221), "dugme": ("buttonAnim", 450),
+            "serit": ("PanelCollection", 251), "c": ("IconResourcesMC", 23), "g": ("IconResourcesMC", 26), "f": ("IconResourcesMC", 29),
+            "w": ("IconResourcesMC", 31), "s": ("IconResourcesMC", 33), "nufus": ("topRight", 295), "seviye": ("experienceBar", 309),
+            "sure": ("IconResourcesMC", 51)}
 TARLA = "122"  # Constants.SUBCATFUNC_BUILDING_FARM: assignZIndex tarlayı 20000 geriye alır
 ARAZI = 1000  # Expandable Land; 1001... kutup, çöl gibi öbür zeminler (haritanın "skin" alanı)
 _kilitler, _kilit = {}, threading.Lock()
@@ -90,6 +97,48 @@ def _yaz(ad, yazan):
         raise
 
 
+def arayuz_resmi(ad):
+    """Pencere zemini: şeklin en büyük parçası, düz saydamlıkla (Godot'nun StyleBoxTexture'ı önceden çarpılmışı beklemez)."""
+    yol = os.path.join(CIZIM_DIR, f"resim-{ad}.png")
+    if not os.path.isfile(yol):
+        from oyun import cizim_boya
+        from oyun.cizim import Cizim
+        with open(varlik_yolu(ISTEMCI_YOLU), "rb") as d:
+            c = Cizim(d.read())
+        no = RESIMLER[ad][1]
+        c.film[-1] = {"etiket": {}, "kare": [[{"no": no, "m": [1, 0, 0, 1, 0, 0], "bas": 0}]]}
+        c.ad[ad] = -1
+        bilgi, sayfalar = cizim_boya.paketle(c, ad)
+        s, x, y, en, boy = max(bilgi["parca"], key=lambda p: p[3] * p[4])[:5]
+        os.makedirs(CIZIM_DIR, exist_ok=True)
+        _yaz(os.path.basename(yol), lambda d: cizim_boya.carpmayi_geri_al(sayfalar[s].crop((x, y, x + en, y + boy))).save(d, "PNG"))
+    return yol
+
+
+@app.route("/godot/resim/<ad>.png")
+def godot_resim(ad):
+    return send_file(arayuz_resmi(ad)) if ad in RESIMLER else ("", 404)
+
+
+@app.route("/godot/kucuk/<ad>.jpg")
+def godot_kucuk(ad):
+    """Oyunun dükkânda ve depoda gösterdiği küçük resim (buildingthumbs)."""
+    yol = varlik_yolu(f"buildingthumbs/{ad}.jpg")
+    return send_file(yol) if yol else ("", 404)
+
+
+@app.route("/godot/dukkan")
+def godot_dukkan():
+    _, kayit = _oturumdaki_kayit()
+    if kayit is None:
+        return {"hata": "Önce imparatorluğa girilmeli."}, 401
+    ayar = get_client_game_config(OYUN_DILI)
+    d = dukkan.dukkan(kayit, 0, ayar)
+    binalar = {i["id"]: i for i in ayar["items"]}
+    d["tanim"] = {str(n): tanim_satiri(binalar[str(n)], binalar) for n in [u["no"] for u in d["urun"]] + [x[0] for x in d["depo"]]}
+    return d
+
+
 @app.route("/godot/cizim/<dosya>")
 def godot_cizim(dosya):
     ad = dosya.rsplit(".", 2 if dosya.endswith(".png") else 1)[0]
@@ -148,6 +197,7 @@ def ic_kare(esya, bina, sosyal, simdi, degiskenler=()):
 # Oyunun kendi yazıları (Language sabitleri ALERT_CANT_MOVE_TRAINING, ALERT_CANT_STORE_TRAINING, ALERT_TOWNHALL_STORAGE,
 # AVISO_NIVEL_MEJORAR, INFO_*_PLURAL)
 YAZILAR = {"egitimde_tasinmaz": 1630, "egitimde_kalkmaz": 1632, "konak_kalkmaz": 1784, "seviye_yetmez": 161,
+           "yer_yok": 160, "nufus_dolu": 159, "kule_dolu": 1863,
            "g": 311, "f": 313, "w": 315, "s": 317, "c": 319}
 KONAK = "135"  # SUBCATFUNC_BUILDING_TOWNHALL
 
@@ -169,10 +219,16 @@ def yukseltme(bina, binalar):
     return yeni and [int(yeni["id"]), int(yeni["cost"] or 0), yeni["cost_type"], int(yeni["min_level"] or 0), yeni["type"]]
 
 
+def tanim_satiri(i, binalar):
+    return [i["img_name"], i["name"], i["type"], int(i["width"]), int(i["height"]), float(i["velocity"] or 0),
+            -20000 if i["subcat_functional"] == TARLA else 0, KAYNAK_KARESI.get(i.get("collect_type"), 0), hasat_odunu(i),
+            max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK, yukseltme(i, binalar), i["subcat_functional"]]
+
+
 def koy_bilgisi(kayit, harita_no=0):
     """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare, hazır olma anı, içindeki birim, hazırken iç kare,
-    meşgul]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı,
-    yükseltme]}."""
+    meşgul, eğitim]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı,
+    yükseltme, işlevi]}."""
     harita = kayit["maps"][harita_no]
     ayar = get_client_game_config(OYUN_DILI)
     binalar = {i["id"]: i for i in ayar["items"]}
@@ -181,20 +237,17 @@ def koy_bilgisi(kayit, harita_no=0):
     simdi = timestamp_now()
     kuyruklar = kayit.get("privateState", {}).get("barracksQueues")
     esya = [[int(e[0]), int(e[1]), int(e[2]), int(e[3] or 0),
-             *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler), mesgul(e, kuyruklar)] for e in harita["items"]]
+             *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler), mesgul(e, kuyruklar),
+             dukkan.egitim(e, binalar.get(str(e[0])), harita, kuyruklar, binalar)] for e in harita["items"]]
     arazi = str(ARAZI + int(harita.get("skin") or 0))
     gerekli = {str(e[0]) for e in esya} | {arazi}
-    tanim = {}
-    for kimlik in gerekli & set(binalar):
-        i = binalar[kimlik]
-        tanim[kimlik] = [i["img_name"], i["name"], i["type"], int(i["width"]), int(i["height"]), float(i["velocity"] or 0),
-                         -20000 if i["subcat_functional"] == TARLA else 0, KAYNAK_KARESI.get(i.get("collect_type"), 0),
-                         hasat_odunu(i), max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK,
-                         yukseltme(i, binalar)]
+    tanim = {kimlik: tanim_satiri(binalar[kimlik], binalar) for kimlik in gerekli & set(binalar)}
     metinler = {int(m["id"]): m["text"] for m in ayar["localization_strings"]}
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
             "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
+            "kuyruk_no": max([int(k) for k in kuyruklar or {} if str(k).isdigit()], default=0),
+            "nufus": dukkan.nufus(harita, kuyruklar, binalar), "azami_nufus": dukkan.EN_COK_NUFUS,
             "yazi": {k: " ".join(metinler[n].split()) for k, n in YAZILAR.items()}}
 
 
@@ -236,4 +289,4 @@ def godot_komut():
     with save_lock:
         command(uid, veri)
         koy = koy_bilgisi(kayit)
-        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi")}
+        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no")}

@@ -2,15 +2,13 @@ class_name Yapi
 extends Figur
 ## Duran yapı. Üretimi bitince üstünde oyunun "topla" simgesi durur.
 
-var no := 0
-var tx := 0
-var ty := 0
 var hazir := 0.0 # üretimin biteceği an (sunucu saati), 0: üretmez
 var birim := 0 # içindeki işçi sayısı
 var odun := 0 # hasatta harcanan
-var boyut := Vector2i.ONE # kapladığı kareler: (tx, ty) ve ondan geriye
 var mesgul := 0 # 1: asker eğitiyor, 2: yapımı sürüyor
 var konak := false
+var islev := "" # subcat_functional
+var egitim: Variant # {birim, ad, bedel, tur, yemek, sure, adet, baslangic, kuyruk...} ya da null
 var yonler := 1
 var yukseltme: Variant # [yeni no, bedel, kaynak, en düşük seviye, tür] ya da null
 var _geri := 0.0 # tarla haritanın en altındadır
@@ -32,6 +30,7 @@ func basla(e: Array, t: Array) -> void:
 	yonler = int(t[9])
 	konak = t[10]
 	yukseltme = t[11]
+	islev = str(t[12])
 	if float(t[6]) < 0.0:
 		_yukseklik = 0.5
 	guncelle(e)
@@ -43,19 +42,18 @@ func guncelle(e: Array) -> void:
 	hazir = float(e[5])
 	birim = int(e[6])
 	mesgul = int(e[8])
+	egitim = e[9]
 
 
-func kareler(x := tx, y := ty) -> Array[Vector2i]:
-	var r: Array[Vector2i] = []
-	for i in boyut.x:
-		for j in boyut.y:
-			r.append(Vector2i(x - i, y - j))
-	return r
+## Kuyruğun bitmesine kalan saniye (BuildingQueueData/get remainingSeconds)
+func egitim_kalan(simdi: float) -> float:
+	var n := int(egitim.adet)
+	return maxf(0.0, float(egitim.baslangic) + n * float(egitim.sure) - simdi) if n > 0 else 0.0
 
 
 ## Utils$/assignZIndex
 func sirasi(x := tx, y := ty) -> float:
-	return 20000.0 + 100.0 * (x + y - boyut.x) + _geri
+	return super(x, y) + _geri
 
 
 ## IsoElement/changeDirection

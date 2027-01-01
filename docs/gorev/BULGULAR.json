@@ -656,6 +656,32 @@
       "pr": null,
       "onay": null,
       "notlar": "İçinde birlik olan ya da asker eğiten yapı yükseltilmez (istemci içindekileri siler). İşçili tarla da bu yüzden yükseltilemiyor; istemcinin ne yaptığı okunmadı."
+    },
+    {
+      "id": "GOD-09",
+      "baslik": "Godot köyünde dükkân ve depo: oyunun parşömen penceresi, yapı sınırları, haritaya yerleştirme, depodan satış (G2)",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Liste BuildingWindow/createButtons, sınırlar Base/checkBuildingConstructionLimit, yerleştirme Base/mouseUsed ve sendPlaceItemCmd. Masaüstü Godot'ta Kule I alındı: 125 taş gitti, 13 xp geldi; depodan Sarı Çiçekler kondu.",
+      "test": "tests/test_dukkan.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Dokununca hemen kurmaz: istemciden farklı olarak \"Kur\" düğmesi ister (parmakla yanlış yere para gitmesin). Açılışta depoda olan eşya hediye sayılır ve xp verir (Base/setGifts @124), o oturumda kaldırılan vermez."
+    },
+    {
+      "id": "GOD-10",
+      "baslik": "Godot köyünde asker eğitimi: kuyruk, çıkarma, nakitle bitirme, nüfus sayacı (G2)",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "IsoBuilding/UnitTrainingStart, OnTrainingTimer, PlayerStatus/updatePopulation, IsoEngine/encontrarTileProximaLibre. Masaüstü Godot'ta Kışla IV'te 2 Güçlü Kılıççı: 600 altın ve 1200 erzak gitti, 1 nakitle bitti, ikisi haritaya çıktı, nüfus 129'dan 131'e.",
+      "test": "tests/test_dukkan.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Ruh Karıştırıcı'nın kendi penceresi G5'te. Birlik açık olmayan araziye çıkmaz (istemci yalnız karenin boşluğuna bakar)."
     }
   ]
 }

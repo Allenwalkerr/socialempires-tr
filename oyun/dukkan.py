@@ -1,0 +1,146 @@
+"""Dükkân, depo, nüfus ve asker eğitimi kuralları: Godot istemcisi için (docs/YOL_HARITASI_GODOT.md, G2).
+
+Oyunun 1.4.07 istemcisinde bu denetimler ekranda yapılır, sunucuya yalnızca sonuç gelir. Burada aynı kurallar bayt kodundan
+yazıldı: BuildingWindow/createButtons (liste ve sıra), Base/checkBuildingConstructionLimit (yapı sınırları),
+PlayerStatus/updatePopulation (nüfus), IsoBuilding/UnitTrainingStart (eğitim).
+"""
+
+from oyun.config import get_item_from_id
+from oyun.komutlar import KUYRUK_SINIRI, RUH_KARISTIRICI, egitim_bedeli, egitim_suresi
+
+EN_COK_NUFUS = 175  # Config.MAX_POPULATION; harikalar üstüne eklenir
+HARIKA, ULU_KILISE = "5", 470  # Constants.CAT_WONDER, ID_BUILDING_WONDER_SOCIAL
+EV, HAMAM, KULE, PAZAR, KARTAL, SUR = "111", 230, "211", "132", "136", "221"  # SUBCATFUNC_BUILDING_* (HAMAM: ID_BUILDING_BATHS)
+KULE_SINIRI = 10  # Config.MAX_TOWERS_PER_BIGTILE: açık her arazi için
+KOYUN, INEK = (11, 190, 191), (12, 192, 193)  # BuildingLimits
+SINIRSIZ_BIRLIK = (615, 635)  # ID_UNIT_MUMMY, ID_UNIT_ENT
+# Aynı numaradan en çok bu kadar (Base/checkBuildingConstructionLimit @685-2280)
+EN_COK = {no: 1 for no in (
+    5, 6, 7, 13, 14, 15, 16, 17, 18, 77, 78, 79, 202, 203, 204, 205, 300, 301, 302, 312, 313, 314, 315, 316, 317, 318, 319, 320,
+    22, 24, 25, 150, 151, 197, 212, 218, 220, 221, 222, 223, 224, 226, 229, 231, 232, 233, 234, 244, 261, 262, 266, 271, 299,
+    325, 343, 344, 352, 363, 366, 378, 387, 389, 397, 415, 428, 430, 470, 486, 1232, 1233, 1255, 1283, 1284, 1299, 1316, 1345,
+    1346, 1372, 1394, 1405, 1441, 1463, 1499)}
+EN_COK[RUH_KARISTIRICI] = 2
+EN_COK[226] = 3  # ID_BUILDING_HATCHERY
+
+
+def _tam(x):
+    try:
+        return int(float(x or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _icindekiler(e):
+    return e[6] if len(e) > 6 and isinstance(e[6], list) else []
+
+
+def kuyrugu(e, kuyruklar):
+    """Yapının eğitim kuyruğu {"ts", "amount", "unit"} ya da None (attrs.bq)."""
+    ozellik = e[7] if len(e) > 7 and isinstance(e[7], dict) else {}
+    k = kuyruklar.get(str(ozellik.get("bq"))) if isinstance(kuyruklar, dict) else None
+    return k if isinstance(k, dict) and _tam(k.get("amount")) > 0 else None
+
+
+def nufus(harita, kuyruklar, binalar):
+    """[şimdiki, en çok]. Birlikler, yapıların içindekiler ve eğitim kuyruğu sayılır; yapıların verdiği en çok 175'tir, harikalar
+    ayrıca eklenir (IsoEngine/addElement @405-446, getAdditionalPopulation)."""
+    simdiki = veren = ek = 0
+    for e in harita["items"]:
+        b = binalar.get(str(e[0]))
+        if b is None:
+            continue
+        if b["type"] == "u":
+            simdiki += _tam(b["population"])
+            continue
+        n = _tam(b["population"])
+        k = kuyrugu(e, kuyruklar)
+        if k:
+            simdiki += _tam(k["amount"]) * _tam(binalar.get(str(k.get("unit")), {}).get("population"))
+        sayi = 0
+        if n > 0 or _tam(b["unit_capacity"]) > 0:
+            veren += n
+            simdiki += sum(_tam(binalar.get(str(i), {}).get("population")) for i in _icindekiler(e) if not isinstance(i, (list, dict)))
+            sayi += b["category_id"] == HARIKA
+        if int(e[0]) == ULU_KILISE:
+            sayi += 1
+            ek += sayi * 10 * _tam(harita.get("increasedPopulation"))  # globals.POPULATION_INCREASE
+        ek += sayi * n
+    return [simdiki, min(EN_COK_NUFUS, veren) + ek]
+
+
+def engel(bina, harita, binalar, ayar, yazi, nufus_=(0, 10 ** 9)):
+    """Alınamıyorsa oyunun kendi uyarısı, alınabiliyorsa "". Kulelerin arazi başına sınırı yere bağlıdır, onu Godot denetler."""
+    no, alt = int(bina["id"]), bina["subcat_functional"]
+    sayilar = {}
+    for e in harita["items"]:
+        sayilar[int(e[0])] = sayilar.get(int(e[0]), 0) + 1
+
+    def altsayi(aranan, haric=()):
+        return sum(n for k, n in sayilar.items() if k not in haric and binalar.get(str(k), {}).get("subcat_functional") == aranan)
+
+    if bina["type"] == "u":
+        n = _tam(bina["population"])
+        if n > 0 and nufus_[0] + n > nufus_[1]:
+            return yazi("AVISO_TOPE_ALOJAMIENTO")
+        sinir = _tam(bina.get("units_limit"))
+        if n > 0 and sinir and sayilar.get(no, 0) >= sinir and no not in SINIRSIZ_BIRLIK:
+            return yazi("AVISO_TOPE_UNIDADES")
+        return ""
+    if alt == KULE and altsayi(KULE) >= len(harita.get("expansions", [])) * KULE_SINIRI:
+        return yazi("AVISO_TOPE_TORRES").replace("#0#", str(KULE_SINIRI))
+    if alt == EV and no != HAMAM:
+        sinirlar = ayar["globals"].get("TOWNHALL_HOUSE_LIMIT") or {}
+        konak = next((binalar[str(k)] for k in sayilar if str(k) in sinirlar and str(k) in binalar), None)
+        if konak and altsayi(EV, (HAMAM,)) >= _tam(sinirlar[konak["id"]]):
+            return yazi("MAX_NUM_OF_HOUSES_REACHED").replace("#0#", konak["name"]).replace("#1#", str(sinirlar[konak["id"]])) \
+                + (yazi("MAX_NUM_OF_HOUSES_REACHED_UPGRADE") if _tam(konak["upgrades_to"]) > 0 else "")
+    for grup in (KOYUN, INEK):
+        if no in grup and sum(sayilar.get(k, 0) for k in grup) >= 1:
+            return yazi("POPUP_TOPE_EDIFICIOS_RANCH")
+    if alt in (PAZAR, KARTAL) and altsayi(alt) >= 1 or sayilar.get(no, 0) >= EN_COK.get(no, 10 ** 9):
+        return yazi("POPUP_TOPE_EDIFICIOS").replace("#0#", bina["name"])
+    return ""
+
+
+def dukkan(kayit, harita_no, ayar):
+    """{"kategori": [{id, ad, alt: [[id, ad]]}], "urun": [{no, ad, resim, kat, alt, bedel, tur, seviye, kilit, engel, tip, nufus}],
+    "depo": [[no, ad, resim, adet, tip]]}. Sıra: açıklar (önce nakitsizler), sonra seviyesi yetmeyenler, seviyesine göre."""
+    harita = kayit["maps"][harita_no]
+    binalar = {i["id"]: i for i in ayar["items"]}
+    metin = {m["name"]: " ".join(m["text"].split()) for m in ayar["localization_strings"]}
+    erken = kayit["privateState"].get("unlockedEarlyBuildings") or {}
+    seviye = _tam(harita.get("level"))
+    satilan = ("2", "4") if harita.get("race") == "t" else ("1", "3")
+    n = nufus(harita, kayit["privateState"].get("barracksQueues"), binalar)
+    kategoriler = [k for k in ayar["categories"].values() if k.get("id") is not None]
+    gosterilen = {str(k["id"]) for k in kategoriler}
+    urun = []
+    for b in ayar["items"]:
+        if b["in_store"] not in satilan or b["category_id"] not in gosterilen:
+            continue
+        kilit = _tam(b["min_level"]) > seviye and not erken.get(b["id"])
+        urun.append(((kilit, _tam(b["min_level"]) if kilit else b["cost_type"] == "c", _tam(b["display_order"])), {
+            "no": int(b["id"]), "ad": b["name"], "resim": b["img_name"], "kat": _tam(b["category_id"]), "alt": _tam(b["subcategory_id"]),
+            "bedel": _tam(b["cost"]), "tur": b["cost_type"], "seviye": _tam(b["min_level"]), "kilit": kilit, "tip": b["type"],
+            "engel": "" if kilit else engel(b, harita, binalar, ayar, metin.__getitem__, n), "nufus": _tam(b["population"])}))
+    urun.sort(key=lambda x: x[0])
+    depo = [[i, binalar[str(i)]["name"], binalar[str(i)]["img_name"], a, binalar[str(i)]["type"]]
+            for i, a in enumerate(kayit["privateState"].get("gifts") or []) if _tam(a) > 0 and str(i) in binalar]
+    return {"kategori": [{"id": int(k["id"]), "ad": k["name"], "alt": [[int(a["id"]), a["name"]] for a in k["sub"]]} for k in kategoriler],
+            "urun": [u for _, u in urun], "depo": depo}
+
+
+def egitim(e, bina, harita, kuyruklar, binalar):
+    """Asker eğiten yapı: {birim, ad, resim, bedel, tur, yemek, sure, nufus, adet, baslangic, kuyruk, xp}; eğitmiyorsa None.
+    Ruh Karıştırıcı'nın kendi penceresi vardır."""
+    if bina is None or bina["type"] != "b" or _tam(bina.get("trains")) <= 0 or int(e[0]) == RUH_KARISTIRICI or str(bina["trains"]) not in binalar:
+        return None
+    b = binalar[str(bina["trains"])]
+    bedel, yemek = egitim_bedeli(harita, b)
+    k = kuyrugu(e, kuyruklar)
+    ozellik = e[7] if len(e) > 7 and isinstance(e[7], dict) else {}
+    return {"birim": int(b["id"]), "ad": b["name"], "resim": b["img_name"], "bedel": bedel, "tur": b["cost_type"],
+            "yemek": 0 if b["subcat_functional"] == "71" else yemek, "sure": egitim_suresi(get_item_from_id(int(b["id"]))), "nufus": _tam(b["population"]),
+            "adet": _tam(k["amount"]) if k else 0, "baslangic": _tam(k["ts"]) if k else 0, "kuyruk": str(ozellik.get("bq") or ""),
+            "sinir": KUYRUK_SINIRI}

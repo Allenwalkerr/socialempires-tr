@@ -6,9 +6,12 @@ Beklenen değerlerin kaynağı istemcinin bayt kodudur (1.4.07): IsoElement/setG
 
 import os
 import struct
+import tempfile
 import unittest
 import zlib
 from unittest import mock
+
+from PIL import Image
 
 from ortak import KomutTesti
 
@@ -60,6 +63,12 @@ class Uclar(unittest.TestCase):
         with mock.patch.object(godot, "cizim_paketi", side_effect=AssertionError("ad denetlenmedi")):
             for ad in ("..%2f..%2fserver.json", "a.b.json", ".json", "castillo333.swf", "a%2fb.0.png", "a b.json"):
                 self.assertEqual(c.get("/godot/cizim/" + ad).status_code, 404, ad)
+
+    def test_resim_adi_denetlenir(self):
+        c = app.test_client()
+        for ad in ("resim/yok.png", "resim/..%2fx.png", "kucuk/..%2f..%2fserver.jpg"):
+            self.assertEqual(c.get("/godot/" + ad).status_code, 404, ad)
+        self.assertEqual(c.get("/godot/dukkan").status_code, 401)
 
     def test_koy_bilgisi(self):
         """Tanımsız eşya köyü bozmaz; tarla istemcideki gibi 20000 geriye alınır; zemin "skin" alanına göredir."""
@@ -121,6 +130,16 @@ class Simgeler(unittest.TestCase):
         for k in (no, c.ad["BotonMove_MC"], godot._icinden(c, *godot.ARAYUZ["BotonDepo"])):
             self.assertEqual(len(c.film[k]["kare"]), 4)  # DefineButton2: duruş, üstünde, basılı, dokunma alanı
             self.assertTrue(c.film[k]["kare"][0])
+
+
+    def test_pencere_zeminleri(self):
+        """StoreMC'nin zemini 665x457'lik tek resimdir (şekil 980); köşesi opak, kartların dışı saydam kalır."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            with Image.open(godot.arayuz_resmi("pencere")) as r:
+                self.assertEqual((r.size, r.mode), ((665, 457), "RGBA"))
+                self.assertEqual(r.getpixel((332, 228))[3], 255)
+            for ad in godot.RESIMLER:
+                self.assertTrue(os.path.getsize(godot.arayuz_resmi(ad)) > 200, ad)
 
 
 class Komut(KomutTesti):
@@ -282,6 +301,11 @@ class Paket(unittest.TestCase):
         sayfa, x, y, en, boy = self.bilgi["parca"][self.bilgi["sekil"][1][0]][:5]
         self.assertTrue(40 <= en <= 42 and 40 <= boy <= 42, (en, boy))
         self.assertEqual(self.sayfalar[sayfa].getpixel((x + 20, y + 20)), (255, 0, 0, 255))
+
+    def test_carpma_geri_alinir(self):
+        r = Image.new("RGBA", (1, 1), (200, 100, 50, 128))
+        g = cizim_boya.carpmayi_geri_al(cizim_boya.onceden_carp(r)).getpixel((0, 0))
+        self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(g, (200, 100, 50, 128))), g)
 
     def test_dev_sekil_sayfaya_sigar(self):
         self.assertLessEqual(cizim_boya._olcek([0, 0, 8000, 100], 2) * 8000, cizim_boya.SAYFA)

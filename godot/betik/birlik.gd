@@ -17,6 +17,8 @@ func basla(k: Node2D, yer: Vector2, hiz_: float) -> void:
 	koy = k
 	ev = Vector2i(yer)
 	kare = ev
+	tx = ev.x
+	ty = ev.y
 	hiz = 30.0 * hiz_ # IsoUnit/updateMove: her karede uzun eksende `velocity` piksel, saniyede 30 kare
 	faz = randi() % 97 # hepsi aynı anda aynı adımı atmasın
 	bekleme = randf_range(1.0, 12.0)

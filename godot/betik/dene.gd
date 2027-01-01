@@ -82,6 +82,51 @@ func _ready() -> void:
 			await _bas(koy.arayuz._dugmeler["BotonDepo"][1].position + Vector2(40, -10))
 			await get_tree().create_timer(1.0).timeout
 		await _foto(A[1] + "3.png")
+	elif A[0] == "dukkan": # dene dukkan <önek> <no>: dükkânı açar, alır, yerleştirir; depoyu açar, yerleştirir; asker eğitir
+		await _foto(A[1] + "0.png")
+		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "1.png")
+		print("once ", JSON.stringify(koy.kaynak), koy.veri.nufus)
+		var u: Dictionary = koy.arayuz.pencere.veri.urun.filter(func(q: Dictionary) -> bool: return int(q.no) == int(A[2]))[0]
+		print(u)
+		koy.arayuz.pencere._urune_bas(u)
+		await get_tree().create_timer(2.0).timeout
+		await _foto(A[1] + "2.png")
+		print("yer ", koy._tasima_yeri)
+		await _bas(koy.arayuz._kur.kur.get_center())
+		await get_tree().create_timer(1.0).timeout
+		print("sonra ", JSON.stringify(koy.kaynak), koy.veri.nufus, " taşınan ", koy.tasinan)
+		if koy.tasinan:
+			await _bas(koy.arayuz._kur.vazgec.get_center())
+		await _bas(koy.arayuz._sabit["GiftButtonGraphic"][1].position + Vector2(50, -20))
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "3.png")
+		if A.size() > 3: # depodan
+			koy.yerlestirmeye_basla(int(A[3]), true)
+			await get_tree().create_timer(1.5).timeout
+			await _bas(koy.arayuz._kur.kur.get_center())
+			await get_tree().create_timer(1.0).timeout
+			print("depodan ", JSON.stringify(koy.kaynak), koy.veri.nufus)
+		koy.arayuz.pencere.kapat()
+		if A.size() > 4: # eğitim
+			var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(A[4]))[0]
+			koy.merkez = y.position
+			koy.olcek = 1.0
+			koy.secili = y
+			koy.arayuz.goster(y.isim)
+			koy._dugmeleri_goster()
+			await _foto(A[1] + "4.png")
+			var n: int = koy.figurler.size()
+			for i in 2:
+				await _bas((koy.arayuz.egitim.alanlar[1][0] as Rect2).get_center())
+			await get_tree().create_timer(0.7).timeout
+			await _foto(A[1] + "5.png")
+			print("eğitimde ", y.egitim, koy.kaynak, koy.veri.nufus)
+			await _bas((koy.arayuz.egitim.alanlar[3][0] as Rect2).get_center())
+			await get_tree().create_timer(1.5).timeout
+			await _foto(A[1] + "6.png")
+			print("bitti ", y.egitim.adet, " figür ", n, " -> ", koy.figurler.size(), koy.kaynak, koy.veri.nufus)
 	elif A[0] == "olcum":
 		koy.olcek = float(A[1]) if A.size() > 1 else 1.0
 		var t0 := Time.get_ticks_usec()

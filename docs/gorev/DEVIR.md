@@ -9,15 +9,16 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
   sürümü G6'ya kadar silinmez, oynanan oyun odur.
 - #100, #101, #102 ve #103 birleşti; açık PR yok. B1'in son adımı sahibinde: imza anahtarını GitHub'a eklemek (`ANDROID.md`).
 - G1 bu dalda (`claude/nifty-turing-e7zrrw`): köy kayıttan açılıyor (GOD-01), çizimleri cihazdaki sunucu çeviriyor (GOD-02).
-  Ana ekrandaki "Godot" düğmesiyle açılır; gezme, toplama, taşıma, çevirme, depoya kaldırma ve yükseltme var.
+  Ana ekrandaki "Godot" düğmesiyle açılır; gezme, toplama, taşıma, çevirme, depoya kaldırma, yükseltme, dükkân, depo ve asker
+  eğitimi var (GOD-09, GOD-10).
 - Son yayımlanan APK'lar geçici anahtarla imzalı: yenisini kurmak için eskisi kaldırılır, önce köy yedeklenir.
 
 ## Sıradaki adım
 
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
-2. **Önce:** mobil koşusu 53148630863 (57cdf27) geçtiyse tablet APK'sını sahibine gönder. Sonra G2: depodan haritaya koyma, dükkân,
-   asker eğitimi; gündüz/gece ışığı (denemede var: `claude/godot-deneme`), çeviricinin eksikleri (GOD-03).
-3. Sahibi "tamam" derse G2: kaynak toplama, kurma, taşıma, mağaza.
+2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, dost pazarları 266/352, Yuvarlak Masa 389,
+   kapı ölçümü), G3 savaş, G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).
+3. Android koşusu 53184986838 (1c9af6b) Godot köyünü emülatörde açıyor: sonucuna bak.
 4. Belge işleri (kod yok, sahibinin isteği): oynanış incelemesi, hikâyenin doğrulanması, biyomlar; sözleri
    `claude/godot-deneme` dalında `godot-deneme/SIRADA.md`.
 

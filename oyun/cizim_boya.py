@@ -29,6 +29,11 @@ def onceden_carp(r):
     return Image.merge("RGBA", (*k.split(), a))
 
 
+def carpmayi_geri_al(r):
+    """`onceden_carp`ın tersi: düz saydamlıklı PNG isteyenler için."""
+    return Image.frombytes("RGBa", r.size, r.tobytes()).convert("RGBA")
+
+
 def resim(c, no):
     """Dosyadaki resmin önceden çarpılmış RGBA hâli."""
     r = c.resim[no]
