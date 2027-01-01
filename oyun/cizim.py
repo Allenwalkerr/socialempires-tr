@@ -360,6 +360,8 @@ class Cizim:
                         s = v.index(b"\0", j + 2)
                         self.ad[v[j + 2:s].decode("utf-8", "replace")] = v[j] | v[j + 1] << 8
                         j = s + 1
+                elif tur == 34:
+                    self._dugme(a, z)
                 elif tur in (46, 84):
                     self.eksik.add("biçim değiştiren şekil")
                 elif tur in (11, 33, 37):
@@ -367,6 +369,27 @@ class Cizim:
             except (IndexError, ValueError, struct.error) as hata:
                 self.eksik.add("etiket %d okunamadı: %s" % (tur, hata))
         return {"kare": kareler, "etiket": etiket}
+
+    def _dugme(self, i, son):
+        """DefineButton2: dört kareli film sayılır (duruş, üstünde, basılı, dokunma alanı)."""
+        v, haller = self.v, [{}, {}, {}, {}]
+        b = _Bit(v, i + 5)
+        while (f := b.bayt()) and b.p < son * 8:
+            no, derin = b.u16(), b.u16()
+            y = {"no": no, "m": b.matris(), "r": b.renk_donusumu(), "bas": 0}
+            if f & 16:
+                b.hizala()
+                self._suzgec(b)
+                self.eksik.add("süzgeç")
+            if f & 32:
+                kip = b.bayt()
+                if kip > 1:
+                    y["karisim"] = kip
+                    self.eksik.add("karışım %d" % kip)
+            for h in range(4):
+                if f >> h & 1:
+                    haller[h][derin] = y
+        self.film[v[i] | v[i + 1] << 8] = {"kare": [[h[d] for d in sorted(h)] for h in haller], "etiket": {}}
 
     def _yerlestir(self, tur, i, liste, kare):
         v = self.v

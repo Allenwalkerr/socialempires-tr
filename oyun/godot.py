@@ -24,7 +24,10 @@ from oyun.yokken import DOGAL_KAYNAKLAR, uretim_suresi
 
 PAKET_SURUMU = 3  # cizim.py ya da cizim_boya.py çıktısı değişince artar: eski paketler yeniden üretilir
 CIZIM_DIR = os.path.join(INDIRILEN_DIR, "godot-cizim-%d" % PAKET_SURUMU)
-ARAYUZ = {"IconCollect", "IconResourcesMC"}  # istemcinin kendi SWF'sindeki simgeler
+# İstemcinin kendi SWF'sindeki simgeler; adı olmayanlar içinde durdukları parçalardan bulunur. Seçili yapının menüsünde
+# (menuTools) satış yoktur: 1.4.07'de satış depodan yapılır.
+ARAYUZ = {"IconCollect": (), "IconResourcesMC": (), "BotonMove_MC": (), "BotonFlip_MC": (),
+          "BotonDepo": ("EP_House_MC", "menuTools", "btPutInStorage")}
 TARLA = "122"  # Constants.SUBCATFUNC_BUILDING_FARM: assignZIndex tarlayı 20000 geriye alır
 ARAZI = 1000  # Expandable Land; 1001... kutup, çöl gibi öbür zeminler (haritanın "skin" alanı)
 _kilitler, _kilit = {}, threading.Lock()
@@ -56,12 +59,23 @@ def cizim_paketi(ad):
         from oyun import cizim_boya
         from oyun.cizim import Cizim
         with open(kaynak, "rb") as d:
-            bilgi, sayfalar = cizim_boya.paketle(Cizim(d.read()), ad, betik=_betik(ad))
+            c = Cizim(d.read())
+        if ARAYUZ.get(ad):
+            c.ad[ad] = _icinden(c, *ARAYUZ[ad])
+        bilgi, sayfalar = cizim_boya.paketle(c, ad, betik=_betik(ad))
         os.makedirs(CIZIM_DIR, exist_ok=True)
         for i, s in enumerate(sayfalar):
             _yaz(f"{ad}.{i}.png", lambda d, s=s: s.save(d, "PNG", compress_level=1))
         _yaz(ad + ".json", lambda d: d.write(json.dumps(bilgi, separators=(",", ":")).encode()))  # en son: varsa paket tamdır
     return yol
+
+
+def _icinden(c, kok, *adlar):
+    """Adı verilen simgenin ilk karesinde, verilen adla duran parçanın numarası."""
+    no = c.ad[kok]
+    for ad in adlar:
+        no = next(y["no"] for y in c.film[no]["kare"][0] if y.get("ad") == ad)
+    return no
 
 
 def _yaz(ad, yazan):
@@ -130,17 +144,33 @@ def ic_kare(esya, bina, sosyal, simdi, degiskenler=()):
     return 1
 
 
+# Oyunun kendi yazıları (Language sabitleri ALERT_CANT_MOVE_TRAINING, ALERT_CANT_STORE_TRAINING, ALERT_TOWNHALL_STORAGE)
+YAZILAR = {"egitimde_tasinmaz": 1630, "egitimde_kalkmaz": 1632, "konak_kalkmaz": 1784}
+KONAK = "135"  # SUBCATFUNC_BUILDING_TOWNHALL
+
+
+def mesgul(esya, kuyruklar):
+    """1: asker eğitiyor (bTrainingUnit), 2: yapımı sürüyor (fauxBar). AbstractEpIsoElement/moveItem, putItemInStorage
+    bu hâldeyken iş yapmaz."""
+    ozellik = esya[7] if len(esya) > 7 and isinstance(esya[7], dict) else {}
+    kuyruk = kuyruklar.get(str(ozellik.get("bq"))) if isinstance(kuyruklar, dict) else None
+    if isinstance(kuyruk, dict) and int(kuyruk.get("amount") or 0) > 0:
+        return 1
+    return 2 if ozellik.get("si") is not None else 0
+
+
 def koy_bilgisi(kayit, harita_no=0):
-    """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare, hazır olma anı, içindeki birim, hazırken iç kare]; tanim: {id: [çizim, ad,
-    tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu]}."""
+    """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare, hazır olma anı, içindeki birim, hazırken iç kare,
+    meşgul]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı]}."""
     harita = kayit["maps"][harita_no]
     ayar = get_client_game_config(OYUN_DILI)
     binalar = {i["id"]: i for i in ayar["items"]}
     sosyal = {int(s["id"]) for s in ayar["social_items"]}
     degiskenler = {int(i) for i in ayar["globals"].get("COLLECT_VARIABLE_IDS") or []}
     simdi = timestamp_now()
+    kuyruklar = kayit.get("privateState", {}).get("barracksQueues")
     esya = [[int(e[0]), int(e[1]), int(e[2]), int(e[3] or 0),
-             *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler)] for e in harita["items"]]
+             *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler), mesgul(e, kuyruklar)] for e in harita["items"]]
     arazi = str(ARAZI + int(harita.get("skin") or 0))
     gerekli = {str(e[0]) for e in esya} | {arazi}
     tanim = {}
@@ -148,10 +178,12 @@ def koy_bilgisi(kayit, harita_no=0):
         i = binalar[kimlik]
         tanim[kimlik] = [i["img_name"], i["name"], i["type"], int(i["width"]), int(i["height"]), float(i["velocity"] or 0),
                          -20000 if i["subcat_functional"] == TARLA else 0, KAYNAK_KARESI.get(i.get("collect_type"), 0),
-                         hasat_odunu(i)]
+                         hasat_odunu(i), max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK]
+    metinler = {int(m["id"]): m["text"] for m in ayar["localization_strings"]}
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
-            "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no}
+            "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
+            "yazi": {k: " ".join(metinler[n].split()) for k, n in YAZILAR.items()}}
 
 
 def _hal(esya, bina, sosyal, simdi, degiskenler):

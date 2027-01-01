@@ -4,7 +4,11 @@ extends CanvasLayer
 
 const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC karesi, 0'dan (GameStatic/typeCostToFrame - 1)
 
+const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola"} # oyunun yapı menüsü (menuTools)
+
 var ana: Node2D
+var _dugmeler := {} # ad -> [Figur, Label]
+var _dugme_acik := false
 var _sayi := {} # kaynak -> [Label, Figur]
 var fps_y: Label
 var etiket: Label
@@ -124,7 +128,7 @@ func boyut(b: Vector2) -> void:
 		var g := Rect2(DisplayServer.get_display_safe_area())
 		pay = Vector4(g.position.x, g.position.y, b.x - g.end.x, b.y - g.end.y).max(Vector4.ZERO)
 	durum.size = Vector2(b.x, 40 * kat)
-	durum.position = Vector2(0, b.y / 2.0)
+	durum.position = Vector2(0, b.y - pay.w - 160 * kat) # düğmelerin üstü
 	var x := 12 * kat + pay.x
 	for k: String in _sayi:
 		var l: Label = _sayi[k][0]
@@ -138,9 +142,71 @@ func boyut(b: Vector2) -> void:
 		f.scale = Vector2.ONE * minf(46 * kat / s.size.x, 38 * kat / s.size.y)
 		f.position = l.position + Vector2(26 * kat, l.size.y / 2.0) - s.get_center() * f.scale.x
 		x += 160 * kat
+	var i := 0
+	for a: String in _dugmeler: # 64 birim: en az 48 dp
+		var f: Figur = _dugmeler[a][0]
+		var l: Label = _dugmeler[a][1]
+		var s := f.cizim.sinir(f.hal, 0)
+		f.scale = Vector2.ONE * 64 * kat / maxf(s.size.x, s.size.y)
+		var orta := Vector2(b.x / 2.0 + (i - (_dugmeler.size() - 1) / 2.0) * 96 * kat, b.y - pay.w - 66 * kat)
+		f.position = orta - s.get_center() * f.scale.x
+		l.add_theme_font_override("font", yazi)
+		l.add_theme_font_size_override("font_size", roundi(18 * kat))
+		l.add_theme_constant_override("outline_size", roundi(6 * kat))
+		l.size = Vector2(96, 26) * kat
+		l.position = orta + Vector2(-48, 33) * kat
+		i += 1
 	fps_y.size = Vector2(114, 34) * kat
 	fps_y.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fps_y.position = Vector2(b.x - 130 * kat - pay.z, 10 * kat + pay.y)
+
+
+func dugmeleri_kur(cizimler: Dictionary) -> void:
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	for a: String in DUGMELER:
+		if cizimler.get(a) == null:
+			continue
+		var f := Figur.new()
+		f.kur(cizimler[a], 0)
+		f.use_parent_material = false
+		f.material = m
+		add_child(f)
+		var l := Label.new()
+		l.text = DUGMELER[a]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		add_child(l)
+		_dugmeler[a] = [f, l]
+	dugmeleri_goster(false)
+	boyut(get_viewport().get_visible_rect().size)
+
+
+func dugmeleri_goster(acik: bool) -> void:
+	_dugme_acik = acik
+	for a: String in _dugmeler:
+		for d: CanvasItem in _dugmeler[a]:
+			d.visible = acik
+
+
+## Taşırken yalnız vazgeçme düğmesi kalır.
+func tasima(acik: bool) -> void:
+	for a: String in _dugmeler:
+		for d: CanvasItem in _dugmeler[a]:
+			d.visible = _dugme_acik and (not acik or a == "BotonMove_MC")
+	if _dugmeler.has("BotonMove_MC"):
+		_dugmeler["BotonMove_MC"][1].text = "Vazgeç" if acik else DUGMELER["BotonMove_MC"]
+	bildir("Sürükle ya da yeni yerine dokun." if acik else "")
+
+
+## Noktadaki düğmenin adı, yoksa "".
+func dugme(nokta: Vector2) -> String:
+	for a: String in _dugmeler:
+		var l: Label = _dugmeler[a][1]
+		if l.visible and Rect2(l.position - Vector2(0, 66 * kat), Vector2(96, 96) * kat).has_point(nokta):
+			return a
+	return ""
 
 
 func goster(ad: String) -> void:

@@ -617,6 +617,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Dost pazarı (266, 352) ve Yuvarlak Masa (389) ayrı kuraldır, henüz yok. Hasat için odun yetmezse istemci tarlayı yıkar; Godot şimdilik yıkmaz, yazıyla haber verir. Aynı işlemi Ruffle'da da yapıp kayıtları karşılaştırmak (G2 kapısı) yapılmadı."
+    },
+    {
+      "id": "GOD-06",
+      "baslik": "Godot köyünde taşıma, çevirme ve depoya kaldırma; düğmeler oyunun kendi yapı menüsünden (G2)",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Çeşme (129) parmak hareketiyle (69,67)'den (66,70)'e taşındı, çevrildi, depoya kaldırıldı; kayıtta 404 eşya 403'e indi, depoda 1 çeşme. Kurallar: AbstractEpIsoElement/moveItem, flipItem, putItemInStorage; Base/onUnownedLand, checkOccupiedGrid.",
+      "test": "tests/test_godot.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "1.4.07'de seçili yapıyı doğrudan satma düğmesi yoktur (menuTools: btMove, btFlip, btPutInStorage); satış depodan yapılır. İstemci içinde birlik olan yapıyı depoya kaldırırken birliği siler; Godot kaldırtmaz. Depodan haritaya koyma henüz yok."
     }
   ]
 }

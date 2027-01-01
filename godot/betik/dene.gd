@@ -40,6 +40,41 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(A[1])
 		print("sonra ", JSON.stringify(koy.kaynak), " simge kalan ", koy.yapilar.filter(func(y: Yapi) -> bool: return y.simge != null).size())
+	elif A[0] == "yapi": # bir yapıyı parmakla taşır, çevirir, depoya kaldırır: dene yapi <önek> <no>
+		var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(A[2]) and q.birim == 0 and q.mesgul == 0)[0]
+		koy.olcek = 1.0
+		koy.merkez = y.position - Vector2(0, 60)
+		for i in 3:
+			await get_tree().process_frame
+		koy.secili = y
+		koy.arayuz.goster(y.isim)
+		koy.arayuz.dugmeleri_goster(true)
+		await _foto(A[1] + "1.png")
+		print("once ", [y.no, y.tx, y.ty, y.hal.x])
+		await _bas(koy.arayuz._dugmeler["BotonFlip_MC"][1].position + Vector2(40, -10))
+		await _bas(koy.arayuz._dugmeler["BotonMove_MC"][1].position + Vector2(40, -10))
+		var hedef := Vector2i.ZERO # en yakın boş yer
+		for r in range(3, 30):
+			for a in range(-r, r + 1):
+				for k: Vector2i in [Vector2i(y.tx + a, y.ty + r), Vector2i(y.tx + r, y.ty + a), Vector2i(y.tx + a, y.ty - r)]:
+					if hedef == Vector2i.ZERO and koy.yerlesir(y, k):
+						hedef = k
+		var t: Transform2D = koy.get_canvas_transform()
+		var tut := t * (y.position - Vector2(0, 30))
+		var son: Vector2 = tut + (koy.yer(hedef.x, hedef.y) - y.position) * koy.olcek
+		koy._parmak(0, tut, true)
+		for i in 10:
+			koy._surukle(0, tut.lerp(son, (i + 1) / 10.0))
+			await get_tree().process_frame
+		await _foto(A[1] + "2.png")
+		koy._parmak(0, son, false)
+		print("hedef ", hedef, " tutuldu ", koy.tasinan == null, " sonra ", [y.no, y.tx, y.ty, y.hal.x])
+		await get_tree().create_timer(1.0).timeout
+		if A.size() > 3:
+			koy.sec(koy.get_canvas_transform() * (y.position - Vector2(0, 30)))
+			await _bas(koy.arayuz._dugmeler["BotonDepo"][1].position + Vector2(40, -10))
+			await get_tree().create_timer(1.0).timeout
+		await _foto(A[1] + "3.png")
 	elif A[0] == "olcum":
 		koy.olcek = float(A[1]) if A.size() > 1 else 1.0
 		var t0 := Time.get_ticks_usec()
@@ -54,3 +89,15 @@ func _ready() -> void:
 		print("120 kare %.1f ms, betik ort %.2f en çok %.2f ms, çizim çağrısı %d, doku %.0f MB" % [(Time.get_ticks_usec() - t0) / 1000.0, islem / 120.0, en,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 	get_tree().quit()
+
+
+func _foto(ad: String) -> void:
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(ad)
+
+
+func _bas(nokta: Vector2) -> void:
+	koy._parmak(0, nokta, true)
+	await get_tree().process_frame
+	koy._parmak(0, nokta, false)

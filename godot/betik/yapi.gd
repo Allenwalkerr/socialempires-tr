@@ -8,6 +8,11 @@ var ty := 0
 var hazir := 0.0 # üretimin biteceği an (sunucu saati), 0: üretmez
 var birim := 0 # içindeki işçi sayısı
 var odun := 0 # hasatta harcanan
+var boyut := Vector2i.ONE # kapladığı kareler: (tx, ty) ve ondan geriye
+var mesgul := 0 # 1: asker eğitiyor, 2: yapımı sürüyor
+var konak := false
+var yonler := 1
+var _geri := 0.0 # tarla haritanın en altındadır
 var simge: Figur
 var _kaynak := 0
 var _yukseklik := 0.75 # Constants.DIST_ALTURA_TIRO; tarlada 0,5 (IsoElement/addIconoCollect @126-196)
@@ -21,6 +26,10 @@ func basla(e: Array, t: Array) -> void:
 	ty = int(e[2])
 	_kaynak = int(t[7])
 	odun = int(t[8])
+	boyut = Vector2i(int(t[3]), int(t[4]))
+	_geri = float(t[6])
+	yonler = int(t[9])
+	konak = t[10]
 	if float(t[6]) < 0.0:
 		_yukseklik = 0.5
 	guncelle(e)
@@ -31,6 +40,26 @@ func guncelle(e: Array) -> void:
 	_ic_hazir = int(e[7])
 	hazir = float(e[5])
 	birim = int(e[6])
+	mesgul = int(e[8])
+
+
+func kareler(x := tx, y := ty) -> Array[Vector2i]:
+	var r: Array[Vector2i] = []
+	for i in boyut.x:
+		for j in boyut.y:
+			r.append(Vector2i(x - i, y - j))
+	return r
+
+
+## Utils$/assignZIndex
+func sirasi(x := tx, y := ty) -> float:
+	return 20000.0 + 100.0 * (x + y - boyut.x) + _geri
+
+
+## IsoElement/changeDirection
+func cevir() -> void:
+	kareyi_sec((hal.x + 1) % yonler)
+	yapi_kaymasi()
 
 
 func bak(simdi: float, koy: Node2D) -> void:

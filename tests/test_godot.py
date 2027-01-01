@@ -4,6 +4,7 @@ Beklenen değerlerin kaynağı istemcinin bayt kodudur (1.4.07): IsoElement/setG
 @547-1424, Base/IsBeingBuilt; çizim biçimi için SWF belirtimi (tam sayılar elle hesaplandı).
 """
 
+import os
 import struct
 import unittest
 import zlib
@@ -97,6 +98,31 @@ class HazirOlma(unittest.TestCase):
         self.assertEqual(godot.hasat_odunu({"subcat_functional": "1", "collect": "40"}), 0)
 
 
+class Mesgul(unittest.TestCase):
+    """AbstractEpIsoElement/moveItem ve putItemInStorage: bTrainingUnit ya da fauxBar varken iş yapılmaz."""
+
+    def test_egitim_ve_yapim(self):
+        kuyruk = {"3": {"ts": 1, "amount": 2, "unit": 5}, "4": {"ts": 1, "amount": 0, "unit": 5}}
+        for ozellik, beklenen in (({}, 0), ({"bq": 3}, 1), ({"bq": 4}, 0), ({"bq": 9}, 0), ({"si": []}, 2), ({"si": None}, 0)):
+            self.assertEqual(godot.mesgul([14, 1, 1, 0, 1, 0, [], ozellik], kuyruk), beklenen, ozellik)
+        self.assertEqual(godot.mesgul([14, 1, 1, 0], None), 0)
+
+
+class Simgeler(unittest.TestCase):
+    """Yapı menüsünün düğmeleri istemcinin kendi SWF'sindendir (EP_House_MC içindeki menuTools)."""
+
+    def test_dugmeler_cizilir(self):
+        if not os.environ.get("SE_ISTEMCI_SWF"):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        with open(os.environ["SE_ISTEMCI_SWF"], "rb") as d:
+            c = Cizim(d.read())
+        no = godot._icinden(c, "EP_House_MC", "menuTools", "btFlip")
+        self.assertEqual(no, c.ad["BotonFlip_MC"])
+        for k in (no, c.ad["BotonMove_MC"], godot._icinden(c, *godot.ARAYUZ["BotonDepo"])):
+            self.assertEqual(len(c.film[k]["kare"]), 4)  # DefineButton2: duruş, üstünde, basılı, dokunma alanı
+            self.assertTrue(c.film[k]["kare"][0])
+
+
 class Komut(KomutTesti):
     """/godot/komut, command.php ile aynı işleyicilere gider; yanıt ekrandaki sayıların kaynağıdır."""
 
@@ -120,6 +146,15 @@ class Komut(KomutTesti):
         for _ in range(2):
             y = self.yolla(7, ["collect_new", 50, 50, 0, 200, 0, 1, 0]).get_json()
         self.assertEqual(y["kaynak"]["w"], 1000 - 13)
+
+    def test_tasi_cevir_depola(self):
+        """Komut sıraları: Base/mouseUsed @1983 (move), IsoElement/changeDirection @83 (orient), Base/storeItem @267 (store_item)."""
+        self.harita["items"].append([129, 50, 50, 0, 1, 0, []])
+        y = self.yolla(11, ["orient", 50, 50, 1, 0], ["move", 50, 50, 129, 60, 61, 1, 0, "mouseUsed"]).get_json()
+        self.assertEqual([e[:4] for e in y["esya"] if e[0] == 129], [[129, 60, 61, 1]])
+        y = self.yolla(12, ["store_item", 60, 61, 0, 129]).get_json()
+        self.assertEqual([e for e in y["esya"] if e[0] == 129], [])
+        self.assertEqual(self.ps["gifts"][129], 1)
 
     def test_form_ile_ve_bozuk_paket_reddedilir(self):
         """Başka bir sayfa form ile komut yollayamaz: yalnızca application/json okunur."""
@@ -210,6 +245,15 @@ class Paket(unittest.TestCase):
     def setUp(self):
         self.c = Cizim(_swf())
         self.bilgi, self.sayfalar = cizim_boya.paketle(self.c, "deneme", 2, {"deneme": {"1": -1}})
+
+    def test_dugme_halleri(self):
+        """DefineButton2 kayıtları: 1 duruş, 2 üstünde, 4 basılı, 8 dokunma alanı (SWF belgesi, ButtonRecord)."""
+        duz = b"\x00" + b"\x00"  # birim matris, boş renk dönüşümü
+        kayit = bytes([1]) + struct.pack("<HH", 7, 1) + duz + bytes([6]) + struct.pack("<HH", 8, 2) + duz + b"\x00"
+        v = struct.pack("<HBH", 5, 0, 0) + kayit
+        self.c.v = v
+        self.c._dugme(0, len(v))
+        self.assertEqual([[y["no"] for y in k] for k in self.c.film[5]["kare"]], [[7], [8], [8], []])
 
     def test_film_ve_kutu(self):
         self.assertEqual(self.bilgi["kok"], 2)

@@ -4,6 +4,7 @@ extends Node2D
 const EN_UZAK := 0.35
 const EN_YAKIN := 3.0
 const PAY := 300.0
+const ULASILAMIYOR := "Sunucuya ulaşılamıyor, yeniden deneniyor…"
 
 var sunucu: Sunucu
 var arayuz: Arayuz
@@ -23,6 +24,12 @@ var hazir := false
 var secili: Figur
 var acilis := {} # süreler (ms)
 var yapilar: Array[Yapi] = []
+var dolu := {} # kare -> üstündeki figür (istemcinin tileArray'i)
+var tasinan: Yapi
+var _tasima_yeri := Vector2i.ZERO
+var _tutulan := false # taşınan yapı parmağın altında
+var _tutma := Vector2.ZERO
+var _dugme := ""
 var kaynak := {}
 var _simge := {} # kaynak karesi -> "topla" simgesi
 var _saat := 0.0 # sunucunun saati ile bu cihazın sayacı arasındaki fark
@@ -41,7 +48,7 @@ func _ready() -> void:
 	sunucu = Sunucu.new()
 	add_child(sunucu)
 	sunucu.uygulandi.connect(_yanit)
-	sunucu.ulasilamadi.connect(func() -> void: arayuz.bildir("Sunucuya ulaşılamıyor, yeniden deneniyor…"))
+	sunucu.ulasilamadi.connect(func() -> void: arayuz.bildir(ULASILAMIYOR))
 	dunya = Node2D.new()
 	var m := CanvasItemMaterial.new() # paketlerin resimleri alfa ile çarpılmıştır
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
@@ -75,6 +82,8 @@ func yukle() -> void:
 	acilis.koy = Time.get_ticks_msec() - t0
 	merkez = Vector2(84.0, 27.0 * 118.0 - 2733.0)
 	var gereken := {"IconCollect": true, "IconResourcesMC": true}
+	for a: String in Arayuz.DUGMELER:
+		gereken[a] = true
 	for t: Array in veri.tanim.values():
 		gereken[t[0]] = true
 	var kalan := [gereken.size()]
@@ -87,6 +96,7 @@ func yukle() -> void:
 	_diz()
 	arayuz.kaynaklari_kur(cizimler.get("IconResourcesMC"))
 	arayuz.kaynaklar(kaynak, veri.seviye)
+	arayuz.dugmeleri_kur(cizimler)
 	hazir = true
 	await get_tree().process_frame
 	acilis.toplam = Time.get_ticks_msec() - t0
@@ -160,19 +170,27 @@ func _diz() -> void:
 			f.yapi_kaymasi()
 			(f as Yapi).basla(e, t)
 			yapilar.append(f)
-		var z := 20000.0 + 100.0 * (float(e[1]) + float(e[2]) - float(t[3])) + float(t[6])
+		var z := 20000.0 + 100.0 * (float(e[1]) + float(e[2]) - float(t[3])) if birlik else (f as Yapi).sirasi()
 		L.append([z, L.size(), f])
 		f.sira = z
-		if not birlik:
-			for i in int(t[3]):
-				for j in int(t[4]):
-					var k := Vector2i(int(e[1]) - i, int(e[2]) - j)
-					if izgara.is_in_boundsv(k):
-						izgara.set_point_solid(k)
+		if birlik:
+			dolu.get_or_add(Vector2i(int(e[1]), int(e[2])), f)
+		else:
+			_kapla(f as Yapi, true)
 	L.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0] or (p[0] == q[0] and p[1] < q[1]))
 	for x: Array in L:
 		figurler.append(x[2])
 		dunya.add_child(x[2])
+
+
+func _kapla(y: Yapi, kaplar: bool) -> void:
+	for k in y.kareler():
+		if kaplar:
+			dolu[k] = y
+		elif dolu.get(k) == y:
+			dolu.erase(k)
+		if izgara.is_in_boundsv(k):
+			izgara.set_point_solid(k, kaplar)
 
 
 func _process(delta: float) -> void:
@@ -265,19 +283,39 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _parmak(no: int, nokta: Vector2, basili: bool) -> void:
+	if basili and _parmaklar.is_empty() and arayuz.dugme(nokta) != "":
+		_dugme = arayuz.dugme(nokta)
+		return
+	if not basili and _dugme != "" and not _parmaklar.has(no):
+		var d := _dugme
+		_dugme = ""
+		if arayuz.dugme(nokta) == d:
+			islem(d)
+		return
 	if basili:
 		if _parmaklar.is_empty():
 			_surukledi = 0.0
 			_basma = Time.get_ticks_msec()
 			_hiz = Vector2.ZERO
+			_tutulan = tasinan != null and tasinan.dolu_mu(_dunyada(nokta))
+			_tutma = _dunyada(nokta) - yer(_tasima_yeri.x, _tasima_yeri.y)
 		else:
 			_surukledi = 1e6
+			_tutulan = false
 		_parmaklar[no] = nokta
 		return
 	_parmaklar.erase(no)
 	if _parmaklar.is_empty():
 		if _surukledi < 14.0 * DisplayServer.screen_get_scale() and Time.get_ticks_msec() - _basma < 500:
-			sec(nokta)
+			if tasinan:
+				var k := kare_bul(_dunyada(nokta)) + (tasinan.boyut - Vector2i.ONE) / 2
+				_goster_yer(k)
+				_birak()
+			else:
+				sec(nokta)
+		elif _tutulan:
+			_birak()
+		_tutulan = false
 		if _hiz.length() < 60.0:
 			_hiz = Vector2.ZERO
 	else:
@@ -291,6 +329,9 @@ func _surukle(no: int, nokta: Vector2) -> void:
 	_parmaklar[no] = nokta
 	if _parmaklar.size() == 1:
 		_surukledi += nokta.distance_to(eski)
+		if _tutulan:
+			_goster_yer(kare_bul(_dunyada(nokta) - _tutma - Vector2(0, 27)))
+			return
 		merkez -= (nokta - eski) / olcek
 		_birikim += nokta - eski
 		return
@@ -312,7 +353,7 @@ func yakinlastir(nokta: Vector2, kat: float) -> void:
 
 
 func bul(ekran: Vector2) -> Figur:
-	var nokta := get_canvas_transform().affine_inverse() * ekran
+	var nokta := _dunyada(ekran)
 	for i in range(figurler.size() - 1, -1, -1): # en üstteki önce
 		if figurler[i].visible and figurler[i].dolu_mu(nokta):
 			return figurler[i]
@@ -325,6 +366,94 @@ func sec(ekran: Vector2) -> void:
 		topla(secili)
 		secili = null
 	arayuz.goster(secili.isim if secili else "")
+	arayuz.dugmeleri_goster(secili is Yapi)
+
+
+# --- taşıma, çevirme, depoya kaldırma (istemci AbstractEpIsoElement/moveItem, flipItem, putItemInStorage)
+
+func _dunyada(ekran: Vector2) -> Vector2:
+	return get_canvas_transform().affine_inverse() * ekran
+
+
+## Noktanın üstünde olduğu kare; karenin ortası yer(a, b)'nin 27 piksel üstüdür.
+static func kare_bul(p: Vector2) -> Vector2i:
+	var f := (p.x - 84.0) / 54.0
+	var t := (p.y + 2733.0 + 27.0) / 27.0
+	return Vector2i(roundi((t + f) / 2.0), roundi((t - f) / 2.0))
+
+
+func islem(ad: String) -> void:
+	var y := secili as Yapi
+	if y == null:
+		return
+	if tasinan: # aynı düğme vazgeçirir
+		_goster_yer(Vector2i(y.tx, y.ty))
+		_tasimayi_bitir()
+		return
+	if y.mesgul == 2: # yapımı sürerken istemci de yanıt vermez
+		arayuz.bildir("Yapım bitince.", 2.5)
+		return
+	match ad:
+		"BotonMove_MC":
+			if y.mesgul == 1:
+				arayuz.bildir(veri.yazi.egitimde_tasinmaz, 2.5)
+				return
+			tasinan = y
+			_tasima_yeri = Vector2i(y.tx, y.ty)
+			arayuz.tasima(true)
+		"BotonFlip_MC":
+			y.cevir()
+			sunucu.komut("orient", [y.tx, y.ty, y.hal.x, int(veri.kasaba)])
+		"BotonDepo":
+			if y.mesgul == 1 or y.konak:
+				arayuz.bildir(veri.yazi.konak_kalkmaz if y.konak else veri.yazi.egitimde_kalkmaz, 2.5)
+				return
+			if y.birim > 0: # istemci içindekileri de siler; kaybettirmiyoruz
+				arayuz.bildir("İçinde birlik varken depoya kaldırılamaz.", 2.5)
+				return
+			_kapla(y, false)
+			figurler.erase(y)
+			yapilar.erase(y)
+			y.queue_free()
+			sec(Vector2(-1e6, -1e6))
+			arayuz.bildir("%s depoya kaldırıldı." % y.isim, 2.5)
+			sunucu.komut("store_item", [y.tx, y.ty, int(veri.kasaba), y.no])
+
+
+## Bütün kareleri açık arazide (Base/onUnownedLand) ve boş (Base/checkOccupiedGrid) olmalı.
+func yerlesir(y: Yapi, k: Vector2i) -> bool:
+	for n in y.kareler(k.x, k.y):
+		if not izgara.is_in_boundsv(n) or not veri.zemin.has(float(n.x / 20 + 5 * (n.y / 20) + 1)) or dolu.get(n, y) != y:
+			return false
+	return true
+
+
+func _goster_yer(k: Vector2i) -> void:
+	_tasima_yeri = k
+	tasinan.position = yer(k.x, k.y)
+	siraya_koy(tasinan, tasinan.sirasi(k.x, k.y))
+	tasinan.modulate = Color(0.7, 1.0, 0.7) if yerlesir(tasinan, k) else Color(1.0, 0.45, 0.45)
+
+
+func _birak() -> void:
+	if not yerlesir(tasinan, _tasima_yeri):
+		_goster_yer(Vector2i(tasinan.tx, tasinan.ty))
+		arayuz.bildir("Buraya sığmıyor.", 2.0)
+		return
+	var eski := Vector2i(tasinan.tx, tasinan.ty)
+	if eski != _tasima_yeri:
+		_kapla(tasinan, false)
+		tasinan.tx = _tasima_yeri.x
+		tasinan.ty = _tasima_yeri.y
+		_kapla(tasinan, true)
+		sunucu.komut("move", [eski.x, eski.y, tasinan.no, tasinan.tx, tasinan.ty, tasinan.hal.x, int(veri.kasaba), "mouseUsed"])
+	_tasimayi_bitir()
+
+
+func _tasimayi_bitir() -> void:
+	tasinan.modulate = Color.WHITE
+	tasinan = null
+	arayuz.tasima(false)
 
 
 # --- toplama (istemci IsoElement/collect)
@@ -352,7 +481,8 @@ func topla(y: Yapi) -> void:
 
 func _yanit(v: Dictionary) -> void:
 	_saat = float(v.simdi) - Time.get_ticks_msec() / 1000.0
-	arayuz.bildir("")
+	if arayuz.durum.text == ULASILAMIYOR:
+		arayuz.bildir("")
 	var fark := {}
 	for k: String in v.kaynak:
 		fark[k] = int(v.kaynak[k]) - int(kaynak.get(k, 0))
