@@ -54,6 +54,10 @@ def _gecerli_dosya(yol):
 # 2×30 sn'ye kadar tutuyordu (Waitress'te 8 tane); oyunun komutları beklerdi. Başarısız yol 10 dk denenmez.
 BASARISIZ_BEKLEME = 600
 _basarisiz = {}
+# Bu iki dosya olmadan oyun hiç açılmaz. Bağlantı bir anlığına giderse (Wi-Fi geçişi, ad çözümü) birkaç kez daha denenir
+# ve başarısızlık hatırlanmaz: yoksa oyuncu "yeniden dene"ye bassa da oyun 10 dakika açılmıyordu (DAG-19).
+ZORUNLU = ("flash/SELoader.swf", kaynaklar.ISTEMCI_YOLU)
+ZORUNLU_BEKLEMELER = (1, 2, 4, 8)
 
 
 def _indir(path, hedef):
@@ -61,6 +65,12 @@ def _indir(path, hedef):
     # zorlanamaz (8 iş parçacığı 15'er sn bekletilirdi) ve _basarisiz en çok ağaçtaki dosya sayısı kadar büyür.
     if git_ozeti(path) is None:
         return False
+    if path in ZORUNLU:
+        for bekleme in ZORUNLU_BEKLEMELER:
+            if _indir_dene(path, hedef):
+                return True
+            time.sleep(bekleme)
+        return _indir_dene(path, hedef)
     if time.time() < _basarisiz.get(path, 0):
         return False
     if _indir_dene(path, hedef):

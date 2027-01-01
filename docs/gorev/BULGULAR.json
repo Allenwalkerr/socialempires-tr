@@ -3529,6 +3529,19 @@
       "pr": "#100",
       "onay": null,
       "notlar": "Ayrı ve açık: bazı denemelerde sayfa kendiliğinden kapandı ('Target page, context or browser has been closed') ve eskiden 420 sn içinde açılmayan koşular oldu; nedenleri bilinmiyor. Gerçek tablette denenmedi."
+    },
+    {
+      "id": "DAG-19",
+      "baslik": "İnternet bir an kesilince oyun 10 dakika açılmıyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Çalışma 53123606339, sinama (gl), 1.1.2027: SELoader.swf indirilirken 'No address associated with hostname', sunucu 404, 'Motor hatasi: Oyun dosyası yüklenemedi'. oyun/varliklar.py _indir başarısız yolu 600 sn hatırladığı için oyuncu yeniden denese de aynı 404'ü alırdı. Aynı 404 çalışma 52018361399'da da (26.12.2026) oyunu 420 sn açtırmadı.",
+      "test": "tests/test_denetim.py VarlikIndirme.test_oyunu_acan_dosya_kesintide_yeniden_denenir",
+      "pr": "#100",
+      "onay": null,
+      "notlar": "Oyunu açan iki dosya aynı istekte 15 sn'ye yayılan beş denemeyle indirilir ve başarısızlık hatırlanmaz. Öteki varlıklar (bina, asker çizimleri) için 10 dakika kuralı duruyor: kesintide inemeyen çizim 10 dakika eksik kalabilir. 15 sn'den uzun kesintide oyun yine açılmaz, yeniden denenebilir."
     }
   ]
 }
