@@ -3526,7 +3526,7 @@
       "isaret": "✔",
       "kanit": "Sahibi 1.1.2027: 'Ekteki belgeyi docs/ altına koy ve teknik ölçüt olarak kullan ... 6. bölümdeki sırayla ilerle. Her madde ayrı PR ... B4 denemesi geçmeden görsel efektlere başlama. Birleştirmeden önce bana sor.'",
       "test": null,
-      "pr": null,
+      "pr": "#101",
       "onay": "Sahibi, 1.1.2027",
       "notlar": "docs/MUHENDISLIK_STANDARDI.md; bulguların doğrulanması belgenin 8. bölümünde."
     },
@@ -3539,7 +3539,7 @@
       "isaret": "✔",
       "kanit": "Sahibi 1.1.2027, örnek resimle: 'oyunun çizimleri aynı, ışık ve atmosfer değişmiş. Yeni figür çizme, yalnızca ışık, gölge ve parçacık efekti kullan.'",
       "test": null,
-      "pr": null,
+      "pr": "#101",
       "onay": "Sahibi, 1.1.2027",
       "notlar": "CLAUDE.md görsel kuralının istisnası: yalnızca haritaya. Dört aşama, her aşamada önce/sonra resim ve 10 saniyelik film, sahibinin tamamı beklenir. Ayar: Kapalı, Hafif, Tam; yavaşlayınca azalır; gece binalar ve askerler seçilir. B4 geçmeden başlanmaz."
     },
@@ -3552,7 +3552,7 @@
       "isaret": "◐",
       "kanit": "mobil.yml sahibin anahtarını hiç kullanmıyordu; her APK başka anahtarla imzalı, güncelleme için kaldırmak gerekiyor ve köy siliniyordu. İmza adımı yerelde dört durumda çalıştırıldı (anahtar yok, ilk, aynı, değişmiş).",
       "test": "tests/test_dagitim_guvenlik.py; mobil/sinama.sh (üstüne kurma, köy SHA-256)",
-      "pr": null,
+      "pr": "#101",
       "onay": null,
       "notlar": "Kabul ölçütü, sahibi anahtarı ekleyip iki koşunun özeti aynı çıkınca ölçülmüş olur. Anahtar depoya girmez."
     }
