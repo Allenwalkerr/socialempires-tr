@@ -4,10 +4,11 @@
 //
 // Kullanım: node android/sinama_oyun.js <paket> [ekran.png]
 // Çıkış kodu 0: oyun yüklendi (Ruffle "loadeddata", yükleme perdesi kalktı), oyun sunucuya açılışının bittiğini
-// bildirdi ("track_game_status: 129b-init"), sayfa hatası yok ve oyun gerçekten çizilmiş (DNT-88): ekran görüntüsünde
-// oyunun alanı tek renk değil. Aşamalar oyunun mantığından gelir; ekran bomboş yeşilken de "tamam" diyorlardı.
+// bildirdi ("track_game_status: 129b-init"), sayfa hatası yok ve oyun gerçekten çizilmiş (DNT-88): oyunun
+// tuvali tek renk değil. Aşamalar oyunun mantığından gelir; ekran bomboş yeşilken de "tamam" diyorlardı.
 // Sonra öteki kaliteler de açılıp aynı ölçüyle denetlenir. Görüntüler ekran.png ve ekran-<kalite>.png.
 
+const fs = require("fs");
 const { _android: android } = require("playwright-core");
 
 const PAKET = process.argv[2];
@@ -27,24 +28,42 @@ function konsoluYaz() {
   if (hatalar.length) console.log(`--- sayfa hataları ---\n${hatalar.join("\n")}`);
 }
 
-// Oyunun alanındaki farklı renk sayısı (kanal başına 4 bit) ve en yaygın rengin payı
+// Bir tuvalin kendi pikselleri: farklı renk sayısı (kanal başına 4 bit) ve en yaygın rengin payı. Playwright'ın ekran
+// görüntüsü kullanılmaz: Android WebView'da tuvalleri hiç içermiyor (düz kırmızı bir tuvali bile), oyun gerçek ekranda
+// çizilmişken "boş" diyordu (S-106). WebGL tuvali yalnızca kare içinde okunur; 20 karenin en dolusu alınır.
+// dosya verilmezse ölçümün kendisi sınanır: yalnızca arka plan rengi basılmış bir WebGL tuvali.
 async function cizimOlc(sayfa, dosya) {
-  const png = await sinirli(sayfa.screenshot({ path: dosya, timeout: 60000 }), 60000);
-  return sayfa.evaluate(async (b64) => {
-    const ham = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const resim = await createImageBitmap(new Blob([ham], { type: "image/png" }));
-    const k = document.getElementById("oyun-kutusu").getBoundingClientRect(), o = resim.width / innerWidth;
-    const t = document.createElement("canvas");
-    t.width = Math.floor(k.width * o); t.height = Math.floor(k.height * o);
-    const c = t.getContext("2d");
-    c.drawImage(resim, -k.left * o, -k.top * o);
-    const p = c.getImageData(0, 0, t.width, t.height).data, say = new Map();
-    for (let i = 0; i < p.length; i += 4) {
-      const r = ((p[i] >> 4) << 8) | ((p[i + 1] >> 4) << 4) | (p[i + 2] >> 4);
-      say.set(r, (say.get(r) || 0) + 1);
+  const o = await sinirli(sayfa.evaluate((oyunMu) => new Promise((bitti) => {
+    let tuval;
+    if (oyunMu) {
+      const oyuncu = document.querySelector("ruffle-player");
+      tuval = oyuncu && oyuncu.shadowRoot && oyuncu.shadowRoot.querySelector("canvas");
+      if (!tuval) return bitti({ renk: 0, enYaygin: 100, resim: null });
+    } else {
+      tuval = document.createElement("canvas");
+      const g = tuval.getContext("webgl2", { preserveDrawingBuffer: true });
+      g.clearColor(0.4, 0.61, 0.17, 1); g.clear(g.COLOR_BUFFER_BIT);
     }
-    return { renk: say.size, enYaygin: Math.round((Math.max(...say.values()) * 400) / p.length) };
-  }, png.toString("base64"));
+    const kopya = document.createElement("canvas");
+    kopya.width = tuval.width; kopya.height = tuval.height;
+    const c = kopya.getContext("2d", { willReadFrequently: true });
+    let kalan = 20, en = { renk: 0, enYaygin: 100, resim: null };
+    const kare = () => {
+      c.drawImage(tuval, 0, 0);
+      const p = c.getImageData(0, 0, kopya.width, kopya.height).data, say = new Map();
+      for (let i = 0; i < p.length; i += 4) {
+        const r = ((p[i] >> 4) << 8) | ((p[i + 1] >> 4) << 4) | (p[i + 2] >> 4);
+        say.set(r, (say.get(r) || 0) + 1);
+      }
+      if (say.size > en.renk) {
+        en = { renk: say.size, enYaygin: Math.round((Math.max(...say.values()) * 400) / p.length), resim: kopya.toDataURL() };
+      }
+      if (--kalan) requestAnimationFrame(kare); else bitti(en);
+    };
+    requestAnimationFrame(kare);
+  }), Boolean(dosya)), 120000);
+  if (dosya && o.resim) fs.writeFileSync(dosya, Buffer.from(o.resim.split(",")[1], "base64"));
+  return o;
 }
 
 (async () => {
@@ -119,6 +138,9 @@ async function cizimOlc(sayfa, dosya) {
   console.log(`[${sure()}] Ekran kartı: ${await sayfa.evaluate(() => { const g = document.createElement("canvas").getContext("webgl2");
     return g ? [g.getParameter(g.MAX_VERTEX_UNIFORM_VECTORS), g.getParameter(g.MAX_SAMPLES), g.getParameter(g.VERSION)].join(", ") : "webgl2 yok"; })}`);
 
+  const kor = await cizimOlc(sayfa);
+  console.log(`[${sure()}] Ölçümün kendisi: düz tuval ${kor.renk} renk`);
+  if (!(kor.renk >= 1 && kor.renk < EN_AZ_RENK)) throw new Error("Çizim ölçümü boş tuvali ayırt edemiyor");
   const bos = [];
   for (const [cizici, kalite] of DENEMELER) {
     const ad = [cizici, kalite].filter(Boolean).join("-"), ilk = cizici === DENEMELER[0][0];

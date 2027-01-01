@@ -9,9 +9,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ad: a35, api: 35, gpu: swangle_indirect}
-          - {ad: a36, api: 36, gpu: swangle_indirect}
-          - {ad: a34, api: 34, gpu: swangle_indirect}
+          - {ad: a35-1, api: 35, gpu: swangle_indirect}
+          - {ad: a35-2, api: 35, gpu: swangle_indirect}
+          - {ad: a35-3, api: 35, gpu: swangle_indirect}
+          - {ad: a36-1, api: 36, gpu: swangle_indirect}
+          - {ad: a36-2, api: 36, gpu: swangle_indirect}
+          - {ad: a36-3, api: 36, gpu: swangle_indirect}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
