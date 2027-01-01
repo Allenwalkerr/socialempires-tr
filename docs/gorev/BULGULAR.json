@@ -3448,7 +3448,7 @@
       "isaret": "✔",
       "kanit": "Sahibinin iki telefon ekran görüntüsü (1.1.2027): menüler ortada, kenarlar boş. Uygulama tam ekrana 15. adımda geçiyordu; eğitim 31. adımda biter (istemci bayt kodu: TutorialMain$/chopTree@129 tutorialMode = false) ve menüler ekran boyu değişince bir kez dizilir. mobil/masaustu ile yeniden üretildi.",
       "test": "tests/test_swf_yama.py (SayacVePencereTestleri, TamEkranDizilimiTestleri); mobil/sinama.sh",
-      "pr": null,
+      "pr": "#100",
       "onay": null,
       "notlar": "Oyun eğitimin sonunu açık pencere kalmayınca bir kez TUTORIAL_COMPLETED ile kendisi bildirir, uygulama o an geçer. Eğitim mobil/masaustu/egitim.sh ile 1'den 31'e oynandı. Eski sınama eğitim ortasında kapatıp yeniden açtığı için görmemişti."
     },
@@ -3461,7 +3461,7 @@
       "isaret": "✔",
       "kanit": "Sahibinin ekran görüntüleri; mobil/masaustu ile 2000×900, 1280×800, 2340×1080 ve 1600×720 arasında canlı geçişte görüldü.",
       "test": "tests/test_swf_yama.py TamEkranDizilimiTestleri",
-      "pr": null,
+      "pr": "#100",
       "onay": null,
       "notlar": "Dizilim her boy değişiminde yenilenir (oyun/swf_yama.py DIZILIM_YAMALARI). Açık duran pencere ve karartması yeni boya taşınmaz; telefonda ekran yatay sabit olduğundan yalnızca bölünmüş ekranda görülebilir, kapatıp açınca düzelir."
     },
@@ -3474,7 +3474,7 @@
       "isaret": "✔",
       "kanit": "İstemci bayt kodu: yalnızca belirli kare kabul ediliyor; dokunmatikte küçük kayma yetiyor. mobil/masaustu ile görüldü.",
       "test": "tests/test_swf_yama.py TamEkranDizilimiTestleri",
-      "pr": null,
+      "pr": "#100",
       "onay": null,
       "notlar": "Eğitimde bina, nereye dokunulursa dokunulsun gösterilen kareye kurulur."
     },
@@ -3487,7 +3487,7 @@
       "isaret": "✔",
       "kanit": "Kök neden bayt kodunda: IsoElement/checkVisible sahne dışındakini gizler, boy değişince yeniden bakılmaz. mobil/masaustu ile yeniden üretildi.",
       "test": "tests/test_swf_yama.py TamEkranDizilimiTestleri; mobil/sinama.sh (kenar ölçüsü)",
-      "pr": null,
+      "pr": "#100",
       "onay": null,
       "notlar": "Base/centerBuildings sonunda setZoom(currentZoom) çağrılır."
     },
@@ -3498,9 +3498,9 @@
       "onem": "Yüksek",
       "durum": "ci_bekliyor",
       "isaret": "◐",
-      "kanit": "1.1.2027 denetimi, kod okuması: kapanışta çizim ve yükleme yarışları (O1, O2), yedeğin yazıldığı denetlenmeden bildirilmesi (O3), geri yüklemenin sormadan üstüne yazması (O4), ayar penceresi (O5), simgeden dönünce ikinci ekran (Y2), sınamanın günlüğü silmesi (Y3), kalitenin geri çıkmaması (D1), kapıyı tutan başka uygulamanın jeton alabilmesi (D5).",
+      "kanit": "1.1.2027 denetimi, kod okuması: kapanışta çizim ve yükleme yarışları (O1, O2), yedeğin yazıldığı denetlenmeden bildirilmesi (O3), geri yüklemenin sormadan üstüne yazması (O4), ayar penceresi (O5), simgeden dönünce ikinci ekran (Y2; ilk düzeltme yetmedi, emülatör 1.1.2027 çalışma 53115277546 yakaladı), sınamanın günlüğü silmesi (Y3), kalitenin geri çıkmaması (D1), kapıyı tutan başka uygulamanın jeton alabilmesi (D5).",
       "test": "mobil/sinama.sh; EkranTesti, GoruntuTesti, SunucuTesti; tests/test_denetim.py",
-      "pr": null,
+      "pr": "#100",
       "onay": null,
       "notlar": "Hepsi kodda düzeltildi; D1, D5 birim testli. Y1 (APK her derlemede başka anahtarla imzalı, yenisi için kaldırmak gerekir ve köy silinir) sürüyor: imza anahtarı KAR-09 gereği sona bırakıldı, uygulama ve README uyarıyor."
     },
@@ -3513,7 +3513,7 @@
       "isaret": "✔",
       "kanit": "Sahibi 1.1.2027: 'çok yavan olmuş ... sanatsal dehşet ve müthiş olsun görsellik'. Ana ekranda oyunun içinde kurulup çekilmiş canlı köy, uçan ejderha ve konuşan Arthur; yükleme ekranında oyunun tabloları; menüde resimli kartlar. Üç ekran boyunda çizilip bakıldı.",
       "test": "EkranTesti; tests/test_uygulama.py Paket",
-      "pr": null,
+      "pr": "#100",
       "onay": null,
       "notlar": "Bütün çizimler oyunun dosyalarından (araclar/mobil_gorselleri.py, araclar/koy_cekimi.py). Hareketin akıcılığı gerçek cihazda görülmedi."
     }
