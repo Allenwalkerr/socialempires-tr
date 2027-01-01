@@ -152,5 +152,36 @@ class Egitim(unittest.TestCase):
             self.assertIsNone(dukkan.egitim(e(int(no)), b[no], {"items": []}, {}, b), no)
 
 
+class Girme(unittest.TestCase):
+    """IsoUnit/CanGetInside @299-1230."""
+
+    def girer(self, birim, yapi, icinde=()):
+        b = {i["id"]: i for i in get_client_game_config("tr")["items"]}
+        return dukkan.girebilir(b[str(birim)], b[str(yapi)], list(icinde))
+
+    def test_siginaga_herkes_yer_varsa(self):
+        """Küçük Sığınak (151) iki birlik alır."""
+        self.assertTrue(self.girer(516, 151, [512]))
+        self.assertFalse(self.girer(516, 151, [512, 512]))
+
+    def test_koylu_ocak_degirmen_tarla(self):
+        for yapi in (13, 5, 200):
+            self.assertTrue(self.girer(500, yapi), yapi)
+            self.assertFalse(self.girer(509, yapi), yapi)
+        self.assertFalse(self.girer(500, 11))
+
+    def test_hayvanlar(self):
+        """Koyun (505) koyun ağılına, inek (504) inek ağılına; yavru ağılında ikisi de aynı türden olmalı."""
+        self.assertTrue(self.girer(505, 190) and self.girer(504, 193) and self.girer(571, 227))
+        self.assertFalse(self.girer(505, 12) or self.girer(504, 11) or self.girer(571, 11))
+        self.assertTrue(self.girer(505, 226) and self.girer(505, 226, [505]))
+        self.assertFalse(self.girer(504, 226, [505]) or self.girer(509, 226))
+
+    def test_sunak_ve_hisar(self):
+        """Sunağa kuşatma aracı (519) girmez; Hisar'a (469) yalnız menzilli birlik."""
+        self.assertTrue(self.girer(509, 225) and self.girer(516, 469))
+        self.assertFalse(self.girer(519, 225) or self.girer(509, 469) or self.girer(521, 469))
+
+
 if __name__ == "__main__":
     unittest.main()

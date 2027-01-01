@@ -682,6 +682,32 @@
       "pr": null,
       "onay": null,
       "notlar": "Ruh Karıştırıcı'nın kendi penceresi G5'te. Birlik açık olmayan araziye çıkmaz (istemci yalnız karenin boşluğuna bakar)."
+    },
+    {
+      "id": "GOD-11",
+      "baslik": "Godot köyünde birlik yürütme, yapıya sokma ve çıkarma; birliğin gücü kartta (G2)",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "IsoUnit/CanGetInside, updateMove, IsoBuilding/PushUnit ve PopUnit, CommandManager/onTimerSendUnitMoveCommands. Masaüstü Godot'ta sunaktan çıkan okçu yürüdü; köylü tarlaya girdi, kayıtta tarlanın içinde 500 göründü.",
+      "test": "tests/test_dukkan.py Girme",
+      "pr": null,
+      "onay": null,
+      "notlar": "Talim Ahırı'nda okçunun atlıya dönüşmesi, Birim Deposu, Binicilik Meydanı ve doğal kaynak toplama henüz yok."
+    },
+    {
+      "id": "GOD-12",
+      "baslik": "Android'de Godot köyü: sistem çubuğu görünüyordu, açılışta ekran boş arazideydi",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Mobil koşusu 53184986838, 10-godot-1.png: köy 390 figür, eksik çizim yok, 0,8 sn'de hazır; saat çubuğu üstte, ortada kapalı arazi. tamEkran() eklendi, açılışta Konak ortalanıyor.",
+      "test": "mobil/sinama.sh",
+      "pr": null,
+      "onay": null,
+      "notlar": "Düzeltme Android'de henüz görülmedi."
     }
   ]
 }

@@ -98,6 +98,9 @@ func yukle() -> void:
 		await get_tree().process_frame
 	acilis.cizim = Time.get_ticks_msec() - t0
 	_diz()
+	for y: Yapi in yapilar: # açılışta konak ortada
+		if y.konak:
+			merkez = y.position - Vector2(0, 60)
 	arayuz.kaynaklari_kur(cizimler.get("IconResourcesMC"))
 	arayuz.kaynaklar(kaynak, veri.seviye)
 	arayuz.dugmeleri_kur(cizimler)
@@ -408,8 +411,14 @@ func bul(ekran: Vector2) -> Figur:
 
 
 func sec(ekran: Vector2) -> void:
+	var emir := secili as Birlik
 	_secimi_kaldir()
 	secili = bul(ekran)
+	if emir and secili != emir and not (secili is Birlik) and _emret(emir, secili as Yapi, kare_bul(_dunyada(ekran))):
+		secili = emir
+		arayuz.goster(emir.isim)
+		_dugmeleri_goster()
+		return
 	if secili is Yapi and (secili as Yapi).simge:
 		topla(secili)
 		secili = null
@@ -420,7 +429,7 @@ func sec(ekran: Vector2) -> void:
 
 
 func _dugmeleri_goster() -> void:
-	arayuz.egitim.ac(secili as Yapi)
+	arayuz.egitim.ac(secili)
 	if secili is Yapi:
 		var g: Variant = (secili as Yapi).yukseltme
 		arayuz.dugmeleri_goster(true, "" if g == null else Arayuz.binlik(int(g[1])) + " " + str(veri.yazi.get(g[2], "")))
@@ -584,7 +593,7 @@ func yerlestirmeye_basla(no: int, depo: bool) -> void:
 
 
 func _taslak(no: int, depo: bool, k: Vector2i) -> void:
-	var f := _figur_yap([no, k.x, k.y, 0, 1, 0, 0, 1, 0, null], false)
+	var f := _figur_yap([no, k.x, k.y, 0, 1, 0, 0, 1, 0, null, [], []], false)
 	if f == null:
 		arayuz.bildir("Resmi yüklenemedi, yeniden dene.", 2.5)
 		return
@@ -663,6 +672,53 @@ func depodan_sat(u: Array) -> void:
 		arayuz.pencere.veri.depo.erase(u)
 	arayuz.bildir("%s satıldı." % u[1], 2.0)
 	arayuz.pencere.tazele()
+
+
+# --- birlik yürütme, içeri girme ve çıkma (istemci IsoUnit/setMove, updateMove, IsoBuilding/PushUnit, PopUnit)
+
+## Boş yere dokununca yürür, girebileceği yapıya dokununca girer. Girilemeyen yapıda false: yapı seçilir.
+func _emret(b: Birlik, y: Yapi, k: Vector2i) -> bool:
+	if y:
+		if not y.girebilen.has(float(b.no)):
+			return false
+		if not b.git(Vector2i(y.tx, y.ty), y):
+			arayuz.bildir("Oraya yol yok.", 2.0)
+		return true
+	if not acik_arazi(k) or not b.git(k):
+		arayuz.bildir("Oraya gidilemez.", 2.0)
+		return true
+	if dolu.get(Vector2i(b.tx, b.ty)) == b:
+		dolu.erase(Vector2i(b.tx, b.ty))
+	sunucu.komut("move", [b.tx, b.ty, b.no, k.x, k.y, 0, int(veri.kasaba), "Unitat"]) # CommandManager/onTimerSendUnitMoveCommands
+	b.tx = k.x
+	b.ty = k.y
+	b.ev = k
+	dolu.get_or_add(k, b)
+	return true
+
+
+func iceri_gir(b: Birlik, y: Yapi) -> void:
+	if not is_instance_valid(y) or y.icinde.size() >= y.siga:
+		arayuz.bildir("İçeride yer kalmadı.", 2.0)
+		return
+	sunucu.komut("push_unit", [b.tx, b.ty, b.no, y.tx, y.ty, int(veri.kasaba)])
+	y.icinde.append(float(b.no))
+	y.birim = y.icinde.size()
+	_kaldir(b)
+
+
+func disari_cikar(y: Yapi, i: int) -> void:
+	if i >= y.icinde.size():
+		return
+	var no := int(y.icinde[i])
+	var k := yakin_bos(Vector2i(y.tx, y.ty))
+	if k.x < 0:
+		return
+	y.icinde.remove_at(i)
+	y.birim = y.icinde.size()
+	dolu[k] = y
+	sunucu.komut("pop_unit", [y.tx, y.ty, int(veri.kasaba), no, k.x, k.y, 0])
+	arayuz.egitim.tazele()
 
 
 # --- asker eğitimi (istemci IsoBuilding/UnitTrainingStart, OnTrainingTimer)
@@ -808,5 +864,5 @@ func _yanit(v: Dictionary) -> void:
 			var f := _figur_yap(e)
 			if f:
 				siraya_koy(f, f.sira)
-	if secili:
-		arayuz.egitim.ac(secili as Yapi)
+	if secili and is_instance_valid(secili):
+		arayuz.egitim.ac(secili)

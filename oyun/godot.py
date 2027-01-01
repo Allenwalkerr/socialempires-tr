@@ -222,13 +222,14 @@ def yukseltme(bina, binalar):
 def tanim_satiri(i, binalar):
     return [i["img_name"], i["name"], i["type"], int(i["width"]), int(i["height"]), float(i["velocity"] or 0),
             -20000 if i["subcat_functional"] == TARLA else 0, KAYNAK_KARESI.get(i.get("collect_type"), 0), hasat_odunu(i),
-            max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK, yukseltme(i, binalar), i["subcat_functional"]]
+            max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK, yukseltme(i, binalar), i["subcat_functional"],
+            *(int(float(i.get(a) or 0)) for a in ("unit_capacity", "life", "attack", "defense", "attack_range"))]
 
 
 def koy_bilgisi(kayit, harita_no=0):
     """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare, hazır olma anı, içindeki birim, hazırken iç kare,
-    meşgul, eğitim]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı,
-    yükseltme, işlevi]}."""
+    meşgul, eğitim, içindekiler, girebilenler]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı,
+    yükseltme, işlevi, sığası, can, saldırı, savunma, menzil]}."""
     harita = kayit["maps"][harita_no]
     ayar = get_client_game_config(OYUN_DILI)
     binalar = {i["id"]: i for i in ayar["items"]}
@@ -236,11 +237,13 @@ def koy_bilgisi(kayit, harita_no=0):
     degiskenler = {int(i) for i in ayar["globals"].get("COLLECT_VARIABLE_IDS") or []}
     simdi = timestamp_now()
     kuyruklar = kayit.get("privateState", {}).get("barracksQueues")
+    birimler = [binalar[k] for k in sorted({str(e[0]) for e in harita["items"]}) if binalar.get(k, {}).get("type") == "u"]
     esya = [[int(e[0]), int(e[1]), int(e[2]), int(e[3] or 0),
              *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler), mesgul(e, kuyruklar),
-             dukkan.egitim(e, binalar.get(str(e[0])), harita, kuyruklar, binalar)] for e in harita["items"]]
+             dukkan.egitim(e, binalar.get(str(e[0])), harita, kuyruklar, binalar), dukkan._icindekiler(e),
+             dukkan.girebilenler(binalar.get(str(e[0])), dukkan._icindekiler(e), birimler)] for e in harita["items"]]
     arazi = str(ARAZI + int(harita.get("skin") or 0))
-    gerekli = {str(e[0]) for e in esya} | {arazi}
+    gerekli = {str(e[0]) for e in esya} | {arazi} | {str(i) for e in esya for i in e[10]}
     tanim = {kimlik: tanim_satiri(binalar[kimlik], binalar) for kimlik in gerekli & set(binalar)}
     metinler = {int(m["id"]): m["text"] for m in ayar["localization_strings"]}
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],

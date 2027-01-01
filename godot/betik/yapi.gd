@@ -12,6 +12,9 @@ var egitim: Variant # {birim, ad, bedel, tur, yemek, sure, adet, baslangic, kuyr
 var yonler := 1
 var yukseltme: Variant # [yeni no, bedel, kaynak, en düşük seviye, tür] ya da null
 var _geri := 0.0 # tarla haritanın en altındadır
+var icinde := [] # içindeki birliklerin numaraları
+var siga := 0
+var girebilen := [] # şimdi girebilecek birlik türleri
 var simge: Figur
 var _kaynak := 0
 var _yukseklik := 0.75 # Constants.DIST_ALTURA_TIRO; tarlada 0,5 (IsoElement/addIconoCollect @126-196)
@@ -31,6 +34,7 @@ func basla(e: Array, t: Array) -> void:
 	konak = t[10]
 	yukseltme = t[11]
 	islev = str(t[12])
+	siga = int(t[13])
 	if float(t[6]) < 0.0:
 		_yukseklik = 0.5
 	guncelle(e)
@@ -43,6 +47,8 @@ func guncelle(e: Array) -> void:
 	birim = int(e[6])
 	mesgul = int(e[8])
 	egitim = e[9]
+	icinde = e[10]
+	girebilen = e[11]
 
 
 ## Kuyruğun bitmesine kalan saniye (BuildingQueueData/get remainingSeconds)

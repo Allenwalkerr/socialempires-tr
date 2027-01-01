@@ -127,6 +127,38 @@ func _ready() -> void:
 			await get_tree().create_timer(1.5).timeout
 			await _foto(A[1] + "6.png")
 			print("bitti ", y.egitim.adet, " figür ", n, " -> ", koy.figurler.size(), koy.kaynak, koy.veri.nufus)
+	elif A[0] == "birlik": # dene birlik <önek> <yapı no> <birlik no>: çıkar, yürüt, sok
+		var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(A[2]))[0]
+		koy.merkez = y.position
+		koy.olcek = 1.0
+		koy.secili = y
+		koy.arayuz.goster(y.isim)
+		koy._dugmeleri_goster()
+		await _foto(A[1] + "1.png")
+		print("once ", y.icinde, " ", koy.figurler.size())
+		if not y.icinde.is_empty():
+			koy.disari_cikar(y, 0)
+		await get_tree().create_timer(2.5).timeout
+		print("cikti ", y.icinde, " ", koy.figurler.size(), " girebilen ", y.girebilen)
+		var b: Birlik
+		for f: Figur in koy.figurler:
+			if f is Birlik and f.no == int(A[3]) and (b == null or f.position.distance_to(y.position) < b.position.distance_to(y.position)):
+				b = f
+		koy._secimi_kaldir()
+		koy.secili = b
+		koy._dugmeleri_goster()
+		var k: Vector2i = koy._bos_yer(b, b.kare + Vector2i(5, 3))
+		print("emir ", b.kare, " -> ", k, koy._emret(b, null, k))
+		await get_tree().create_timer(4.0).timeout
+		await _foto(A[1] + "2.png")
+		print("vardi ", b.kare, " gir ", koy._emret(b, y, k))
+		for i in 10:
+			await get_tree().create_timer(1.0).timeout
+			if not is_instance_valid(b):
+				break
+			print(b.kare, b.yol.size(), b.girecek != null, koy.fps)
+		await _foto(A[1] + "3.png")
+		print("sonra ", y.icinde, " ", koy.figurler.size())
 	elif A[0] == "olcum":
 		koy.olcek = float(A[1]) if A.size() > 1 else 1.0
 		var t0 := Time.get_ticks_usec()

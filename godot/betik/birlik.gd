@@ -11,6 +11,7 @@ var yol: Array[Vector2i] = []
 var yon := 5
 var hiz := 30.0
 var bekleme := 0.0
+var girecek: Yapi # varınca içine girer
 
 
 func basla(k: Node2D, yer: Vector2, hiz_: float) -> void:
@@ -43,9 +44,45 @@ func yuru(delta: float) -> void:
 	koy.siraya_koy(self, 20000.0 + 100.0 * (kare.x + kare.y - 1))
 	if yol.is_empty():
 		bekleme = randf_range(2.0, 9.0)
+		if girecek:
+			var y := girecek
+			girecek = null
+			kareyi_sec(yon - 1)
+			koy.iceri_gir(self, y)
+			return
 		kareyi_sec(yon - 1)
 	else:
 		_don(yol[0] - kare)
+
+
+## Oyuncunun emriyle yürür. Yapıya gidiyorsa kenarına kadar. Yol yoksa false.
+func git(h: Vector2i, y: Yapi = null) -> bool:
+	var g: AStarGrid2D = koy.izgara
+	var basi: Vector2i = yol[0] if not yol.is_empty() else kare # yarım adım geri dönülmez
+	var r: Array[Vector2i] = []
+	if y:
+		for k in y.kareler(): # yapının kareleri dolu: geçici açılır, yol ilk yapı karesinden önce biter
+			g.set_point_solid(k, false)
+		r = g.get_id_path(basi, h)
+		for k in y.kareler():
+			g.set_point_solid(k, true)
+		for i in r.size():
+			if y.kareler().has(r[i]):
+				r = r.slice(0, i)
+				break
+	elif g.is_in_boundsv(h) and not g.is_point_solid(h):
+		r = g.get_id_path(basi, h)
+	if r.is_empty():
+		return false
+	girecek = y
+	if yol.is_empty():
+		r.pop_front()
+	yol = r
+	if yol.is_empty(): # zaten yanında
+		yol = [kare]
+	else:
+		_don(yol[0] - kare)
+	return true
 
 
 func _yol_sec() -> void:

@@ -144,3 +144,36 @@ def egitim(e, bina, harita, kuyruklar, binalar):
             "yemek": 0 if b["subcat_functional"] == "71" else yemek, "sure": egitim_suresi(get_item_from_id(int(b["id"]))), "nufus": _tam(b["population"]),
             "adet": _tam(k["amount"]) if k else 0, "baslangic": _tam(k["ts"]) if k else 0, "kuyruk": str(ozellik.get("bq") or ""),
             "sinir": KUYRUK_SINIRI}
+
+
+# IsoUnit/CanGetInside @299-1230: kim hangi yapıya girer (SUBCATFUNC_* ve kimlikler). Binicilik Meydanı (1346), Ruh Karıştırıcı (1529)
+# ve Birim Deposu (1284) kendi pencereleriyle çalışır, burada yoktur (G5).
+SIGINAK, TALIM_AHIRI, YAVRU_AGILI, SUNAK, HISAR = "1311", 227, 226, 225, 469
+KUSATMA_BIRLIGI, KOYLU, AT = "81", "71", "88"
+KOYLU_YAPILARI = ("121", "122", "124")  # değirmen, tarla, ocak
+HAYVAN_AGILI = {"74": INEK, "75": KOYUN, "90": (340, 341, 342)}  # inek, koyun, domuz
+YAVRULAR = (504, 505, 571, 584)  # beyaz inek, beyaz koyun, at, domuz
+
+
+def girebilir(birim, bina, icinde):
+    """Birlik yapıya girebilir mi (yer varsa)."""
+    no, b, alt = int(bina["id"]), int(birim["id"]), birim["subcat_functional"]
+    if len(icinde) >= _tam(bina["unit_capacity"]):
+        return False
+    if bina["subcat_functional"] == SIGINAK:
+        return True
+    if no == YAVRU_AGILI:
+        return b in YAVRULAR and (not icinde or icinde[0] == b)
+    if no == SUNAK:
+        return alt != KUSATMA_BIRLIGI
+    if alt == KOYLU:
+        return bina["subcat_functional"] in KOYLU_YAPILARI
+    if alt in HAYVAN_AGILI:
+        return no in HAYVAN_AGILI[alt]
+    if alt == AT:
+        return no == TALIM_AHIRI
+    return no == HISAR and _tam(birim["attack_range"]) > 1 and alt != KUSATMA_BIRLIGI
+
+
+def girebilenler(bina, icinde, birimler):
+    return [int(b["id"]) for b in birimler if girebilir(b, bina, icinde)] if bina and bina["type"] == "b" and _tam(bina["unit_capacity"]) else []

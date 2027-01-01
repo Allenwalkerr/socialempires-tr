@@ -263,7 +263,7 @@ func dugmeleri_goster(acik: bool, bedel := "") -> void:
 func tasima(acik: bool, yeni := false) -> void:
 	_kur.visible = acik and yeni
 	_kur.queue_redraw()
-	egitim.visible = not acik and egitim.yapi != null
+	egitim.visible = not acik and (egitim.yapi != null or egitim.birlik != null)
 	for a: String in _sabit:
 		for d: CanvasItem in _sabit[a]:
 			d.visible = not acik

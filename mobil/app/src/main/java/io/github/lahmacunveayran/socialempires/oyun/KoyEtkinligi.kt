@@ -10,6 +10,7 @@ import android.os.IBinder
 import io.github.lahmacunveayran.socialempires.Api
 import io.github.lahmacunveayran.socialempires.Sunucu
 import io.github.lahmacunveayran.socialempires.Uygulama
+import io.github.lahmacunveayran.socialempires.tamEkran
 import org.godotengine.godot.GodotActivity
 
 /**
@@ -25,6 +26,12 @@ class KoyEtkinligi : GodotActivity() {
     override fun onCreate(durum: android.os.Bundle?) {
         bindService(Intent(this, KoyBagi::class.java), bag, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT)
         super.onCreate(durum)
+        tamEkran()
+    }
+
+    override fun onWindowFocusChanged(odakta: Boolean) {
+        super.onWindowFocusChanged(odakta)
+        if (odakta) tamEkran()
     }
 
     override fun onDestroy() {
