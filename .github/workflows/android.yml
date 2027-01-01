@@ -153,14 +153,14 @@ jobs:
           # issuetracker.google.com/issues/410512342); ANGLE üzerinden yazılım çizimi
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash android/sinama.sh "sinama/${AD}-sinama.apk" oyun.png
-      # Yalnızca emülatörün kendisi ölürse (sinama.sh işaret bırakır) bir kez baştan denenir; oyun ya da uygulama hatası
-      # burada düşer. S-43, S-106
+      # Yalnızca emülatörün bağlantısı koptuysa (sinama.sh işaret bırakır) bir kez baştan denenir; oyun ya da uygulama
+      # hatası burada düşer. S-43, S-108
       - name: Karar
         if: steps.ilk.outcome == 'failure'
         run: |
-          if [ ! -f emulator-kapandi ]; then echo "::error::Sınama düştü; emülatör çalışıyordu, yeniden denenmez."; exit 1; fi
-          echo "::warning::Emülatör sınama sırasında kapandı; sınama bir kez baştan deneniyor."
-      - name: İkinci ve son deneme (emülatör kapanmıştı)
+          if [ ! -f emulator-koptu ]; then echo "::error::Sınama düştü; emülatör bağlantısı sağlamdı, yeniden denenmez."; exit 1; fi
+          echo "::warning::Emülatör bağlantısı sınama sırasında koptu; sınama bir kez baştan deneniyor."
+      - name: İkinci ve son deneme (emülatör bağlantısı kopmuştu)
         if: steps.ilk.outcome == 'failure'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:

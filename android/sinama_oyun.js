@@ -161,8 +161,8 @@ async function cizimOlc(sayfa, dosya, ekranMi = true) {
       await sayfa.waitForSelector("#yukleme[hidden]", { state: "attached", timeout: 420000 });
       await sayfa.waitForTimeout(45000);
     }
-    // Yüksek kalitede (wgpu) pencereyi kopyalamak emülatörün grafik katmanını 4 denemenin 2'sinde düşürdü (çalışma
-    // 53120452090): orada yalnızca tuval, öteki dört ayarda gerçek ekran da ölçülür.
+    // İlk ayarda (yüksek kalite, wgpu) yalnızca tuval, öteki dördünde gerçek ekran da ölçülür: pencere ilk ayarda
+    // kopyalanırken emülatör bağlantısı 4 denemenin 2'sinde koptu (çalışma 53120452090). Nedeni kopyalama mı, kanıtlanmadı.
     const o = await cizimOlc(sayfa, ilk ? EKRAN : EKRAN.replace(/\.png$/, `-${ad}.png`), !ilk);
     const gl = konsol.filter((k) => k.includes("GL_INVALID_FRAMEBUFFER_OPERATION")).length;
     const kullanilan = (konsol.join(" ").match(/Used renderer: ([\w-]+)/) || [])[1];
