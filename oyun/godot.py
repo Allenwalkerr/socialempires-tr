@@ -40,7 +40,8 @@ ARAYUZ.update({"StoreButtonGraphic": (), "GiftButtonGraphic": (), "IconAssaultOb
 RESIMLER = {"pencere": ("StoreMC", 980), "kapat": ("closeButt", 77), "kart": ("GiftButtonMC", 3221), "dugme": ("buttonAnim", 450),
             "serit": ("PanelCollection", 251), "c": ("IconResourcesMC", 23), "g": ("IconResourcesMC", 26), "f": ("IconResourcesMC", 29),
             "w": ("IconResourcesMC", 31), "s": ("IconResourcesMC", 33), "nufus": ("topRight", 295), "seviye": ("experienceBar", 309),
-            "sure": ("IconResourcesMC", 51)}
+            "sure": ("IconResourcesMC", 51), "m": ("IconResourcesMC", 53), "p": ("IconResourcesMC", 58), "sandik": ("IconResourcesMC", 49),
+            "nufus_simge": ("IconResourcesMC", 47)}
 TARLA = "122"  # Constants.SUBCATFUNC_BUILDING_FARM: assignZIndex tarlayı 20000 geriye alır
 ARAZI = 1000  # Expandable Land; 1001... kutup, çöl gibi öbür zeminler (haritanın "skin" alanı)
 _kilitler, _kilit = {}, threading.Lock()
@@ -193,7 +194,7 @@ def ic_kare(esya, bina, sosyal, simdi, degiskenler=()):
         return 1 + len(icinde)
     if int(esya[0]) == SUNAK and icinde:
         return -2
-    if int(esya[0]) in sosyal:  # Base/IsBeingBuilt: attrs.si duruyorsa yapım sürüyor
+    if int(esya[0]) in sosyal and int(esya[0]) not in DAVETLI:  # Base/IsBeingBuilt: attrs.si duruyorsa yapım sürüyor
         ozellik = esya[7] if len(esya) > 7 and isinstance(esya[7], dict) else {}
         return 2 if ozellik.get("si") is not None else 1  # @609-652: 2 iskeleli, 1 bitmiş hâli
     return 1
@@ -204,6 +205,7 @@ def ic_kare(esya, bina, sosyal, simdi, degiskenler=()):
 YAZILAR = {"egitimde_tasinmaz": 1630, "egitimde_kalkmaz": 1632, "konak_kalkmaz": 1784, "seviye_yetmez": 161,
            "yer_yok": 160, "nufus_dolu": 159, "kule_dolu": 1863,
            "g": 311, "f": 313, "w": 315, "s": 317, "c": 319}
+DAVETLI = (234, 361, 266, 352, 387, 389, 470)  # bitmiş hâlde dost toplayan yapılar: si'leri yapım sürdüğünü göstermez (clickItem @1684-1760)
 KONAK = "135"  # SUBCATFUNC_BUILDING_TOWNHALL
 
 
@@ -214,7 +216,7 @@ def mesgul(esya, kuyruklar):
     kuyruk = kuyruklar.get(str(ozellik.get("bq"))) if isinstance(kuyruklar, dict) else None
     if isinstance(kuyruk, dict) and int(kuyruk.get("amount") or 0) > 0:
         return 1
-    return 2 if ozellik.get("si") is not None else 0
+    return 2 if ozellik.get("si") is not None and int(esya[0]) not in DAVETLI else 0
 
 
 def yukseltme(bina, binalar):
@@ -258,10 +260,16 @@ def koy_bilgisi(kayit, harita_no=0):
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
             "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
             "savas": saldiri, "binici": dukkan.BINICI, "arazi_bedeli": arazi_bedeli(kayit, harita, ayar), "asama": seviye_bilgisi(harita, ayar),
-            "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "degisken": sorted(degiskenler), "gerekli": sorted(koyde & set(tanim)),
+            "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "degisken": sorted(degiskenler), "pencereli": _pencereli(koyde, binalar), "gerekli": sorted(koyde & set(tanim)),
             "kuyruk_no": max([int(k) for k in kuyruklar or {} if str(k).isdigit()], default=0),
             "nufus": dukkan.nufus(harita, kuyruklar, binalar), "azami_nufus": dukkan.EN_COK_NUFUS,
             "yazi": {k: " ".join(metinler[n].split()) for k, n in YAZILAR.items()}}
+
+
+def _pencereli(nolar, binalar):
+    from oyun.pencereler_koy import ISLEV_PENCERESI, YAPI_PENCERESI
+    L = {n: YAPI_PENCERESI.get(n) or ISLEV_PENCERESI.get(binalar.get(n, {}).get("subcat_functional")) for n in nolar}
+    return {n: p for n, p in L.items() if p}
 
 
 def arazi_bedeli(kayit, harita, ayar):
@@ -296,7 +304,7 @@ def hasat_odunu(bina):
 
 def kaynaklar(kayit, harita):
     return {"c": kayit["playerInfo"].get("cash", 0), "g": harita.get("coins"), "f": harita.get("food"), "w": harita.get("wood"),
-            "s": harita.get("stone"), "xp": harita.get("xp")}
+            "s": harita.get("stone"), "xp": harita.get("xp"), **{k: (kayit.get("privateState") or {}).get(a, 0) for k, a in (("m", "mana"), ("p", "potion"))}}
 
 
 @app.route("/godot/koy")
@@ -333,12 +341,26 @@ def _gorev_bilgisi(kayit, no):
             "gorev_turleri": sorted({h["types"] for h in hedefler.etkin(kayit, kayit["maps"][no], ayar) if not hedefler.bitti(kayit, h)})}
 
 
+def _dosttan_iste(kayit, veri):
+    """Pencerelerin "Dosttan iste" düğmesi: istemcide sayfanın açtığı pencereydi (showPopupSEHelp*), burada bot yardımıdır (KAR-26...29)."""
+    istek = [k for k in veri["commands"] if isinstance(k, dict) and k.get("cmd") == "dosttan_iste"]
+    veri["commands"] = [k for k in veri["commands"] if k not in istek]
+    yazi = ""
+    for k in istek:
+        from oyun.bot_yardim import yardim_et
+        cevap, kod = yardim_et(kayit, k["args"][0] if isinstance(k.get("args"), list) and k["args"] and isinstance(k["args"][0], dict) else {})
+        yazi = "Bir dost yardıma geldi." if kod == 200 else \
+            "Bugün bir dost geldi, yarın yenisi gelir." if cevap.get("yarin") else cevap["hata"].replace("bot", "dost")
+    return yazi
+
+
 def _olaylari_isle(uid, kayit, veri):
     """Komutları uygular; uygulananları görevlere sayar, kesilen kaynaktan ve ölen düşmandan düşen koleksiyon parçasını verir."""
     ayar, harita = get_client_game_config(OYUN_DILI), kayit["maps"][0]
     binalar = {i["id"]: i for i in ayar["items"]}
     yapi = {"items": [list(e) for e in harita["items"]]}  # olayın yeri komuttan önceki haritadan okunur
     nakit = int(kayit["playerInfo"].get("cash") or 0)
+    bildirim = _dosttan_iste(kayit, veri)
     uygulanan = command(uid, veri)
     harita = kayit["maps"][0]
     L = hedefler.komut_olaylari(yapi, uygulanan, binalar)
@@ -355,9 +377,9 @@ def _olaylari_isle(uid, kayit, veri):
         if d:
             add_collectable(kayit, Arg(list(d)))
             parcalar.append(list(d))
-    if biten or parcalar or L:
+    if biten or parcalar or L or bildirim:
         save_session(uid)
-    return {"biten_gorev": biten, "parca": parcalar}
+    return {"biten_gorev": biten, "parca": parcalar, "bildirim": bildirim}
 
 
 @app.route("/godot/komut", methods=["POST"])
@@ -372,4 +394,4 @@ def godot_komut():
     with save_lock:
         olanlar = _olaylari_isle(uid, kayit, veri)
         koy = koy_bilgisi(kayit)
-        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi_bedeli", "asama")}}
+        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi_bedeli", "asama", "pencereli")}}

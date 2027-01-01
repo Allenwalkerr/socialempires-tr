@@ -20,6 +20,7 @@ var _liste := []
 var _ad := "" # sunucudan gelen pencere
 var _deger := []
 var _bekliyor := false
+var _saniye := 0.0
 
 
 func _init() -> void:
@@ -81,8 +82,20 @@ func _kart_dugmesi(d: Dictionary) -> void:
 		koy.arayuz.bildir("Yeterli %s yok." % koy.veri.yazi.get(d.bedel[0], "kaynak"), 2.5)
 		return
 	if not d.komut.is_empty():
+		var komutlar: Array = d.komut.duplicate(true)
+		if not d.yakin.is_empty(): # birlik yapının yanındaki boş kareye çıkar
+			var haric := {}
+			for c: Dictionary in komutlar:
+				if not c.args.has("@x"):
+					continue
+				var k: Vector2i = koy.yakin_bos(Vector2i(int(d.yakin[0]), int(d.yakin[1])), haric)
+				if k.x < 0:
+					koy.arayuz.bildir("Yapının yanında boş yer yok.", 2.5)
+					return
+				haric[k] = true
+				c.args = c.args.map(func(a: Variant) -> Variant: return k.x if a is String and a == "@x" else k.y if a is String and a == "@y" else a)
 		_bekliyor = true
-		koy.sunucu.komutlar(d.komut)
+		koy.sunucu.komutlar(komutlar)
 		await koy.sunucu.uygulandi
 		_bekliyor = false
 	if d.ac == "-":
@@ -119,7 +132,12 @@ func _genel_kart(r: Rect2, u: Dictionary) -> void:
 					KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, _ic)
 	yaz(u.yazi, Rect2(r.position + Vector2(sol, 29) * o, Vector2(en, alt - 30) * o), 15 * o, KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 5, _ic)
 	var x2 := 14.0
-	if not u.oran.is_empty():
+	if u.sure > 0.0:
+		var kalan: int = maxi(0, ceili(float(u.sure) - koy.simdi()))
+		sigdir("sure", Rect2(r.position + Vector2(12, 122) * o, Vector2(26, 32) * o), Color.WHITE, _ic)
+		yaz("%d:%02d:%02d" % [kalan / 3600, kalan / 60 % 60, kalan % 60], Rect2(r.position + Vector2(42, 124) * o, Vector2(122, 28) * o), 18 * o, KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, _ic)
+		x2 = 172.0
+	elif not u.oran.is_empty():
 		var c := Rect2(r.position + Vector2(14, 126) * o, Vector2(150, 24) * o)
 		_ic.draw_rect(c, Color(0.29, 0.15, 0.05, 0.25))
 		_ic.draw_rect(Rect2(c.position, Vector2(c.size.x * clampf(float(u.oran[0]) / maxf(1.0, float(u.oran[1])), 0.0, 1.0), c.size.y)), Color(0.45, 0.62, 0.12))
@@ -391,3 +409,12 @@ func _process(delta: float) -> void:
 		_hiz *= exp(-4.0 * delta)
 		_ic.queue_redraw()
 	_son = 0.0
+	if tur == "kartlar" and not _bekliyor: # geri sayım; süre dolunca pencere yeniden istenir
+		_saniye += delta
+		if _saniye >= 1.0 and _liste.any(func(u: Dictionary) -> bool: return u.sure > 0.0):
+			_saniye = 0.0
+			_ic.queue_redraw()
+			if _liste.any(func(u: Dictionary) -> bool: return u.sure > 0.0 and u.sure <= koy.simdi()):
+				for u: Dictionary in _liste:
+					u.sure = 0.0
+				sunucudan(_ad, _deger)

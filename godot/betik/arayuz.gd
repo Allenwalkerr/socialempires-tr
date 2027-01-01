@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC karesi, 0'dan (GameStatic/typeCostToFrame - 1)
 
-const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt", "BotonKapi": "Aç"} # oyunun yapı menüsü (menuTools)
+const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt", "BotonKapi": "Aç", "pencere": "Aç"} # oyunun yapı menüsü (menuTools)
 
 const SOL := {"NewsButtonGraphic": "Görevler", "CollButtonGraphic": "Menü"}
 const SABIT := {"NewsButtonGraphic": "Görevler", "CollButtonGraphic": "Menü", "StoreButtonGraphic": "Dükkân", "GiftButtonGraphic": "Depo", "IconAssaultObjectivMC": "Ordu"} # bir şey seçili değilken
@@ -18,6 +18,7 @@ var _dugmeler := {} # ad -> [Figur, Label]
 var _dugme_acik := false
 var _bedel := ""
 var _kapi := ""
+var _pencere := ""
 var _nufus: Label
 var _sayi := {} # kaynak -> [Label, Figur]
 var fps_y: Label
@@ -48,6 +49,7 @@ func kur(a: Node2D) -> void:
 	durum.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	durum.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	durum.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	durum.add_theme_constant_override("outline_size", 10)
 	egitim = Egitim.new()
 	_kur = Kur.new()
 	pencere = Pencere.new()
@@ -61,6 +63,8 @@ func tazele() -> void:
 	for t: Tuval in [egitim, pencere]:
 		t.tazele()
 	_kur.queue_redraw()
+	if _dugmeler.has("pencere"):
+		_dugmeler["pencere"][0].queue_redraw()
 	if _nufus:
 		_nufus.queue_redraw()
 
@@ -223,11 +227,16 @@ func boyut(b: Vector2) -> void:
 
 
 func _dugmeyi_koy(d: Array, orta: Vector2, yazi: Font) -> void:
-	var f: Figur = d[0]
 	var l: Label = d[1]
-	var s := f.cizim.sinir(f.hal, 0)
-	f.scale = Vector2.ONE * minf(64 * kat / s.size.y, 104 * kat / s.size.x)
-	f.position = orta - s.get_center() * f.scale.x
+	if d[0] is Tuval:
+		(d[0] as Tuval).position = orta - Vector2(52, 36) * kat
+		(d[0] as Tuval).size = Vector2(104, 68) * kat
+		(d[0] as Tuval).queue_redraw()
+	else:
+		var f: Figur = d[0]
+		var s := f.cizim.sinir(f.hal, 0)
+		f.scale = Vector2.ONE * minf(64 * kat / s.size.y, 104 * kat / s.size.x)
+		f.position = orta - s.get_center() * f.scale.x
 	l.add_theme_font_override("font", yazi)
 	l.add_theme_font_size_override("font_size", roundi(18 * kat))
 	l.add_theme_constant_override("outline_size", roundi(6 * kat))
@@ -240,12 +249,17 @@ func dugmeleri_kur(cizimler: Dictionary) -> void:
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	for a: String in DUGMELER.keys() + SABIT.keys():
-		if cizimler.get(a) == null:
+		var f: CanvasItem
+		if a == "pencere": # yapının penceresi: resmi yapıya göre değişir (istemcide RecuadroInfo)
+			f = PencereDugmesi.new()
+			f.koy = ana
+		elif cizimler.get(a) == null:
 			continue
-		var f := Figur.new()
-		f.kur(cizimler[a], 0)
-		f.use_parent_material = false
-		f.material = m
+		else:
+			f = Figur.new()
+			f.kur(cizimler[a], 0)
+			f.use_parent_material = false
+			f.material = m
 		add_child(f)
 		var l := Label.new()
 		l.text = DUGMELER.get(a, SABIT.get(a))
@@ -265,12 +279,15 @@ func dugmeleri_kur(cizimler: Dictionary) -> void:
 
 ## Seçili yapıda bu düğme var mı: yükseltilemeyenin yükseltme, kapı olmayanın kapı düğmesi çıkmaz.
 func _secenek(a: String) -> bool:
-	return not (a == "BotonSell_MC" and _bedel == "") and not (a == "BotonKapi" and _kapi == "")
+	return not (a == "BotonSell_MC" and _bedel == "") and not (a == "BotonKapi" and _kapi == "") and not (a == "pencere" and _pencere == "")
 
 
 ## bedel: yükseltmenin bedeli ya da ""; kapi: sur kapısında "Aç" ya da "Kapat".
-func dugmeleri_goster(acik: bool, bedel := "", kapi := "") -> void:
+func dugmeleri_goster(acik: bool, bedel := "", kapi := "", pencere_ := "") -> void:
 	_dugme_acik = acik
+	_pencere = pencere_
+	if _dugmeler.has("pencere"):
+		(_dugmeler["pencere"][0] as PencereDugmesi).ad = pencere_
 	_bedel = bedel
 	_kapi = kapi
 	if _dugmeler.has("BotonKapi"):
@@ -338,6 +355,19 @@ func etiketi_koy(yer: Vector2, kutu: Rect2) -> void:
 
 func _process(_d: float) -> void:
 	fps_y.text = "%d FPS" % roundi(ana.fps)
+
+
+## İstemcinin yapı penceresi düğmesi (EP_Market_MC.btMarket): oyunun RecuadroInfo resimleri.
+class PencereDugmesi:
+	extends Tuval
+	const RESIM := {"pazar": "market", "dost_pazari": "market", "zaman": "timemachine", "buyuler": "magic", "mezarlik": "graveyard", "kahramanlar": "graveyard",
+		"diriltme": "graveyard", "birim_deposu": "warehouse", "kazan": "soulmixer", "liman": "harbour", "zeplin": "zeppelin", "askere_alma": "allies",
+		"ulu_kilise": "allies", "yuvarlak_masa": "allies", "sosyal": "allies", "hava": "weather"}
+	var ad := ""
+
+	func _draw() -> void:
+		if ad != "":
+			sigdir("v/%s.png" % RESIM.get(ad, "dragonnest"), Rect2(Vector2.ZERO, size))
 
 
 ## Yeni eşya yerleştirilirken alttaki iki düğme.

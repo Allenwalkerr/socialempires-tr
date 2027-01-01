@@ -45,9 +45,10 @@ class Nufus(unittest.TestCase):
         self.assertEqual(self.nufus(e(60), e(70)), [0, 50 + 10 + 10])
 
     def test_ulu_kilise(self):
-        """Ek listeye iki kez girer (@427 ve @696); her girişte nüfusu ve increasedPopulation × 10 eklenir."""
-        self.assertEqual(self.nufus(*[e(60)] * 4, e(470)), [0, 175 + 20])
-        self.assertEqual(self.nufus(*[e(60)] * 4, e(470), increasedPopulation=3), [0, 175 + 20 + 60])
+        """Nüfus veren yapı dalı @535'te 1340'a atlar, @696'daki ikinci ekleme yalnız nüfus vermeyende çalışır: bir kez girer. Payı kendi
+        nüfusu değil increasedPopulation × 10'dur (getAdditionalPopulation @113-142)."""
+        self.assertEqual(self.nufus(*[e(60)] * 4, e(470)), [0, 175])
+        self.assertEqual(self.nufus(e(60), e(470), increasedPopulation=3), [0, 50 + 10 + 30])
 
 
 class Engel(unittest.TestCase):

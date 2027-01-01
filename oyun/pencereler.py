@@ -18,6 +18,8 @@ from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import varlik_yolu
 
 PENCERELER = {}
+DUGME_RESMI = {ad + ".png" for ad in ("allies", "dragonnest", "graveyard", "harbour", "magic", "market", "offer", "soulmixer", "timemachine",
+                                      "warehouse", "weather", "zeppelin")}
 
 
 def pencere(ad):
@@ -27,14 +29,15 @@ def pencere(ad):
     return kaydet
 
 
-def dugme(yazi, komut=(), bedel=(), ac="", acik=True):
-    """komut: [(ad, [değerler])...]; bedel: (kaynak türü, miktar); ac: basılınca açılacak pencere."""
-    return {"yazi": yazi, "komut": [{"cmd": c, "args": a} for c, a in komut], "bedel": list(bedel), "ac": ac, "acik": acik}
+def dugme(yazi, komut=(), bedel=(), ac="", acik=True, yakin=()):
+    """komut: [(ad, [değerler])...]; bedel: (kaynak türü, miktar); ac: basılınca açılacak pencere, "-" kapatır; yakin: değerlerdeki "@x",
+    "@y" bu karenin yanındaki boş kareyle değişir."""
+    return {"yazi": yazi, "komut": [{"cmd": c, "args": a} for c, a in komut], "bedel": list(bedel), "ac": ac, "acik": acik, "yakin": list(yakin)}
 
 
-def kart(ad, resim="", yazi="", oran=(), ufak=(), dugmeler=()):
-    """oran: (yapılan, istenen) ilerleme çubuğu; ufak: [(resim, yazı, soluk mu)] küçük resimler."""
-    return {"ad": ad, "resim": resim, "yazi": yazi, "oran": list(oran), "ufak": [list(u) for u in ufak], "dugme": list(dugmeler)}
+def kart(ad, resim="", yazi="", oran=(), ufak=(), dugmeler=(), sure=0):
+    """oran: (yapılan, istenen) ilerleme çubuğu; ufak: [(resim, yazı, soluk mu)] küçük resimler; sure: geri sayılan an."""
+    return {"ad": ad, "resim": resim, "yazi": yazi, "oran": list(oran), "ufak": [list(u) for u in ufak], "dugme": list(dugmeler), "sure": sure}
 
 
 class Ortam:
@@ -76,8 +79,10 @@ def godot_pencere(ad):
 
 @app.route("/godot/v/<dosya>")
 def godot_varlik(dosya):
-    """Oyunun pencerelerinde kullandığı resimler (images_new)."""
-    yol = varlik_yolu("images_new/" + dosya) if re.fullmatch(r"[\w-]+\.(jpg|png)", dosya) else None
+    """Oyunun pencerelerinde kullandığı resimler (images_new) ve yapı penceresi düğmeleri (externalized/RecuadroInfo)."""
+    yol = None
+    if re.fullmatch(r"[\w-]+\.(jpg|png)", dosya):
+        yol = varlik_yolu("images_new/" + dosya) if dosya not in DUGME_RESMI else varlik_yolu("externalized/RecuadroInfo/" + dosya)
     return send_file(yol) if yol else ("", 404)
 
 
@@ -102,6 +107,8 @@ def menu(o):
     return {"baslik": "Menü", "kart": [
         kart("Görevler", "v/goal_001.jpg", dugmeler=[dugme("Aç", ac="gorevler")]),
         kart("Koleksiyonlar", "v/cofre.png", dugmeler=[dugme("Aç", ac="koleksiyonlar")]),
+        kart("Birlik takımları", "v/goal_010.jpg", dugmeler=[dugme("Aç", ac="birlikler")]),
+        kart("Dart", "v/caja200.png", dugmeler=[dugme("Aç", ac="dart")]),
         kart("Günlük ödül", "v/caja200.png", dugmeler=[dugme("Aç", ac="gunluk")])]}
 
 

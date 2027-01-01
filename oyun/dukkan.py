@@ -57,15 +57,12 @@ def nufus(harita, kuyruklar, binalar):
         k = kuyrugu(e, kuyruklar)
         if k:
             simdiki += _tam(k["amount"]) * _tam(binalar.get(str(k.get("unit")), {}).get("population"))
-        sayi = 0
         if n > 0 or _tam(b["unit_capacity"]) > 0:
             veren += n
             simdiki += sum(_tam(binalar.get(str(i), {}).get("population")) for i in _icindekiler(e) if not isinstance(i, (list, dict)))
-            sayi += b["category_id"] == HARIKA
-        if int(e[0]) == ULU_KILISE:
-            sayi += 1
-            ek += sayi * 10 * _tam(harita.get("increasedPopulation"))  # globals.POPULATION_INCREASE
-        ek += sayi * n
+            ek += n if b["category_id"] == HARIKA and int(e[0]) != ULU_KILISE else 0
+        if int(e[0]) == ULU_KILISE:  # kendi nüfusu değil, dostlarla artan pay eklenir; listeye bir kez girer (addElement @535: jump)
+            ek += 10 * _tam(harita.get("increasedPopulation"))  # globals.POPULATION_INCREASE
     return [simdiki, min(EN_COK_NUFUS, veren) + ek]
 
 

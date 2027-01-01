@@ -747,6 +747,19 @@
       "pr": null,
       "onay": null,
       "notlar": "İstemciden bilerek ayrılan yer: görev ilerlemesi kayıtta kalır (istemcide her açılışta sıfırlanırdı). Üretim penceresi haritadan açılırken ve Android'de görülmedi."
+    },
+    {
+      "id": "GOD-16",
+      "baslik": "Godot köyünde yapı pencereleri (19 pencere) ve bulunan kayıt hataları",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "oyun/pencereler_koy.py: pazar ve nakit bozdurma, zaman makinesi, büyü kitabı, kahraman sunağı ve mezarı, mezarlık, ejderha ve canavar yuvası, binici akademisi, ehlileştirme, Yüce Ejderha Tapınağı, birim deposu, dart, birlik takımları, sosyal yapı/Zirve, müttefik pazarı, asker toplama, Ulu Kilise, yuvarlak masa. Kurallar pencerelerin 1.4.07 bayt kodundan. Bulunan kayıt hataları (Ruffle sürümünde de vardı): buy_magic büyünün manasını kayda yazmıyordu (SelectedMagic/updateMagicEntry); müttefik pazarının kaynağı (IsoElement/collect @252-328) ve yuvarlak masanın ödülü (PopupSocialFeeds/onOpenBuilding) kayda yazılmıyordu; Ulu Kilise'nin aynı dört dostu beş kez kullanılabiliyordu. Benim hatam: Godot köyünde nüfus hesabı Ulu Kilise'yi iki kez sayıyordu (addElement @535'teki atlama gözden kaçmış), eski test de yanlışı doğru sayıyordu. Masaüstü Godot'ta altı yapıdan açılıp düğmesine basıldı, birlik köye çıktı.",
+      "test": "tests/test_pencereler_koy.py (ilk tur 22 bozmanın 21'i, test güçlendirilince kaçan da; ikinci tur 18/18), tests/test_dukkan.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Karar bekliyor: istemci yeni alınan sosyal yapıyı yapım hâlinde tutar ama sunucu bunu (attrs.si) yazmaz, sayfa yenilenince yapı bitmiş görünür (Base/IsBeingBuilt). Ruffle ile aynı kalsın diye değiştirilmedi. Binici eğitiminin küçük oyunu yerine istemcinin 'Fast train' yolu kullanılır. Dartta balonu oyuncu seçmez. Android'de görülmedi."
     }
   ]
 }

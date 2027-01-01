@@ -1213,11 +1213,21 @@ def buy_cash(save, a):
         esya_ekle(h, birim_id, a.tam(1), a.tam(2), a.tam(3))
 
 
+ULU_KILISE, YUVARLAK_MASA, MUTTEFIK_PAZARI = 470, 389, (266, 352)  # Constants.ID_BUILDING_WONDER_SOCIAL, _ROUND_TABLE, _MARKET_ALLIES
+MASA_KAHRAMANLARI = (533, 534, 535, 550)  # Xena, Arthur, Ranger, Merlin
+RESOURCES_MARKET_PER_ALLY = 125  # Config
+
+
 @komut("increase_population")
 def increase_population(save, a):
-    """[kasaba] - nüfus sınırı bir adım (POPULATION_INCREASE) artar."""
+    """[kasaba] - nüfus sınırı bir adım (POPULATION_INCREASE) artar; en çok POPULATION_INCREASE_QTY kez (PopupRecruitmentPopulation/
+    createFotos @122-140). Her artış dört dost ister, harcananlar Ulu Kilise'den düşer; yoksa aynı dört dostla beş kez artıyordu (GOD-16)."""
     h = harita(save, a.tam(0))
-    h["increasedPopulation"] = int(h.get("increasedPopulation", 0) or 0) + 1
+    h["increasedPopulation"] = min(int(globals_().get("POPULATION_INCREASE_QTY", 5)), int(h.get("increasedPopulation", 0) or 0) + 1)
+    for e in h["items"]:
+        if int(e[0]) == ULU_KILISE and len(e) > 7 and isinstance(e[7], dict) and isinstance(e[7].get("si"), list):
+            e[7]["si"] = e[7]["si"][4:]  # NUM_PHOTOS
+            break
 
 
 # ---------------------------------------------------------------------------
@@ -1678,6 +1688,9 @@ def buy_magic(save, a):
     if not isinstance(buyuler, dict):
         buyuler = save["privateState"]["magics"] = {}
     buyuler.setdefault(str(buyu["id"]), 0)
+    # SelectedMagic/updateMagicEntry: istemci öğrenilen büyünün manasını bir kez verir (adjustStatByType(manaCost, COST_MANA)) ve
+    # bunu ayrı komutla bildirmez; sunucu yazmadığı için yeniden girince mana kayboluyordu (GOD-16)
+    kaynak_ekle(save, None, "m", int(buyu.get("mana", 0)))
 
 
 @komut("use_magic")
@@ -2239,11 +2252,28 @@ def buy_si_help(save, a):
 
 @komut("finish_si")
 def finish_si(save, a):
-    """[x, y, kasaba, id] - sosyal bina açılır (Zirve binası yeniden kurulur)."""
-    esya = esya_bul(harita(save, a.tam(2)), a.tam(0), a.tam(1), a.tam(3))
+    """[x, y, kasaba, id, (altın, tecrübe, birim)] - sosyal bina açılır (Zirve binası yeniden kurulur).
+
+    İki yapının ödülünü istemci yalnız ekranda ekliyordu, kayda yazılmıyordu (GOD-16): müttefik pazarı dost başına 125 kaynak
+    (IsoElement/collect @252-328: 125 * (si.length + 1)), yuvarlak masa dört dostta 1000 altın, altıda ayrıca 100 tecrübe, sekizde
+    ayrıca bir kahraman (PopupSocialFeeds/onOpenBuilding)."""
+    h = harita(save, a.tam(2))
+    esya = esya_bul(h, a.tam(0), a.tam(1), a.tam(3))
     if esya:
         ozellik = ozellikler(esya)
-        if a.tam(3) == 234:
+        n = len(ozellik["si"]) if isinstance(ozellik.get("si"), list) else 0
+        gun_gecti = timestamp_now() - int(esya[4] or 0) >= 86400  # ikisinin de config activation'ı; istemci o zaman açar
+        if a.tam(3) in MUTTEFIK_PAZARI and gun_gecti and h.get("resourceAlliesMarket") in KAYNAK_ALANI:
+            kaynak_ekle(save, h, h["resourceAlliesMarket"], RESOURCES_MARKET_PER_ALLY * (n + 1))
+        elif a.tam(3) == YUVARLAK_MASA and gun_gecti and n >= 4:
+            kaynak_ekle(save, h, "g", 1000)
+            if n >= 6:
+                h["xp"] = int(h.get("xp", 0)) + 100
+            if n >= 8 and a.tam(6) in MASA_KAHRAMANLARI:
+                depo_ekle(save, a.tam(6))
+        if a.tam(3) == YUVARLAK_MASA:
+            ozellik["si"], ozellik["sif"] = [], {}
+        elif a.tam(3) in (234, 361):
             ozellik["si"] = []
         else:
             ozellik.pop("si", None)

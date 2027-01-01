@@ -134,8 +134,14 @@ func _ready() -> void:
 		await _foto(A[1] + "2.png")
 		print("acik ", y.acik, " kare ", y.hal, " yol ", koy.izgara.is_point_solid(Vector2i(y.tx, y.ty)))
 	elif A[0] == "pencere": # dene pencere <önek> <ad> [düğme sırası]: sunucudan gelen pencereyi açar, istenirse kartın düğmesine basar
-		koy.pencere_ac(A[2])
-		await get_tree().create_timer(3.0).timeout
+		for ad: String in A[2].split(","):
+			koy.pencere_ac(ad)
+			await get_tree().create_timer(2.5).timeout
+			await _foto(A[1] + ad + ".png")
+			print(ad, " ", koy.arayuz.pencere._liste.size())
+			koy.arayuz.pencere.kapat()
+		koy.pencere_ac(A[2].get_slice(",", 0))
+		await get_tree().create_timer(2.0).timeout
 		await _foto(A[1] + "1.png")
 		print("pencere ", koy.arayuz.pencere._liste.size(), " ", koy.kaynak)
 		if A.size() > 3:
@@ -145,6 +151,35 @@ func _ready() -> void:
 			await get_tree().create_timer(2.5).timeout
 			await _foto(A[1] + "2.png")
 			print("pencere ", koy.arayuz.pencere._liste.size(), " ", koy.kaynak)
+	elif A[0] == "yapipencere": # dene yapipencere <önek> <yapı no,...>: yapıya dokunur, "Aç"a ve penceredeki ilk etkin düğmeye basar
+		for no: String in A[2].split(","):
+			var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(no))[0]
+			koy._secimi_kaldir()
+			koy.olcek = 1.0
+			koy.merkez = y.position - Vector2(0, 60)
+			for i in 3:
+				await get_tree().process_frame
+			koy.secili = y
+			koy.arayuz.goster(y.isim)
+			koy._dugmeleri_goster()
+			await get_tree().create_timer(0.8).timeout
+			await _foto(A[1] + no + "a.png")
+			await _bas(koy.arayuz._dugmeler["pencere"][1].position + Vector2(40, -10))
+			await get_tree().create_timer(1.5).timeout
+			await _foto(A[1] + no + "b.png")
+			var p: Pencere = koy.arayuz.pencere
+			var once: int = koy.figurler.size()
+			var basilan := ""
+			for k: Dictionary in p._liste:
+				var l: Array = k.dugme.filter(func(d: Dictionary) -> bool: return d.acik)
+				if not l.is_empty():
+					basilan = "%s: %s" % [k.ad, l[0].yazi]
+					p._kart_dugmesi(l[0])
+					break
+			await get_tree().create_timer(2.0).timeout
+			await _foto(A[1] + no + "c.png")
+			print(no, " ", p.visible, " bastı ", basilan, " figür farkı ", koy.figurler.size() - once)
+			p.kapat()
 	elif A[0] == "arazi": # dene arazi <önek>: ilk açılabilir araziyi açar
 		var no: int = koy.ACILABILIR.filter(func(q: int) -> bool: return not koy.veri.zemin.has(float(q)))[0] - 1
 		koy._arazi_sor(Vector2i(no % 5 * 20 + 9, no / 5 * 20 + 9))

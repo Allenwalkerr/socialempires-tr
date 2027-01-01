@@ -97,7 +97,7 @@ func yukle() -> void:
 	acilis.koy = Time.get_ticks_msec() - t0
 	merkez = Vector2(84.0, 27.0 * 118.0 - 2733.0)
 	var gereken := {"IconCollect": true, "IconResourcesMC": true, "BarraVidaMC": true, "CanKirmizi": true, "FireMC": true, "BloodSpilled2MC": true}
-	for a: String in Arayuz.DUGMELER.keys() + Arayuz.SABIT.keys():
+	for a: String in Arayuz.DUGMELER.keys().filter(func(d: String) -> bool: return d != "pencere") + Arayuz.SABIT.keys():
 		gereken[a] = true
 	for no: String in veri.gerekli: # düşmanlar ve içeridekiler sonradan gelir
 		gereken[veri.tanim[no][0]] = true
@@ -527,12 +527,17 @@ func _grubu_sec(uyar: Callable, ilk: Figur) -> void:
 	_dugmeleri_goster()
 
 
+func _penceresi(y: Yapi) -> String:
+	return veri.pencereli.get(str(y.no), "sosyal" if y.mesgul == 2 else "")
+
+
 func _dugmeleri_goster() -> void:
 	arayuz.egitim.ac(secili)
 	if secili is Yapi:
 		var g: Variant = (secili as Yapi).yukseltme
 		arayuz.dugmeleri_goster(true, "" if g == null else Arayuz.binlik(int(g[1])) + " " + str(veri.yazi.get(g[2], "")),
-			"" if secili.islev != KAPI else "Kapat" if (secili as Yapi).acik else "Aç")
+			"" if secili.islev != KAPI else "Kapat" if (secili as Yapi).acik else "Aç",
+			_penceresi(secili))
 	else:
 		arayuz.dugmeleri_goster(false)
 
@@ -592,7 +597,7 @@ func islem(ad: String) -> void:
 		_goster_yer(Vector2i(y.tx, y.ty))
 		_tasimayi_bitir()
 		return
-	if y.mesgul == 2: # yapımı sürerken istemci de yanıt vermez
+	if y.mesgul == 2 and ad != "pencere": # yapımı sürerken istemci de yanıt vermez
 		arayuz.bildir("Yapım bitince.", 2.5)
 		return
 	match ad:
@@ -619,6 +624,8 @@ func islem(ad: String) -> void:
 			sunucu.komut("store_item", [y.tx, y.ty, int(veri.kasaba), y.no])
 		"BotonSell_MC":
 			_yukselt(y)
+		"pencere":
+			pencere_ac(_penceresi(y), [y.tx, y.ty])
 		"BotonKapi": # IsoBuilding/abrirCerrarMuralla: açık kapının karesi iki ileridedir, içinden geçilir; kayda yazılmaz
 			y.acik = not y.acik
 			y.kareyi_sec(y.hal.x + (2 if y.acik else -2))
@@ -1095,12 +1102,12 @@ func _egitimlere_bak() -> void:
 
 
 ## IsoEngine/encontrarTileProximaLibre: halka halka; ilk boş halkanın en yakın karesi.
-func yakin_bos(m: Vector2i) -> Vector2i:
+func yakin_bos(m: Vector2i, haric := {}) -> Vector2i:
 	for r in range(1, 100):
 		var en := Vector2i(-1, -1)
 		for a in range(-r, r + 1):
 			for k: Vector2i in [m + Vector2i(a, r), m + Vector2i(a, -r), m + Vector2i(-r, a), m + Vector2i(r, a)]:
-				if izgara.is_in_boundsv(k) and not dolu.has(k) and acik_arazi(k) and (en.x < 0 or k.distance_squared_to(m) < en.distance_squared_to(m)):
+				if izgara.is_in_boundsv(k) and not dolu.has(k) and not haric.has(k) and acik_arazi(k) and (en.x < 0 or k.distance_squared_to(m) < en.distance_squared_to(m)):
 					en = k
 		if en.x >= 0:
 			return en
@@ -1197,6 +1204,8 @@ func _yanit(v: Dictionary) -> void:
 		arayuz.bildir("Görev tamam: %s\nÖdülünü Görevler'den al." % v.biten_gorev[0], 4.0)
 	elif not v.parca.is_empty():
 		arayuz.bildir("Koleksiyon parçası buldun!", 3.0)
+	elif v.bildirim != "":
+		arayuz.bildir(v.bildirim, 3.0)
 	if v.seviye != veri.seviye:
 		_seviye_bekliyor = false
 	veri.seviye = v.seviye
@@ -1208,6 +1217,7 @@ func _yanit(v: Dictionary) -> void:
 	veri.dogal = v.dogal
 	arayuz.nufus(v.nufus)
 	veri.tanim.merge(v.tanim, true)
+	veri.pencereli = v.pencereli
 	var yeni := {} # (no, x, y) -> [eşya...]: aynı karede aynı birlikten iki tane olabilir
 	for e: Array in v.esya:
 		yeni.get_or_add(Vector3i(int(e[0]), int(e[1]), int(e[2])), []).append(e)

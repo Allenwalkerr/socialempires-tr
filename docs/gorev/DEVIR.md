@@ -11,14 +11,13 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 - G1 bu dalda (`claude/nifty-turing-e7zrrw`): köy kayıttan açılıyor (GOD-01), çizimleri cihazdaki sunucu çeviriyor (GOD-02).
   Ana ekrandaki "Godot" düğmesiyle açılır; gezme, toplama, taşıma, çevirme, depoya kaldırma, yükseltme, dükkân, depo ve asker
   eğitimi, birlik yürütme (GOD-11), köy savaşı (GOD-13), kaynak kesme, kapı, arazi açma ve seviye atlama (GOD-14), görevler, koleksiyonlar,
-  günlük ödül ve üretim seçimi (GOD-15) var.
+  günlük ödül ve üretim seçimi (GOD-15), yapıların kendi pencereleri (GOD-16) var.
 - Son yayımlanan APK'lar geçici anahtarla imzalı: yenisini kurmak için eskisi kaldırılır, önce köy yedeklenir.
 
 ## Sıradaki adım
 
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
-2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, dost pazarları 266/352, Yuvarlak Masa 389,
-   kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).
+2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).
 3. Android koşusu 53189482739 (106f11a) gl'de geçti, vulkan'da sınamanın kendi beklemesi yüzünden düştü (S-118): Godot köyü emülatörde açılıyor. Sonraki koşu elle başlatılır (PR yok);
    dükkân, eğitim, birlik, tam ekran ve savaş (GOD-09…13) Android'de henüz görülmedi.
 4. Belge işleri (kod yok, sahibinin isteği): oynanış incelemesi, hikâyenin doğrulanması, biyomlar; sözleri
