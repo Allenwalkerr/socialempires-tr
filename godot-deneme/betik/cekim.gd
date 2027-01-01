@@ -1,5 +1,5 @@
 extends Node
-## Yalnız bilgisayarda: -- resim <dosya> <vakit> <efekt 0|1> <x> <y> <ölçek> | -- film. Uygulamada hiç yüklenmez.
+## Yalnız bilgisayarda: -- resim <dosya> <vakit> <efekt 0|1> <x> <y> <ölçek> | -- film | -- olcum. Uygulamada hiç yüklenmez.
 
 var ana: Node2D
 var t := 0.0
@@ -52,6 +52,8 @@ func _ready() -> void:
 		var bos: Dictionary = ana.bul(Vector2(-5000, -5000))
 		print("seçme: ", tamam, " yapı seçildi, ", ortulu, " seçilemedi, boş yer: ", bos.is_empty())
 		get_tree().quit()
+	elif A[0] == "olcum":
+		_olcum()
 	elif A[0] == "film":
 		ana.merkez = Vector2(-420, 120)
 		ana.olcek = float(A[1])
@@ -139,3 +141,83 @@ func _gorunen_yer(n: Dictionary, b: Vector2) -> Vector2: # yapının ekranda gö
 		if Rect2(b * 0.08, b * 0.72).has_point(e) and ana.bul(e).get("dugum") == n.dugum:
 			return e
 	return Vector2.INF
+
+
+## Gerçek ekran kartına da taşınan ölçüler: çizim çağrısı, üst üste binme, betik süresi, doku belleği, açılış.
+func _olcum() -> void:
+	var vp := get_viewport().get_viewport_rid()
+	print("ölçüm açılış: %d ms (motorun başından ilk kareye)" % Time.get_ticks_msec())
+	for i in 5:
+		await get_tree().process_frame
+	print("ölçüm doku: %.1f MB, tampon: %.1f MB, düğüm: %d" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6,
+		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1e6, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	for d: Array in [["Gündüz", 1, 0.3], ["Gündüz", 1, 0.7], ["Gündüz", 1, 1.6], ["Gündüz", 0, 0.7], ["Gece", 1, 0.3], ["Gece", 1, 0.7], ["Gece", 1, 1.6]]:
+		ana.vakti_sec(d[0], 0.0)
+		ana.efektleri_ac(d[1] == 1, 0.0)
+		ana.merkez = Vector2.ZERO
+		ana.olcek = d[2]
+		for i in 4:
+			await get_tree().process_frame
+		var cpu: Array[float] = []
+		var gpu: Array[float] = []
+		var kare: Array[float] = []
+		var cagri := 0.0
+		for i in 15:
+			var t0 := Time.get_ticks_usec()
+			await get_tree().process_frame
+			kare.append((Time.get_ticks_usec() - t0) / 1000.0)
+			cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(vp))
+			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+			cagri += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME) / 15.0
+		for L in [cpu, gpu, kare]:
+			L.sort()
+		print("ölçüm %s efekt %d ölçek %.1f: çağrı %.0f, nesne %d, çizici cpu %.2f ms, gpu %.1f ms, kare %.1f ms" % [d[0], d[1], d[2], cagri,
+			RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+			cpu[7], gpu[7], kare[7]])
+	_sure("görünüm", ana._gorunumu_kur)
+	_sure("sıralama", ana._birlikleri_sirala)
+	_sure("ana _process (hepsi)", ana._process.bind(0.016))
+	_sure("birlikler _process (%d)" % ana.birlikler.size(), func() -> void:
+		for b in ana.birlikler:
+			b._process(0.016))
+	await _ust_uste()
+	get_tree().quit()
+
+
+func _sure(ad: String, is_: Callable) -> void:
+	var L: Array[int] = []
+	for i in 300:
+		var t0 := Time.get_ticks_usec()
+		is_.call()
+		L.append(Time.get_ticks_usec() - t0)
+	L.sort()
+	print("ölçüm betik %s: ortanca %d µs, en kötü %%5 %d µs" % [ad, L[150], L[285]])
+
+
+func _ust_uste() -> void: # kırmızı: boyanan kat, yeşil: gölgelendiricinin gerçekten iş yaptığı (saydam olmayan) kat
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = "shader_type canvas_item; render_mode unshaded, blend_add; void fragment() { COLOR = vec4(8.0 / 255.0, COLOR.a > 0.0 ? 8.0 / 255.0 : 0.0, 0.0, 1.0); }"
+	ana.efektleri_ac(false, 0.0)
+	ana.arayuz.visible = false
+	RenderingServer.set_default_clear_color(Color.BLACK)
+	for s in ana.dunya.find_children("*", "Node2D", true, false):
+		s.material = m
+	ana.process_mode = Node.PROCESS_MODE_DISABLED # kare değişince asıl malzeme geri gelmesin
+	for olcek in [0.3, 0.7, 1.6]:
+		ana.olcek = olcek
+		ana._gorunumu_kur()
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var r := get_viewport().get_texture().get_image()
+		r.convert(Image.FORMAT_RGB8)
+		var v := r.get_data()
+		var k := 0
+		var y := 0
+		var n := 0
+		for i in range(0, v.size(), 21):
+			k += v[i]
+			y += v[i + 1]
+			n += 1
+		print("ölçüm üst üste ölçek %.1f: piksel başına %.2f kat, saydam olmayan %.2f kat" % [olcek, k / 8.0 / n, y / 8.0 / n])
