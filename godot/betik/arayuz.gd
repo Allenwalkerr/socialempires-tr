@@ -6,7 +6,7 @@ const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC ka
 
 const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt"} # oyunun yapı menüsü (menuTools)
 
-const SABIT := {"StoreButtonGraphic": "Dükkân", "GiftButtonGraphic": "Depo"} # bir şey seçili değilken
+const SABIT := {"StoreButtonGraphic": "Dükkân", "GiftButtonGraphic": "Depo", "IconAssaultObjectivMC": "Ordu"} # bir şey seçili değilken
 
 var ana: Node2D
 var pencere: Pencere

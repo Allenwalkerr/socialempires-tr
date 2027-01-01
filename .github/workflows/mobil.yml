@@ -92,6 +92,8 @@ jobs:
           echo "$OZET  $RUNNER_TEMP/godot.zip" | sha512sum -c -
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           python araclar/godot_paketi.py "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64" --headless --path godot -s res://sinama/formul.gd | tee "$RUNNER_TEMP/formul.txt"
+          grep -q TAMAM "$RUNNER_TEMP/formul.txt"  # savaş formülleri
       - name: Birim testleri ve APK'lar
         run: |
           export SE_SURUM="${GITHUB_SHA::7}"

@@ -7,7 +7,7 @@ var A: PackedStringArray
 
 func _ready() -> void:
 	seed(5)
-	while not koy.hazir:
+	while not koy.hazir or koy.savas.koy == null:
 		await get_tree().process_frame
 	print("açılış: ", koy.acilis, " figür: ", koy.figurler.size(), " çizilmeyen: ", koy.veri.tanimsiz)
 	if A[0] == "resim":
@@ -82,6 +82,47 @@ func _ready() -> void:
 			await _bas(koy.arayuz._dugmeler["BotonDepo"][1].position + Vector2(40, -10))
 			await get_tree().create_timer(1.0).timeout
 		await _foto(A[1] + "3.png")
+	elif A[0] == "savas": # dene savas <önek> [akin|kusatma] <saniye>: düşman gelir, sonuç sayılır
+		var once: int = koy.figurler.size()
+		if A[2] == "kusatma":
+			await koy.savas.kusat(true)
+		else:
+			await koy.savas.akin(0.02)
+		var t: Dictionary = koy.savas.topluluklar[-1]
+		if A.size() > 4 and A[4] == "dis": # beklemeden yürüsün
+			t.sure[0] = 30
+		elif A.size() > 4: # köyün içine koy: dövüş hemen başlasın
+			var k: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.islev == Savas.KONAK)[0]
+			for b: Birlik in t.uyeler:
+				var q: Vector2i = koy.yakin_bos(Vector2i(k.tx + 6 + randi() % 6, k.ty + 6 + randi() % 6))
+				b.kare = q
+				b.position = koy.yer(q.x, q.y)
+		print("dusman ", t.uyeler.map(func(b: Birlik) -> Array: return [b.no, b.kare]), " figür ", once, " -> ", koy.figurler.size(), " sayaç ", koy.savas.bizim.size(), " kule ", koy.savas.kuleler.size())
+		koy.olcek = 1.0
+		if A.size() > 5: # emirle: ordu seçilir, düşmana dokunulur
+			koy.merkez = t.uyeler[0].position
+			for i in 3:
+				await get_tree().process_frame
+			koy.orduyu_sec()
+			print("ordu ", koy.grup.size(), " dokunulan ", koy.bul(koy.get_canvas_transform() * (t.uyeler[0].position - Vector2(0, 20))), " ", t.uyeler[0])
+			koy.sec(koy.get_canvas_transform() * (t.uyeler[0].position - Vector2(0, 20)))
+			print("emir ", koy.grup.filter(func(b: Birlik) -> bool: return b.hedef != null and b.hedef.taraf == 1).size())
+			koy._secimi_kaldir()
+			koy.orduyu_sec()
+			koy.sec(koy.get_canvas_transform() * (t.uyeler[0].position + Vector2(-260, 60)))
+			print("yürüyen ", koy.grup.filter(func(b: Birlik) -> bool: return b.zorla).size(), " varışlar ", koy.grup.map(func(b: Birlik) -> Vector2i: return b.yol[-1] if not b.yol.is_empty() else b.kare).slice(0, 6))
+		var bas := Time.get_ticks_msec()
+		var foto := 1
+		while Time.get_ticks_msec() - bas < float(A[3]) * 1000.0:
+			var sag: Array = t.uyeler.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.oldu)
+			if not sag.is_empty():
+				koy.merkez = sag[0].position
+			await get_tree().create_timer(float(A[3]) / 5.0).timeout
+			await _foto(A[1] + str(foto) + ".png")
+			foto += 1
+			print("kare ", koy.savas.n, " adim ", t.adim, " sag ", sag.size(), " mermi ", koy.savas.mermiler.size(), " yıkılan ", t.yikilan, " ölen ", t.olen, " ",
+				sag.slice(0, 3).map(func(b: Variant) -> Array: return [b.kare, b.can, b.hedef.isim if b.hedef else "-"] if is_instance_valid(b) else []), " fps ", Engine.get_frames_per_second())
+		print("kaynak ", JSON.stringify(koy.kaynak), " figür ", koy.figurler.size())
 	elif A[0] == "dukkan": # dene dukkan <önek> <no>: dükkânı açar, alır, yerleştirir; depoyu açar, yerleştirir; asker eğitir
 		await _foto(A[1] + "0.png")
 		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))

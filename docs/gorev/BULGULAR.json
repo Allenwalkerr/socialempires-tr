@@ -708,6 +708,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Düzeltme Android'de henüz görülmedi."
+    },
+    {
+      "id": "GOD-13",
+      "baslik": "Godot köyünde savaş: hasar, hedef seçimi, kuleler, mermiler, akınlar ve kuşatmalar",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Kurallar 1.4.07 bayt kodundan: IsoUnit/updateAttack, IsoFightingElement/calculateDamage ve recibirAtaque, IsoEngine/getNearestTarget ve getElementScore, IA, CollectiveIA, IsoBuilding/Update, ParabolicProjectile, MapInitializer$/attacksInit. Masaüstü Godot'ta 34. seviye köyde denendi (dene savas): akın ve 26 kişilik kuşatma geldi, oklar uçtu, surlar tutuştu, ölenler kayda geçti, altın arttı.",
+      "test": "tests/test_savas.py, godot/sinama/formul.gd (15 bozmanın 14'ü yakalandı, kaçan satır gereksizdi, silindi)",
+      "pr": null,
+      "onay": null,
+      "notlar": "Eksik: ejder ve kahramanların özel güçleri, şifacının iyileştirmesi, kamikaze patlaması, büyüler, kamplar, görev adaları; 405 birliğin kendine özgü mermisi yok ya da bulunamadı (menzilliyse ok atar). Android'de görülmedi."
     }
   ]
 }

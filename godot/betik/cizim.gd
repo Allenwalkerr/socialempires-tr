@@ -93,7 +93,8 @@ func dongu(hal: Vector2i) -> Vector2i:
 		var giris := 0
 		var d := 1
 		var bakilan := {}
-		var ic: int = bilgi.film[str(int(bilgi.kok))].liste[int(bilgi.film[str(int(bilgi.kok))].kare[hal.x])][0][0]
+		var ilk: Array = bilgi.film[str(int(bilgi.kok))].liste[int(bilgi.film[str(int(bilgi.kok))].kare[hal.x])]
+		var ic := -1 if ilk.is_empty() else int(ilk[0][0]) # boş kare: filmin sonu
 		var yigin := _icindekiler(int(bilgi.kok), [hal.x])
 		while not yigin.is_empty():
 			var no: int = yigin.pop_back()

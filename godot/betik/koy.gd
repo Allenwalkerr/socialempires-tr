@@ -38,6 +38,9 @@ var kaynak := {}
 var _simge := {} # kaynak karesi -> "topla" simgesi
 var _saat := 0.0 # sunucunun saati ile bu cihazın sayacı arasındaki fark
 var _bakis := 0.0
+var savas := Savas.new()
+var grup: Array[Birlik] = [] # birlikte yürütülen askerler; secili ilkidir
+var _son_dokunus := 0
 var _kare := 0
 var _fps_zamani := 0.0
 var _parmaklar := {}
@@ -61,6 +64,7 @@ func _ready() -> void:
 	arayuz = Arayuz.new()
 	add_child(arayuz)
 	arayuz.kur(self)
+	add_child(savas)
 	get_viewport().size_changed.connect(_boyut)
 	_boyut()
 	if OS.has_feature("editor"):
@@ -85,11 +89,11 @@ func yukle() -> void:
 	kaynak = v.kaynak
 	acilis.koy = Time.get_ticks_msec() - t0
 	merkez = Vector2(84.0, 27.0 * 118.0 - 2733.0)
-	var gereken := {"IconCollect": true, "IconResourcesMC": true}
+	var gereken := {"IconCollect": true, "IconResourcesMC": true, "BarraVidaMC": true, "CanKirmizi": true, "FireMC": true, "BloodSpilled2MC": true}
 	for a: String in Arayuz.DUGMELER.keys() + Arayuz.SABIT.keys():
 		gereken[a] = true
-	for t: Array in veri.tanim.values():
-		gereken[t[0]] = true
+	for no: String in veri.gerekli: # düşmanlar ve içeridekiler sonradan gelir
+		gereken[veri.tanim[no][0]] = true
 	var kalan := [gereken.size()]
 	for ad: String in gereken:
 		_getir(ad, kalan)
@@ -111,6 +115,16 @@ func yukle() -> void:
 	var eksik := cizimler.keys().filter(func(ad: String) -> bool: return cizimler[ad] == null)
 	print("KOY hazir figur=%d cizim=%d eksik=%s sure=%d ms" % [figurler.size(), cizimler.size(), ",".join(eksik), acilis.toplam]) # mobil/sinama.sh okur
 	arayuz.bildir("")
+	savas.kur(self)
+	savas.saldirilari_baslat()
+
+
+## Oyun sürerken gereken çizimler arkadan gelir.
+func cizimleri_getir(L: Array) -> void:
+	for no: Variant in L:
+		var t: Variant = veri.tanim.get(str(int(no)))
+		if t != null and cizimler.get(t[0]) == null:
+			await _getir(t[0], [1])
 
 
 func _getir(ad: String, kalan: Array) -> void:
@@ -185,6 +199,7 @@ func _figur_yap(e: Array, koy_ := true) -> Figur:
 	if birlik:
 		f.position.y -= 27.0
 		f.no = int(e[0])
+		f.savas_bilgisi(t)
 		(f as Birlik).basla(self, Vector2(e[1], e[2]), float(t[5]))
 	else:
 		f.yapi_kaymasi()
@@ -196,6 +211,8 @@ func _figur_yap(e: Array, koy_ := true) -> Figur:
 
 
 func _haritaya(f: Figur) -> void:
+	if hazir:
+		savas.kat(f)
 	if f is Yapi:
 		yapilar.append(f)
 		_kapla(f, true)
@@ -206,6 +223,8 @@ func _haritaya(f: Figur) -> void:
 func _kaldir(y: Figur) -> void:
 	_kapla(y, false)
 	figurler.erase(y)
+	savas.cikar(y)
+	grup.erase(y)
 	if y is Yapi:
 		yapilar.erase(y)
 	if secili == y:
@@ -251,6 +270,8 @@ func _kareyi_isle(delta: float) -> void:
 		for y: Yapi in yapilar:
 			y.bak(simdi(), self)
 		_egitimlere_bak()
+	if hazir:
+		savas.ilerle(delta)
 	for f: Figur in figurler.duplicate(): # yürüyen birlik listede yer değiştirir
 		var g := gorunen.has_point(f.position)
 		if g != f.visible:
@@ -263,6 +284,8 @@ func _kareyi_isle(delta: float) -> void:
 		if tasinan == null: # seçilen hafifçe ışır
 			secili.modulate = Color.WHITE * (1.2 + 0.12 * sin(zaman * 5.0))
 			secili.modulate.a = 1.0
+			for b in grup:
+				b.modulate = secili.modulate
 		var r := get_canvas_transform() * secili.sinir()
 		arayuz.etiketi_koy(Vector2(r.get_center().x, r.position.y), r)
 
@@ -410,21 +433,65 @@ func bul(ekran: Vector2) -> Figur:
 	return null
 
 
+## Asker seçiliyken parmağın altındaki düşman, üstünde kendi askerin dursa da bulunur.
+func _dusman_bul(nokta: Vector2) -> Figur:
+	var en: Figur = null
+	var u := 30.0 / olcek
+	for d: Figur in savas.dusmanlar:
+		if d.dolu_mu(nokta):
+			return d
+		if d.position.distance_to(nokta + Vector2(0, 20)) < u:
+			u = d.position.distance_to(nokta + Vector2(0, 20))
+			en = d
+	return en
+
+
 func sec(ekran: Vector2) -> void:
 	var emir := secili as Birlik
-	_secimi_kaldir()
-	secili = bul(ekran)
-	if emir and secili != emir and not (secili is Birlik) and _emret(emir, secili as Yapi, kare_bul(_dunyada(ekran))):
-		secili = emir
-		arayuz.goster(emir.isim)
-		_dugmeleri_goster()
+	var ordu := grup.duplicate()
+	var hizli := Time.get_ticks_msec() - _son_dokunus < 350
+	_son_dokunus = Time.get_ticks_msec()
+	var f := bul(ekran)
+	if f is Birlik and f.oldu:
+		f = null
+	if emir and emir.saldiri > 0:
+		var d := _dusman_bul(_dunyada(ekran))
+		f = d if d else f
+	if emir and f != emir and _emir_ver(ordu, f, kare_bul(_dunyada(ekran))):
 		return
+	_secimi_kaldir()
+	if f is Birlik and f.taraf == 0:
+		if hizli and f == emir: # aynı askere iki kez dokununca ekrandaki aynı tür askerler birlikte seçilir
+			_grubu_sec(func(b: Birlik) -> bool: return b.no == f.no, f)
+			return
+		grup = [f]
+	secili = f
 	if secili is Yapi and (secili as Yapi).simge:
 		topla(secili)
 		secili = null
 	if secili == null:
 		return
 	arayuz.goster(secili.isim)
+	_dugmeleri_goster()
+
+
+## Ekrandaki askerleri birlikte seçer.
+func orduyu_sec() -> void:
+	_secimi_kaldir()
+	_grubu_sec(func(b: Birlik) -> bool: return b.davranis == Savas.SALDIRGAN, null)
+	if grup.is_empty():
+		arayuz.bildir("Ekranda asker yok.", 2.0)
+
+
+func _grubu_sec(uyar: Callable, ilk: Figur) -> void:
+	var ekran := Rect2(Vector2.ZERO, get_viewport_rect().size)
+	for f in figurler:
+		if f is Birlik and f.taraf == 0 and not f.oldu and ekran.has_point(get_canvas_transform() * f.position) and uyar.call(f):
+			grup.append(f)
+	if grup.is_empty():
+		return
+	secili = ilk if ilk else grup[0]
+	arayuz.goster("%d asker" % grup.size() if grup.size() > 1 else secili.isim)
 	_dugmeleri_goster()
 
 
@@ -440,6 +507,9 @@ func _dugmeleri_goster() -> void:
 func _secimi_kaldir() -> void:
 	if secili:
 		secili.modulate = Color.WHITE
+	for b in grup:
+		b.modulate = Color.WHITE
+	grup = []
 	secili = null
 	arayuz.goster("")
 	arayuz.egitim.ac(null)
@@ -465,6 +535,9 @@ func islem(ad: String) -> void:
 			_vazgec()
 		elif ad == "kur":
 			_kur()
+		return
+	if ad == "IconAssaultObjectivMC":
+		orduyu_sec()
 		return
 	if ad == "StoreButtonGraphic" or ad == "GiftButtonGraphic":
 		_parmaklar.clear()
@@ -676,25 +749,120 @@ func depodan_sat(u: Array) -> void:
 
 # --- birlik yürütme, içeri girme ve çıkma (istemci IsoUnit/setMove, updateMove, IsoBuilding/PushUnit, PopUnit)
 
-## Boş yere dokununca yürür, girebileceği yapıya dokununca girer. Girilemeyen yapıda false: yapı seçilir.
+## Düşmana dokununca saldırır, girebileceği yapıya dokununca girer, boş yere dokununca yürür. Hiçbiri değilse false:
+## dokunulan seçilir.
+func _emir_ver(ordu: Array, f: Figur, k: Vector2i) -> bool:
+	if f and f.taraf == 1:
+		for b: Birlik in ordu:
+			if b.saldiri > 0:
+				savas.saldir(b, f)
+		return true
+	if f is Yapi:
+		if not f.girebilen.has(float(ordu[0].no)):
+			return false
+		for b: Birlik in ordu:
+			_emret(b, f, k)
+		return true
+	if f:
+		return false
+	var yer_ := k
+	for i in ordu.size():
+		_emret(ordu[i], null, yer_)
+		if i + 1 < ordu.size():
+			yer_ = _bos_yer(ordu[i + 1], k) # sıradaki, hedefin en yakın boş karesine
+	return true
+
+
 func _emret(b: Birlik, y: Yapi, k: Vector2i) -> bool:
+	b.hedef = null
 	if y:
 		if not y.girebilen.has(float(b.no)):
 			return false
-		if not b.git(Vector2i(y.tx, y.ty), y):
+		if b.git(Vector2i(y.tx, y.ty), y):
+			b.zorla = true
+		else:
 			arayuz.bildir("Oraya yol yok.", 2.0)
 		return true
 	if not acik_arazi(k) or not b.git(k):
 		arayuz.bildir("Oraya gidilemez.", 2.0)
 		return true
+	b.zorla = true
+	_kaydini_tasi(b, k)
+	return true
+
+
+## Birliğin kayıttaki yeri (CommandManager/onTimerSendUnitMoveCommands).
+func _kaydini_tasi(b: Birlik, k: Vector2i) -> void:
 	if dolu.get(Vector2i(b.tx, b.ty)) == b:
 		dolu.erase(Vector2i(b.tx, b.ty))
-	sunucu.komut("move", [b.tx, b.ty, b.no, k.x, k.y, 0, int(veri.kasaba), "Unitat"]) # CommandManager/onTimerSendUnitMoveCommands
+	if Vector2i(b.tx, b.ty) != k:
+		sunucu.komut("move", [b.tx, b.ty, b.no, k.x, k.y, 0, int(veri.kasaba), "Unitat"])
 	b.tx = k.x
 	b.ty = k.y
 	b.ev = k
 	dolu.get_or_add(k, b)
-	return true
+
+
+# --- savaşın haritadaki işleri (kurallar savas.gd'de)
+
+## Dövüşürken yer değiştiren birlik durduğu yerde kalır.
+func yerlesti(b: Birlik) -> void:
+	if b.hedef == null:
+		_kaydini_tasi(b, b.kare)
+
+
+func dusman_koy(no: int, k: Vector2i, taraf: int) -> Birlik:
+	k = k.clamp(Vector2i.ZERO, Vector2i(99, 99))
+	for r in range(0, 30): # encontrarTileProximaLibreRandom
+		var bos := []
+		for a in range(-r, r + 1):
+			for q: Vector2i in [k + Vector2i(a, r), k + Vector2i(a, -r), k + Vector2i(r, a), k + Vector2i(-r, a)]:
+				if izgara.is_in_boundsv(q) and not izgara.is_point_solid(q) and not dolu.has(q) and not savas.dusmanlar.any(func(d: Figur) -> bool: return d.merkez_kare() == q):
+					bos.append(q)
+		if not bos.is_empty():
+			k = bos.pick_random()
+			break
+	var f := _figur_yap([no, k.x, k.y, 0, 1, 0, 0, 1, 0, null, [], []], false) as Birlik
+	if f == null:
+		return null
+	f.taraf = taraf
+	f.tx = -1 # kayıtta yok: öldürülünce sunucu ödülü verir
+	f.ty = -1
+	savas.kat(f)
+	siraya_koy(f, 20000.0 + 100.0 * (k.x + k.y - 1))
+	return f
+
+
+func varislar(biri: Birlik) -> Dictionary:
+	var d := {}
+	for f in figurler:
+		if f is Birlik and f != biri and not f.oldu and f.hedef:
+			d[f.kare if f.yol.is_empty() else f.yol[-1]] = true
+	return d
+
+
+func birlik_oldu(b: Birlik) -> void:
+	if dolu.get(Vector2i(b.tx, b.ty)) == b:
+		dolu.erase(Vector2i(b.tx, b.ty))
+	b.modulate = Color.WHITE
+	grup.erase(b)
+	if secili == b:
+		var kalan := grup.duplicate()
+		_secimi_kaldir()
+		if not kalan.is_empty():
+			grup.assign(kalan)
+			secili = grup[0]
+
+
+func saldiri_var(f: Figur) -> void:
+	if not gorunen.grow(-PAY).has_point(f.position):
+		arayuz.bildir("Köyün saldırı altında: %s!" % f.isim, 4.0)
+
+
+func mermi_cizimi(ad: String) -> Cizim:
+	if not cizimler.has(ad):
+		_getir(ad, [1])
+	return cizimler.get(ad)
 
 
 func iceri_gir(b: Birlik, y: Yapi) -> void:
@@ -844,6 +1012,8 @@ func _yanit(v: Dictionary) -> void:
 		if dolu[k] is Yapi and not (dolu[k] as Yapi).kareler().has(k):
 			dolu.erase(k)
 	for f: Figur in figurler.duplicate():
+		if f.taraf == 1 or f.oldu and f is Birlik:
+			continue
 		if f == tasinan:
 			yeni.get(Vector3i(f.no, f.tx, f.ty), []).pop_back()
 			continue

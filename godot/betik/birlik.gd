@@ -12,6 +12,11 @@ var yon := 5
 var hiz := 30.0
 var bekleme := 0.0
 var girecek: Yapi # varınca içine girer
+var davranis := 0 # 1 saldırgan, 2 edilgen, 3 kaçan (IA.CONDITION_*)
+var zorla := false # oyuncunun emriyle yürüyor: varana kadar dövüşmez (IA.STATE_FORCE_MOVE)
+var cekildi := false
+var cikis := Vector2i.ZERO # düşmanın geldiği yer
+var son_emir := 0
 
 
 func basla(k: Node2D, yer: Vector2, hiz_: float) -> void:
@@ -28,7 +33,11 @@ func basla(k: Node2D, yer: Vector2, hiz_: float) -> void:
 
 
 func yuru(delta: float) -> void:
+	if oldu:
+		return
 	if yol.is_empty():
+		if hedef or taraf == 1:
+			return
 		bekleme -= delta
 		if bekleme <= 0.0:
 			_yol_sec()
@@ -44,6 +53,7 @@ func yuru(delta: float) -> void:
 	koy.siraya_koy(self, 20000.0 + 100.0 * (kare.x + kare.y - 1))
 	if yol.is_empty():
 		bekleme = randf_range(2.0, 9.0)
+		zorla = false
 		if girecek:
 			var y := girecek
 			girecek = null
@@ -51,6 +61,8 @@ func yuru(delta: float) -> void:
 			koy.iceri_gir(self, y)
 			return
 		kareyi_sec(yon - 1)
+		if kare != ev and (kare - ev).length_squared() > GEZINTI * GEZINTI * 2 and taraf == 0: # savaşta yeri değişti
+			koy.yerlesti(self)
 	else:
 		_don(yol[0] - kare)
 
@@ -116,3 +128,56 @@ func _don(d: Vector2i) -> void:
 	else:
 		yon = 4 if y > 0 else 2
 	kareyi_sec(4 + yon)
+
+
+# --- savaş
+
+func savas_bilgisi(t: Array) -> void:
+	super(t)
+	davranis = int(t[22])
+
+
+func alan() -> Rect2i:
+	return Rect2i(kare, Vector2i.ONE)
+
+
+func merkez_kare() -> Vector2i:
+	return kare
+
+
+## Dövüşürken hedefine döner ve vurur (ANIMATION_ATTACKING: 10. kareden).
+func bak_yone(d: Vector2i) -> void:
+	_don(d.sign())
+	kareyi_sec(9 + yon)
+
+
+## ANIMATION_DYING: 15. kareden; ölüm bir kez oynar.
+func ol() -> void:
+	yol = []
+	faz = -int(koy.zaman * HIZ)
+	kareyi_sec(14 + yon)
+	if _bar:
+		_bar.visible = false
+
+
+## Hedefin yanında, başka birliğin gitmediği en yakın kareye yürür; menzilliyse menzile girince durur (getAttackFormationTiles).
+func yaklas(h: Figur) -> bool:
+	var a := h.alan().grow(1)
+	var tutulan: Dictionary = koy.varislar(self)
+	var aday: Array[Vector2i] = []
+	for x in range(a.position.x, a.end.x):
+		for y in range(a.position.y, a.end.y):
+			var k := Vector2i(x, y)
+			if (x == a.position.x or y == a.position.y or x == a.end.x - 1 or y == a.end.y - 1) and koy.izgara.is_in_boundsv(k) \
+					and not koy.izgara.is_point_solid(k) and (menzil > 1 or not tutulan.has(k)):
+				aday.append(k)
+	aday.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.distance_squared_to(kare) < q.distance_squared_to(kare))
+	for k in aday.slice(0, 3):
+		if git(k):
+			if menzil > 1:
+				for i in yol.size():
+					if Savas.uzaklik(Rect2i(yol[i], Vector2i.ONE), h.alan()) <= menzil:
+						yol = yol.slice(0, i + 1)
+						break
+			return true
+	return false

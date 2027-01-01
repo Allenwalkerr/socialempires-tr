@@ -7,7 +7,6 @@ var birim := 0 # içindeki işçi sayısı
 var odun := 0 # hasatta harcanan
 var mesgul := 0 # 1: asker eğitiyor, 2: yapımı sürüyor
 var konak := false
-var islev := "" # subcat_functional
 var egitim: Variant # {birim, ad, bedel, tur, yemek, sure, adet, baslangic, kuyruk...} ya da null
 var yonler := 1
 var yukseltme: Variant # [yeni no, bedel, kaynak, en düşük seviye, tür] ya da null
@@ -33,7 +32,7 @@ func basla(e: Array, t: Array) -> void:
 	yonler = int(t[9])
 	konak = t[10]
 	yukseltme = t[11]
-	islev = str(t[12])
+	savas_bilgisi(t)
 	siga = int(t[13])
 	if float(t[6]) < 0.0:
 		_yukseklik = 0.5

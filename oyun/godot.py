@@ -12,13 +12,13 @@ import threading
 
 from flask import request, send_file, send_from_directory
 
-from oyun import dukkan
+from oyun import dukkan, savas
 from oyun.config import get_client_game_config
 from oyun.ekonomi import timestamp_now
 from oyun.istemci import _oturumdaki_kayit
 from oyun.kayit import save_lock
 from oyun.kaynaklar import ISTEMCI_YOLU
-from oyun.komutlar import command
+from oyun.komutlar import command, yer_bildir
 from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import INDIRILEN_DIR, varlik_yolu
 from oyun.yokken import DOGAL_KAYNAKLAR, uretim_suresi
@@ -30,7 +30,9 @@ CIZIM_DIR = os.path.join(INDIRILEN_DIR, "godot-cizim-%d" % PAKET_SURUMU)
 ARAYUZ = {"IconCollect": (), "IconResourcesMC": (), "BotonMove_MC": (), "BotonFlip_MC": (),
           "BotonSell_MC": (),  # adı satış, resmi ve işi yükseltme (AbstractEpIsoElement/initBasicButtons @149-178: upgradeItem)
           "BotonDepo": ("EP_House_MC", "menuTools", "btPutInStorage")}
-ARAYUZ.update({"StoreButtonGraphic": (), "GiftButtonGraphic": ()})  # alttaki dükkân ve depo düğmeleri
+ARAYUZ.update({"BarraVidaMC": (), "CanKirmizi": ("BarraVidaMC", "barraRoja")})  # can çubuğu
+ARAYUZ.update({"FireMC": (), "BloodSpilled2MC": ()})  # canı azalan yapının yangını, vurulan birliğin kanı
+ARAYUZ.update({"StoreButtonGraphic": (), "GiftButtonGraphic": (), "IconAssaultObjectivMC": ()})  # dükkân, depo, ordu düğmeleri
 # Pencerelerin zeminleri: istemcinin SWF'sindeki şekillerin numarası. Oyunda nerede durdukları adlarından bellidir.
 RESIMLER = {"pencere": ("StoreMC", 980), "kapat": ("closeButt", 77), "kart": ("GiftButtonMC", 3221), "dugme": ("buttonAnim", 450),
             "serit": ("PanelCollection", 251), "c": ("IconResourcesMC", 23), "g": ("IconResourcesMC", 26), "f": ("IconResourcesMC", 29),
@@ -61,7 +63,7 @@ def cizim_paketi(ad):
     with kilit:
         if os.path.isfile(yol):
             return yol
-        kaynak = varlik_yolu(ISTEMCI_YOLU if ad in ARAYUZ else f"buildingsprites/{ad}.swf")
+        kaynak = varlik_yolu(ISTEMCI_YOLU if ad in ARAYUZ else f"{'fx' if ad.startswith('p.') else 'buildingsprites'}/{ad}.swf")
         if kaynak is None:
             return None
         from oyun import cizim_boya
@@ -142,7 +144,7 @@ def godot_dukkan():
 @app.route("/godot/cizim/<dosya>")
 def godot_cizim(dosya):
     ad = dosya.rsplit(".", 2 if dosya.endswith(".png") else 1)[0]
-    if not ad or not ad.replace("_", "").replace("-", "").isalnum() or not dosya.endswith((".json", ".png")):
+    if not ad or not ad.removeprefix("p.").replace("_", "").replace("-", "").isalnum() or not dosya.endswith((".json", ".png")):
         return ("", 404)
     try:
         if cizim_paketi(ad) is None:
@@ -223,13 +225,13 @@ def tanim_satiri(i, binalar):
     return [i["img_name"], i["name"], i["type"], int(i["width"]), int(i["height"]), float(i["velocity"] or 0),
             -20000 if i["subcat_functional"] == TARLA else 0, KAYNAK_KARESI.get(i.get("collect_type"), 0), hasat_odunu(i),
             max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK, yukseltme(i, binalar), i["subcat_functional"],
-            *(int(float(i.get(a) or 0)) for a in ("unit_capacity", "life", "attack", "defense", "attack_range"))]
+            *(int(float(i.get(a) or 0)) for a in ("unit_capacity", "life", "attack", "defense", "attack_range")), *savas.savas_satiri(i)]
 
 
 def koy_bilgisi(kayit, harita_no=0):
     """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare, hazır olma anı, içindeki birim, hazırken iç kare,
     meşgul, eğitim, içindekiler, girebilenler]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı,
-    yükseltme, işlevi, sığası, can, saldırı, savunma, menzil]}."""
+    yükseltme, işlevi, sığası, can, saldırı, savunma, menzil, vuruş aralığı, uçar mı, mermi, ırk, davranış, üstün olduğu işlev]}."""
     harita = kayit["maps"][harita_no]
     ayar = get_client_game_config(OYUN_DILI)
     binalar = {i["id"]: i for i in ayar["items"]}
@@ -243,12 +245,15 @@ def koy_bilgisi(kayit, harita_no=0):
              dukkan.egitim(e, binalar.get(str(e[0])), harita, kuyruklar, binalar), dukkan._icindekiler(e),
              dukkan.girebilenler(binalar.get(str(e[0])), dukkan._icindekiler(e), birimler)] for e in harita["items"]]
     arazi = str(ARAZI + int(harita.get("skin") or 0))
-    gerekli = {str(e[0]) for e in esya} | {arazi} | {str(i) for e in esya for i in e[10]}
-    tanim = {kimlik: tanim_satiri(binalar[kimlik], binalar) for kimlik in gerekli & set(binalar)}
     metinler = {int(m["id"]): m["text"] for m in ayar["localization_strings"]}
+    saldiri = savas.saldiri_bilgisi(harita, metinler)
+    koyde = {str(e[0]) for e in esya} | {arazi}
+    gerekli = koyde | {str(i) for e in esya for i in e[10]} | {str(i) for i in saldiri["tum"]}
+    tanim = {kimlik: tanim_satiri(binalar[kimlik], binalar) for kimlik in gerekli & set(binalar)}
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
             "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
+            "savas": saldiri, "gerekli": sorted(koyde & set(tanim)),
             "kuyruk_no": max([int(k) for k in kuyruklar or {} if str(k).isdigit()], default=0),
             "nufus": dukkan.nufus(harita, kuyruklar, binalar), "azami_nufus": dukkan.EN_COK_NUFUS,
             "yazi": {k: " ".join(metinler[n].split()) for k, n in YAZILAR.items()}}
@@ -274,9 +279,10 @@ def kaynaklar(kayit, harita):
 
 @app.route("/godot/koy")
 def godot_koy():
-    _, kayit = _oturumdaki_kayit()
+    uid, kayit = _oturumdaki_kayit()
     if kayit is None:
         return {"hata": "Önce imparatorluğa girilmeli."}, 401
+    yer_bildir(uid, True)  # kendi köyü: öldürülen düşmanın ödülü verilir (komutlar.kill)
     return koy_bilgisi(kayit)
 
 
