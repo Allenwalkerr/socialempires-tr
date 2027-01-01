@@ -229,6 +229,7 @@ for n, (r, m, yuk) in enumerate(sayfalar):
     yuk = min(SAYFA, (yuk + 255) // 256 * 256)
     r.crop((0, 0, SAYFA, yuk)).save(f"{CIKTI}/sayfa{n}.png")
     r.getchannel("A").crop((0, 0, SAYFA, yuk)).resize((SAYFA // 4, yuk // 4), Image.BOX).save(f"{CIKTI}/dokunma{n}.png")
+    ithal(f"sayfa{n}", **SIKI)
     ithal(f"dokunma{n}", "image")  # yalnızca işlemcide okunur, ekran kartına gitmez
     maskeli.append(bool(m.getbbox()))
     if maskeli[-1]:
@@ -314,6 +315,7 @@ for k in {z[0] for z in zemin}:
     z = Image.open(f"{C}/b_terreno_{k}.png").convert("RGBA")
     # kenar 4'ün katı olmalı: yoksa Godot sıkıştırırken resmi esnetir
     z.crop((0, 0, (z.width + 3) // 4 * 4, (z.height + 3) // 4 * 4)).save(f"{CIKTI}/zemin{k}.png")
+    ithal(f"zemin{k}", **SIKI)
 for ad in ("kahve-dugme.png", "beyaz-hap.png"):
     shutil.copyfile(os.path.join(KOK, "templates", "img", "oyun", ad), os.path.join(CIKTI, ad))
 # simge: oyunun kendi kalesi, olduğu gibi

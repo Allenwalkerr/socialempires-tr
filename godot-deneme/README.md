@@ -34,6 +34,12 @@ saydam resim olarak çizdirilir. Yer, boyut ve öndelik sırası da aynı sahned
 - `godot --path . --fixed-fps 30 --write-movie film.avi -- film 0.62`: filmi gerçek dokunma olaylarıyla çeker. Filmdeki
   FPS sayısı çekim hızıdır, tabletin hızı değildir.
 
+## Doku belleği
+
+Çizim sayfaları ve zemin ekran kartına sıkıştırılmış gider (`hazirla.py` içindeki `SIKI`: tablette ASTC 4x4, bilgisayarda
+BPTC): 389 MB yerine 112 MB. Kayıplıdır; ekranda ortalama fark 255'te 0,2-1,6'dır. Kayıpsıza dönmek için `sayfa` ve `zemin`
+satırlarındaki `ithal(...)` çağrılarını kaldırıp yeniden üretmek yeter.
+
 ## Bilerek dışarıda bırakılanlar
 
 - Oyunun açılışta gönderdiği baskın dalgası (27 trol): savaş yok.
