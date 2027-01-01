@@ -1,0 +1,280 @@
+"""Ruh Karıştırıcı, paketler, teklifler, Ada Ocağı, pazartesi ödülü, hava durumu (oyun/pencereler_teklif.py). Beklenen değerlerin kaynağı
+1.4.07 istemcisinin bayt kodu (belge dizelerinde adı geçen işlevler) ve config'tir; ana değişmez: düğmede yazan bedel kayıttan düşer."""
+
+import json
+import time
+import unittest
+from unittest import mock
+
+from test_pencereler_koy import PencereTemel
+
+from oyun import godot, komutlar, pencereler_teklif as pt
+from oyun.ekonomi import timestamp_now
+from oyun.pencereler import Ortam
+from oyun.sunucu import app
+
+GUN = 86400
+
+
+class TeklifTemel(PencereTemel):
+    def setUp(self):
+        super().setUp()
+        self.harita["items"] += [[1529, 60, 60, 0, 0, 0, [], {}], [373, 64, 60, 0, 0, 0, []]]
+        self.ps["numDayLogged"] = 1
+
+    def bas(self, d):
+        """Sunucunun çevirdiği iş de düğmedeki gibi: önce çevrilir, sonra uygulanır."""
+        veri = {"commands": json.loads(json.dumps(d["komut"]))}
+        if [k["cmd"] for k in veri["commands"]] == ["dosttan_iste"]:
+            godot._dosttan_iste(self.kayit, veri)
+        self.yazi = godot._sunucu_islerini_cevir(self.kayit, veri)
+        super().bas({"komut": veri["commands"]})
+        return veri["commands"]
+
+    def acik(self, *anahtar, bitis=GUN):
+        t = timestamp_now()
+        return mock.patch.object(pt, "teklif_pencereleri", lambda seviye: {a: (t - 10, bitis + 10) for a in anahtar})
+
+    def is_(self, *a):
+        return self.bas({"komut": [{"cmd": "sunucu_isi", "args": list(a)}]})
+
+    def dugmesi(self, ad, yazi, *deger):
+        return [d for k in self.ac(ad, *deger)["kart"] for d in k["dugme"] if d["yazi"] == yazi]
+
+
+class Bedel(TeklifTemel):
+    def test_dugmede_yazan_bedel_dusmeli(self):
+        n = 0
+        for guc in ("paketler", "kampanyalar", "hava", "iksirler"):
+            with mock.patch.object(pt.random, "choice", lambda L: L[0]):
+                n += self.hepsini_bas(guc)
+        self.assertGreaterEqual(n, 35)
+        with self.acik(("viral", 1), ("viral", 3), ("ada", 1), ("viral", 2)):
+            self.assertGreaterEqual(self.hepsini_bas("dost_teklifi"), 4)
+            self.assertGreaterEqual(self.hepsini_bas("ada"), 6)
+
+
+class Kazan(TeklifTemel):
+    def koy(self, *nolar):
+        e = next(e for e in self.harita["items"] if e[0] == 1529)
+        e[6] = list(nolar)
+        return e
+
+    L = [{"id": str(i), "breeding_order": str(i)} for i in range(1, 447)]
+    SEV = [{"order_increment": n} for n in (1, 1, 2, 3, 4, 4)]
+
+    def sonuc(self, a, b, guc=0, zar=lambda x, y: x):
+        return pt.kazan_sonucu(self.L, [a, b], guc, self.SEV, zar)
+
+    def test_sonucun_gucu(self):
+        # getResultPower: ceil(az*0.3 + cok*0.7), en az 10, üstüne 0..11; en güçlüye eşitse +1
+        self.assertEqual(self.sonuc(100, 200), 170)
+        self.assertEqual(self.sonuc(1, 2), 10)
+        self.assertEqual(self.sonuc(1, 2, zar=lambda x, y: y - 0.01), 21)
+        self.assertEqual(self.sonuc(200, 200), 201)
+        self.assertEqual(self.sonuc(420, 430), 400)  # 400 üstü: 400 ile en yüksek arasında rastgele
+        self.assertEqual(self.sonuc(420, 430, zar=lambda x, y: y if x else 0), 446)
+
+    def test_guclendirme(self):
+        # 170 -> (171)+1 -> (173)+2 -> (176)+3; applyPowerup: her adım order_increment kadar ileri; konanlar ve önceki sonuçlar atlanır
+        self.assertEqual([self.sonuc(100, 200, g) for g in (1, 2, 3)], [172, 175, 179])
+
+    def test_karistir_al(self):
+        self.koy(511, 512)
+        self.assertFalse(self.dugmesi("kazan", "Karıştır", 60, 60, 0) is None)
+        d = self.dugmesi("kazan", "Karıştır", 60, 60, 3)[0]
+        self.assertEqual(d["bedel"], ["c", 1 + 2 + 4])  # SOUL_MIXER_POWERUPS_LEVELS
+        nakit, sonuc = self.var("c"), pt._kazan(Ortam(self.kayit, 0, [60, 60]), 3)[2]
+        self.bas(d)
+        self.assertEqual(self.var("c"), nakit - 7)
+        self.assertEqual(self.dugmesi("kazan", "Hemen", 60, 60)[0]["bedel"][0], "c")
+        self.bas(self.dugmesi("kazan", "Hemen", 60, 60)[0])
+        self.harita["items"] = [e for e in self.harita["items"] if e[0] not in (511, 512, sonuc)]
+        self.bas(self.dugmesi("kazan", "Al", 60, 60)[0])
+        cikan = sorted(e[0] for e in self.harita["items"] if e[1:3] == [90, 91])
+        self.assertEqual(cikan, sorted([511, 512, sonuc]))  # onBtnGet: popAll, koyduğun birlikler geri döner
+        self.assertEqual(next(e for e in self.harita["items"] if e[0] == 1529)[6], [])
+
+    def test_pencereyi_acip_kapamak_sonucu_degistirmez(self):
+        self.koy(511, 512)
+        self.assertEqual(len({self.ac("kazan", 60, 60, 2)["kart"][0]["ad"] for _ in range(8)}), 1)
+
+    def test_eski_ejderha_yirminci_seviyede(self):
+        self.koy(2048, 511)
+        self.harita["level"] = 19
+        self.assertEqual(self.dugmesi("kazan", "Karıştır", 60, 60), [])
+        self.harita["level"] = 20
+        self.assertEqual(len(self.dugmesi("kazan", "Karıştır", 60, 60)), 1)
+
+
+class Paket(TeklifTemel):
+    def paket(self, no):
+        return next(p for p in Ortam(self.kayit).ayar["unit_packs"] if p["id"] == no)
+
+    def test_cikan_birlik_paketin_havuzundan(self):
+        o = Ortam(self.kayit)
+        p = self.paket(3)
+        havuz = {int(c["id"]) for c in p["custom"]}
+        self.assertTrue(all(set(pt.paketten(o, p)) <= havuz for _ in range(50)))
+        zorlu = self.paket(2)  # custom 1.5, tür "2" 8.5: ağırlık 10 üzerinden
+        ozel = {int(c["id"]) for c in zorlu["custom"]}
+        tur2 = {int(b["id"]) for b in o.ayar["items"] if str(b.get("pack_category")) == "2"}
+        zarlar = iter([0.0, 0.14, 0.0, 0.0, 0.16, 0.0])
+        self.assertIn(pt.paketten(o, zorlu, lambda: next(zarlar))[0], ozel)
+        self.assertIn(pt.paketten(o, zorlu, lambda: next(zarlar))[0], tur2)
+
+    def test_sinir_ve_para(self):
+        self.is_("paket", 1, 1)
+        self.assertIn("Çıkan", self.yazi)
+        self.assertEqual(self.is_("paket", 1, 1), [])  # max_purchable 1
+        self.assertNotIn(self.paket(1)["name"], [k["ad"] for k in self.ac("paketler")["kart"]])
+        self.kayit["playerInfo"]["cash"] = 7
+        self.assertEqual(self.is_("paket", 3, 1), [])  # 8 nakit ister
+        self.assertEqual(self.is_("paket", 3, 9), [])  # MAX_PACKS_ALLOWED_TO_BUY 8
+
+    def test_super_kutu(self):
+        # buySuperPack: 1, 2, 4 birlik; büyüğünün ilki ilk (çok nadir) gruptan; kaynak da verilir (65: 5 mana)
+        p = next(p for p in Ortam(self.kayit).ayar["offer_packs"] if p["id"] == 65)
+        for mod, n, bedel in ((0, 1, 60), (1, 2, 100), (2, 4, 200)):
+            nakit, mana = self.var("c"), self.ps["mana"]
+            k = self.is_("super_kutu", 65, mod)
+            cikan = [int(x) for x in k[0]["args"][2].split(",")]
+            self.assertEqual((len(cikan), nakit - self.var("c"), self.ps["mana"] - mana), (n, bedel, 5))
+        self.assertIn(cikan[0], p["items"][0])
+
+    def test_gizemli_kutu_birligi_bir_kez_verir(self):
+        with mock.patch.object(pt.random, "random", lambda: 0.5):  # 35 <= 50 < 70: ikinci
+            k = self.is_("kutu", 11)
+        self.assertEqual([x["cmd"] for x in k], ["buy_offer_pack"])
+        self.assertEqual(k[0]["args"][2], 662)
+        self.assertEqual(self.ps["gifts"][662], 1)
+
+
+class Zamanli(TeklifTemel):
+    PAZAR = time.mktime((2027, 1, 3, 12, 0, 0, 0, 0, -1))
+
+    def test_pazartesi(self):
+        o = Ortam(self.kayit)
+        self.assertEqual([pt.haftalik_durum(o, self.PAZAR + i * GUN) for i in range(-1, 3)], ["", "yarin", "hazir", ""])
+        self.ps["timeStampMondayBonus"] = int(self.PAZAR + GUN + 60)
+        self.assertEqual(pt.haftalik_durum(o, self.PAZAR + GUN), "alindi")
+        self.assertEqual(pt.haftalik_durum(o, self.PAZAR + 8 * GUN), "hazir")
+
+    def test_pazartesi_odulu(self):
+        with mock.patch.object(pt, "haftalik_durum", lambda o: "hazir"), mock.patch.object(pt.random, "choice", lambda L: L[2]):
+            nakit = self.var("c")
+            self.is_("haftalik")
+        self.assertEqual(self.var("c"), nakit + 5)  # MONDAY_BONUS_REWARDS[2]
+        with mock.patch.object(pt, "haftalik_durum", lambda o: "alindi"):
+            self.assertEqual(self.is_("haftalik"), [])
+
+    def test_ilk_alim(self):
+        self.ps.update(firstPurchaseTimestamp=0, numDayLogged=3)
+        self.assertFalse(pt.ilk_alim_acik(Ortam(self.kayit)))
+        self.ps["numDayLogged"] = 2
+        self.bas(self.dugmesi("ilk_alim", "Teklifi aç")[0])
+        nakit = self.var("c")
+        self.bas(self.dugmesi("ilk_alim", "Al")[0])
+        self.assertEqual(self.var("c"), nakit - 28)  # POPUP_FIRST_PURCHASE_OFFER_COST
+        self.assertNotIn("kart", self.ac("ilk_alim"))
+
+    def test_dost_teklifi_bir_kez(self):
+        with self.acik(("viral", 3)):
+            self.assertEqual(self.is_("viral_odul", 3), [])
+            self.bas(self.dugmesi("dost_teklifi", "Hepsini doldur")[0])
+            self.assertEqual([k["cmd"] for k in self.bas(self.dugmesi("dost_teklifi", "Ödülü al")[0])], ["store_add_items", "reward_viral_offer"])
+            self.assertEqual(self.ac("dost_teklifi")["kart"], [])
+            self.assertEqual(self.is_("viral_odul", 3), [])
+        self.assertEqual(self.ac("dost_teklifi")["kart"], [])
+
+    def test_ada(self):
+        self.assertEqual(self.ac("ada").get("kart"), None)
+        self.assertEqual(self.is_("cekic"), [])
+        with self.acik(("ada", 1), ("viral", 2)):
+            self.bas(self.dugmesi("ada", "Vur")[0])
+            self.assertEqual((self.dugmesi("ada", "Vur"), self.is_("cekic")), ([], []))  # 90000 sn bekler
+            self.assertEqual(self.is_("ada_odul", 2272), [])
+            self.bas(self.dugmesi("ada", "Al")[0])  # hepsini tamamla
+            self.assertEqual([k["cmd"] for k in self.is_("ada_odul", 2272)], ["collect_game_reward_given", "store_add_items"])
+            self.assertEqual(self.is_("ada_odul", 2272), [])
+            self.assertEqual(self.is_("ada_odul", 2269)[-1]["cmd"], "reward_viral_offer")
+            self.assertEqual(self.ac("ada").get("kart"), None)
+
+    def test_ada_malzemesi_duser(self):
+        # generate: 3^(kalan/7) * şans; demirin şansı üretim süresi / 8 saat, diş 0.25 ve 300 sn bekleme
+        o = Ortam(self.kayit)
+        sekiz = [{"cp": 4}]
+        self.assertEqual(pt.ada_dusen(o, sekiz, 1, lambda: 0), [])
+        with self.acik(("ada", 1)):
+            sinir = 3 ** (25 / 7) / 100
+            self.assertEqual(pt.ada_dusen(o, sekiz, 0, lambda: sinir - 1e-6), [3])
+            self.assertEqual(pt.ada_dusen(o, sekiz, 0, lambda: sinir + 1e-6), [])
+            self.assertEqual(pt.ada_dusen(o, [{"cp": 2}], 0, lambda: sinir / 8 + 1e-6), [])
+            self.assertEqual(pt.ada_dusen(o, [{"cp": 0}], 0, lambda: 0), [])
+            self.assertEqual(pt.ada_dusen(o, [], 5, lambda: sinir / 4 - 1e-6), [2])
+            self.assertEqual(pt.ada_dusen(o, [], 5, lambda: sinir / 4 + 1e-6), [])
+            self.ps["collectGame"] = {"2": {"id": 2, "counter": 1, "timestamp": timestamp_now() - 100}, "3": {"id": 3, "counter": 25}}
+            self.assertEqual(pt.ada_dusen(o, sekiz, 5, lambda: 0), [])
+
+    def test_hava(self):
+        d = self.dugmesi("hava", "Aç")[0]
+        self.bas(d)
+        self.assertEqual(self.harita["skin"], 1)
+        self.harita["items"].append([19, 80, 80, 0, 0, 0, []])
+        self.assertEqual({e[4] for e in godot.koy_bilgisi(self.kayit)["esya"] if e[0] == 19}, {2})  # IsoElement/setGraphic: skinMap + 1
+        self.assertEqual(len(self.dugmesi("hava", "Aç")), 4)
+        self.assertEqual(self.dugmesi("hava", "Uygula")[0]["bedel"], [])
+
+    def test_iksir(self):
+        self.assertTrue(self.dugmesi("iksirler", "Dene"))
+        with mock.patch("oyun.istemci.random.random", lambda: 0.19):  # kalfa 1/5
+            self.is_("iksir", 1)
+        self.assertEqual((self.yazi, self.ps["kompuSpells"]), ("İksir tuttu.", 1))
+        self.assertEqual(self.dugmesi("iksirler", "Dene"), [])
+        self.bas(self.dugmesi("iksirler", "Hemen")[0])
+        self.assertTrue(self.dugmesi("iksirler", "Dene"))
+
+
+class Uc(TeklifTemel):
+    def setUp(self):
+        super().setUp()
+        komutlar._SON_PAKET.clear()
+        godot._son_istek.clear()
+        for hedef, deger in (("_oturumdaki_kayit", lambda: ("test", self.kayit)), ("save_session", lambda uid: None)):
+            y = mock.patch.object(godot, hedef, deger)
+            y.start()
+            self.addCleanup(y.stop)
+
+    def yolla(self, no, *liste):
+        with app.test_client() as c:
+            return c.post("/godot/komut", json={"first_number": no, "commands": [{"cmd": k, "args": a} for k, a in liste]}).get_json()
+
+    def test_yaniti_ulasmayan_paket_iki_kez_acilmaz(self):
+        nakit = self.var("c")
+        self.assertIn("Çıkan", self.yolla(7, ("sunucu_isi", ["paket", 3, 1]))["bildirim"])
+        self.yolla(7, ("sunucu_isi", ["paket", 3, 1]))
+        self.assertEqual((self.var("c"), sum(self.ps["gifts"])), (nakit - 8, 1))
+        self.yolla(8, ("sunucu_isi", ["paket", 3, 1]))
+        self.assertEqual((self.var("c"), sum(self.ps["gifts"])), (nakit - 16, 2))
+
+    def test_bozuk_is_sunucuyu_dusurmez(self):
+        for i, a in enumerate((["yok"], ["paket"], ["paket", "a", []], [[]], ["super_kutu", 65, 9])):
+            self.assertIn("kaynak", self.yolla(20 + i, ("sunucu_isi", a)))
+
+    def test_toplarken_ada_malzemesi(self):
+        self.harita["items"].append([23, 70, 70, 0, 0, 0, [], {"cp": 4}])
+        with self.acik(("ada", 1)), mock.patch.object(pt.ada_dusen, "__defaults__", (lambda: 0,)):
+            y = self.yolla(1, ("collect_new", [70, 70, 0, 23, 0, 1, 0]), ("activate", [70, 70, 0, 23, 0]))
+            self.assertEqual((self.ps["collectGame"]["3"]["counter"], y["bildirim"]), (1, "Ada Ocağı için malzeme buldun!"))
+            self.yolla(2, ("kill", [70, 70, 0]))
+        self.assertEqual(self.ps["collectGame"]["3"]["counter"], 1)
+
+    def test_resimler(self):
+        with app.test_client() as c:
+            for ad in ("paket-first.png", "ocak-6.png", *(f"{t[2]}.jpg" for t in pt.TEMALAR)):
+                self.assertEqual(c.get("/godot/v/" + ad).status_code, 200)
+            self.assertEqual(c.get("/godot/v/paket-yok.png").status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

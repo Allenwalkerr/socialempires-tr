@@ -82,7 +82,9 @@ def godot_varlik(dosya):
     """Oyunun pencerelerinde kullandığı resimler (images_new) ve yapı penceresi düğmeleri (externalized/RecuadroInfo)."""
     yol = None
     if re.fullmatch(r"[\w-]+\.(jpg|png)", dosya):
-        yol = varlik_yolu("images_new/" + dosya) if dosya not in DUGME_RESMI else varlik_yolu("externalized/RecuadroInfo/" + dosya)
+        on, _, ad = dosya.partition("-")
+        klasor = {"paket": "externalized/UnitPacks/buttons/", "ocak": "externalized/IslandForge/"}.get(on)
+        yol = varlik_yolu(klasor + ad if klasor and ad else ("externalized/RecuadroInfo/" if dosya in DUGME_RESMI else "images_new/") + dosya)
     return send_file(yol) if yol else ("", 404)
 
 
@@ -107,6 +109,7 @@ def menu(o):
     return {"baslik": "Menü", "kart": [
         kart("Görevler", "v/goal_001.jpg", dugmeler=[dugme("Aç", ac="gorevler")]),
         kart("Koleksiyonlar", "v/cofre.png", dugmeler=[dugme("Aç", ac="koleksiyonlar")]),
+        kart("Teklifler", "v/paket-gladiators.png", dugmeler=[dugme("Aç", ac="teklifler")]),
         kart("Birlik takımları", "v/goal_010.jpg", dugmeler=[dugme("Aç", ac="birlikler")]),
         kart("Dart", "v/caja200.png", dugmeler=[dugme("Aç", ac="dart")]),
         kart("Günlük ödül", "v/caja200.png", dugmeler=[dugme("Aç", ac="gunluk")])]}

@@ -11,7 +11,7 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 - G1 bu dalda (`claude/nifty-turing-e7zrrw`): köy kayıttan açılıyor (GOD-01), çizimleri cihazdaki sunucu çeviriyor (GOD-02).
   Ana ekrandaki "Godot" düğmesiyle açılır; gezme, toplama, taşıma, çevirme, depoya kaldırma, yükseltme, dükkân, depo ve asker
   eğitimi, birlik yürütme (GOD-11), köy savaşı (GOD-13), kaynak kesme, kapı, arazi açma ve seviye atlama (GOD-14), görevler, koleksiyonlar,
-  günlük ödül ve üretim seçimi (GOD-15), yapıların kendi pencereleri (GOD-16) var.
+  günlük ödül ve üretim seçimi (GOD-15), yapıların kendi pencereleri (GOD-16), teklifler (GOD-17) var.
 - Son yayımlanan APK'lar geçici anahtarla imzalı: yenisini kurmak için eskisi kaldırılır, önce köy yedeklenir.
 
 ## Sıradaki adım
@@ -36,3 +36,5 @@ Sahibinin kararını bekleyenler: DNT-81…83, 86, 87; eski `android/` uygulamas
   (`godot/betik/dene.gd`). Uygulamaya girecek paket: `python araclar/godot_paketi.py <Godot 4.8>`.
 - İlk iş `git config user.name` denetimi (S-65). Commit, testin sonucuna bağlanır (S-69).
 - Oyunu telefon olmadan oynatmak: `mobil/masaustu`, `egitim.sh`.
+- `oyun/pencereler_teklif.py`: kazan, paketler, teklifler, ada, hava durumu (GOD-17). İstemcinin attığı zarları sunucu atar: düğme
+  `sunucu_isi` yollar, `godot._sunucu_islerini_cevir` onu istemcinin komutlarına çevirir.

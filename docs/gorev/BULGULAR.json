@@ -760,6 +760,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Karar bekliyor: istemci yeni alınan sosyal yapıyı yapım hâlinde tutar ama sunucu bunu (attrs.si) yazmaz, sayfa yenilenince yapı bitmiş görünür (Base/IsBeingBuilt). Ruffle ile aynı kalsın diye değiştirilmedi. Binici eğitiminin küçük oyunu yerine istemcinin 'Fast train' yolu kullanılır. Dartta balonu oyuncu seçmez. Android'de görülmedi."
+    },
+    {
+      "id": "GOD-17",
+      "baslik": "Godot: Ruh Kazanı, birlik paketleri, kampanyalar, teklifler, Ada Ocağı, pazartesi ödülü, iksirler, hava durumu",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "oyun/pencereler_teklif.py. Masaüstü Godot'ta (1280x800) 8 pencere açıldı; kazan karıştırdı ve geri sayım başladı, hava durumu 20 nakitle toprağı çöle çevirdi. Kurallar istemcinin bayt kodundan (belge dizelerinde işlev adları). Android'de görülmedi; Ada Ocağı ve dost teklifi yalnız testte açıldı (takvimde 20 Ocak ve 15 Şubat).",
+      "test": "tests/test_pencereler_teklif.py; 24 bozmadan 21'i yakalandı; kaçan üçten biri için test güçlendirildi, biri gereksiz koddu ve silindi, biri davranışı değiştirmiyor.",
+      "pr": null,
+      "onay": null,
+      "notlar": "Yolda çıkan iki sunucu kusuru düzeltildi: süper kutunun kaynağı (5 mana) kayda yazılmıyordu; Godot'ta yanıtı ulaşmamış paket yeniden gelince dost yardımı ve zar ikinci kez işlenebilirdi. Kazanın güçlendirme nakdi istemcide her dokunuşta düşer, burada karıştırırken bir kez alınır (vazgeçen ödemez). Dönüş ödülü (ComebackBonus) istemcide kapalı (Config.COME_BACK_2ND_3RD false), taşınmadı."
     }
   ]
 }

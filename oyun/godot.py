@@ -178,12 +178,14 @@ KOYLULER = (500, 580)  # ID_UNIT_PEASANT_MALE, ID_UNIT_TROLL_PEASANT_MALE
 CIFTLIK, SUNAK = "123", 225  # SUBCATFUNC_BUILDING_RANCH, ID_BUILDING_SACRIFICE
 
 
-def ic_kare(esya, bina, sosyal, simdi, degiskenler=()):
+def ic_kare(esya, bina, sosyal, simdi, degiskenler=(), tema=0):
     """Yapının iç filminin karesi (1'den başlar): artı sayıda durur, eksi sayıdan sonra oynar.
 
     Kaynak: IsoElement/setGraphic @253-268 (1'de durur) ve IsoElement/controlAnimation @547-1424.
     """
     icinde = esya[6] if len(esya) > 6 and isinstance(esya[6], list) else []
+    if bina["subcat_functional"] == dogal.AGAC:  # setGraphic @1157-1180: ağaç toprağa uyar (skinMap + 1)
+        return tema + 1
     if bina["subcat_functional"] == TARLA and icinde:
         sure = uretim_suresi(esya, bina, degiskenler)
         erkek = icinde[0] in KOYLULER
@@ -246,7 +248,7 @@ def koy_bilgisi(kayit, harita_no=0):
     kuyruklar = kayit.get("privateState", {}).get("barracksQueues")
     birimler = [binalar[k] for k in sorted({str(e[0]) for e in harita["items"]}) if binalar.get(k, {}).get("type") == "u"]
     esya = [[int(e[0]), int(e[1]), int(e[2]), int(e[3] or 0),
-             *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler), mesgul(e, kuyruklar),
+             *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler, int(harita.get("skin") or 0)), mesgul(e, kuyruklar),
              dukkan.egitim(e, binalar.get(str(e[0])), harita, kuyruklar, binalar), dukkan._icindekiler(e),
              dukkan.girebilenler(binalar.get(str(e[0])), dukkan._icindekiler(e), birimler)] for e in harita["items"]]
     arazi = str(ARAZI + int(harita.get("skin") or 0))
@@ -289,12 +291,12 @@ def seviye_bilgisi(harita, ayar):
     return [*seviye_araligi(sv), o.get("reward_type") or "", int(o.get("reward_amount") or 0), o.get("name") or ""]
 
 
-def _hal(esya, bina, sosyal, simdi, degiskenler):
+def _hal(esya, bina, sosyal, simdi, degiskenler, tema=0):
     if bina is None:
         return [1, 0, 0, 1]
     icinde = esya[6] if len(esya) > 6 and isinstance(esya[6], list) else []
     hazir = hazir_olma(esya, bina, degiskenler)
-    return [ic_kare(esya, bina, sosyal, simdi, degiskenler), hazir, len(icinde), ic_kare(esya, bina, sosyal, max(simdi, hazir), degiskenler)]
+    return [ic_kare(esya, bina, sosyal, simdi, degiskenler, tema), hazir, len(icinde), ic_kare(esya, bina, sosyal, max(simdi, hazir), degiskenler, tema)]
 
 
 def hasat_odunu(bina):
@@ -354,13 +356,54 @@ def _dosttan_iste(kayit, veri):
     return yazi
 
 
+def _sunucu_islerini_cevir(kayit, veri):
+    """İstemcinin kendi attığı zarlar (oyun/pencereler_teklif.py): düğmenin işi yerinde istemcinin komutlarına çevrilir."""
+    from oyun.pencereler import Ortam
+    from oyun.pencereler_teklif import sunucu_isi
+    yazi, L = "", []
+    for k in veri["commands"]:
+        if isinstance(k, dict) and k.get("cmd") == "sunucu_isi" and isinstance(k.get("args"), list) and k["args"]:
+            try:
+                yazi, komutlar = sunucu_isi(Ortam(kayit), *k["args"])
+            except (TypeError, ValueError):  # elle bozulmuş istek
+                continue
+            L += [{"cmd": ad, "args": a} for ad, a in komutlar]
+        else:
+            L.append(k)
+    veri["commands"] = L
+    return yazi
+
+
+def _ada_malzemesi(uid, kayit, yapi, uygulanan, olaylar):
+    """Ada Ocağı açıkken toplamaktan ve ölen düşmandan düşen malzeme."""
+    from oyun.pencereler import Ortam
+    from oyun.pencereler_teklif import ada_dusen
+    from oyun.komutlar import bina_bul
+    toplanan = [e[7] for k in uygulanan if isinstance(k, dict) and k.get("cmd") == "collect_new"
+                for e in [bina_bul(yapi, *(int(x) for x in k["args"][:2]))] if e and len(e) > 7]
+    olen = sum(n for ad, _, n in olaylar if ad == "dusman")
+    if not toplanan and not olen:
+        return []
+    L = ada_dusen(Ortam(kayit), toplanan, olen)
+    if L:
+        command(uid, {"commands": [{"cmd": "collect_game_add_item", "args": [no, 0]} for no in L]})
+    return L
+
+
+_son_istek = {}
+
+
 def _olaylari_isle(uid, kayit, veri):
     """Komutları uygular; uygulananları görevlere sayar, kesilen kaynaktan ve ölen düşmandan düşen koleksiyon parçasını verir."""
+    istek = (veri.get("first_number"), json.dumps(veri["commands"], sort_keys=True))
+    if istek[0] is not None and _son_istek.get(uid) == istek:  # yanıtı ulaşmamış paket: ne zar yeniden atılır ne dost bir daha gelir
+        return {"biten_gorev": [], "parca": [], "bildirim": ""}
+    _son_istek[uid] = istek
     ayar, harita = get_client_game_config(OYUN_DILI), kayit["maps"][0]
     binalar = {i["id"]: i for i in ayar["items"]}
-    yapi = {"items": [list(e) for e in harita["items"]]}  # olayın yeri komuttan önceki haritadan okunur
+    yapi = {"items": [[dict(a) if isinstance(a, dict) else a for a in e] for e in harita["items"]]}  # olayın yeri komuttan önceki haritadan okunur
     nakit = int(kayit["playerInfo"].get("cash") or 0)
-    bildirim = _dosttan_iste(kayit, veri)
+    bildirim = _dosttan_iste(kayit, veri) or _sunucu_islerini_cevir(kayit, veri)
     uygulanan = command(uid, veri)
     harita = kayit["maps"][0]
     L = hedefler.komut_olaylari(yapi, uygulanan, binalar)
@@ -377,6 +420,8 @@ def _olaylari_isle(uid, kayit, veri):
         if d:
             add_collectable(kayit, Arg(list(d)))
             parcalar.append(list(d))
+    if _ada_malzemesi(uid, kayit, yapi, uygulanan, L) and not bildirim:
+        bildirim = "Ada Ocağı için malzeme buldun!"
     if biten or parcalar or L or bildirim:
         save_session(uid)
     return {"biten_gorev": biten, "parca": parcalar, "bildirim": bildirim}
@@ -394,4 +439,4 @@ def godot_komut():
     with save_lock:
         olanlar = _olaylari_isle(uid, kayit, veri)
         koy = koy_bilgisi(kayit)
-        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi_bedeli", "asama", "pencereli")}}
+        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi", "arazi_bedeli", "asama", "pencereli")}}

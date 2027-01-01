@@ -1137,10 +1137,14 @@ func _arazi_al(no: int, neyle: String) -> void:
 	sunucu.komut("expand", [no, neyle, int(veri.kasaba)])
 
 
-func _araziyi_tazele(yeni: Array) -> void:
-	if yeni == veri.zemin:
+func _araziyi_tazele(yeni: Array, arazi: String) -> void:
+	if yeni == veri.zemin and arazi == veri.arazi:
 		return
 	veri.zemin = yeni
+	veri.arazi = arazi
+	var ad: String = veri.tanim[arazi][0]
+	if cizimler.get(ad) == null: # hava durumu makinesi: toprağın çizimi değişir
+		await _getir(ad, [1])
 	for f in zemin:
 		f.queue_free()
 	zemin.clear()
@@ -1211,12 +1215,12 @@ func _yanit(v: Dictionary) -> void:
 	veri.seviye = v.seviye
 	veri.arazi_bedeli = v.arazi_bedeli
 	veri.asama = v.asama
-	_araziyi_tazele(v.zemin)
 	veri.nufus = v.nufus
 	veri.kuyruk_no = v.kuyruk_no
 	veri.dogal = v.dogal
 	arayuz.nufus(v.nufus)
 	veri.tanim.merge(v.tanim, true)
+	_araziyi_tazele(v.zemin, v.arazi)
 	veri.pencereli = v.pencereli
 	var yeni := {} # (no, x, y) -> [eşya...]: aynı karede aynı birlikten iki tane olabilir
 	for e: Array in v.esya:

@@ -332,39 +332,61 @@ def kompu_donemini_guncelle(kayit):
         ps.update(kompuOfferId=teklif["id"], kompuSpells=0, kompuSteps=[], kompuLastTimeStamp=-1)
 
 
+def kompu_dene(kayit, indeks, no):
+    """Bir deneme: iksir tuttu mu; deneme yapılamıyorsa None."""
+    teklif = kompu_teklifi()
+    if teklif is None:
+        return None
+    kompu_donemini_guncelle(kayit)
+    ps = kayit["privateState"]
+    indeks = max(0, min(2, indeks))
+    bedel = (get_game_config()["globals"].get("KOMPU_WIZZARD_COSTS") or [{}, {}, {}])[indeks]
+    harita = kayit["maps"][no % len(kayit["maps"])]
+    altin, cash = int(bedel.get("g", 0)), int(bedel.get("c", 0))
+    son = int(ps.get("kompuLastTimeStamp", -1) or -1)
+    # İstemci bunları zaten denetler; buraya gelmesi değiştirilmiş istemci demektir.
+    if (int(harita.get("coins", 0)) < altin or int(kayit["playerInfo"].get("cash", 0)) < cash
+            or teklif["id"] in ps.get("kompuCompleted", [])
+            or (son > 0 and timestamp_now() - son < int(teklif["timer_between"]))):
+        return None
+    harita["coins"] = int(harita.get("coins", 0)) - altin
+    kayit["playerInfo"]["cash"] = int(kayit["playerInfo"].get("cash", 0)) - cash
+    ps["kompuLastTimeStamp"] = timestamp_now()
+    basari = random.random() < KOMPU_SANSLARI[indeks]
+    if basari:
+        ps["kompuSpells"] = iksir = int(ps.get("kompuSpells", 0) or 0) + 1
+        adimlar = ps.setdefault("kompuSteps", [])
+        for odul in teklif["rewards"]:
+            if int(odul["cost"]) == iksir and iksir not in adimlar:
+                adimlar.append(iksir)
+                depo_ekle(kayit, int(odul["unit"][0]))
+        if iksir >= max(int(o["cost"]) for o in teklif["rewards"]):
+            listeye_ekle(ps, "kompuCompleted", teklif["id"])
+    return basari
+
+
+def kompu_cabuk(kayit):
+    """Bekleme süresi nakitle biter; yetmiyorsa False."""
+    teklif = kompu_teklifi()
+    if teklif is None or int(kayit["playerInfo"].get("cash", 0)) < int(teklif["hurry_up_cost"]):
+        return False
+    ps = kayit["privateState"]
+    kayit["playerInfo"]["cash"] = int(kayit["playerInfo"].get("cash", 0)) - int(teklif["hurry_up_cost"])
+    ps["kompuLastTimeStamp"] = max(-1, int(ps.get("kompuLastTimeStamp", -1)) - int(teklif["timer_between"]))
+    return True
+
+
 @app.route(DINAMIK + "/kompu_try.php", methods=["POST"])
 def kompu_try_response():
     """{index, town} -> data: true (iksir tuttu) / false."""
     uid = request.values.get("USERID", "")
-    kayit, teklif, veri = kayit_oturumu(uid), kompu_teklifi(), servis_govdesi()
-    if kayit is None or teklif is None:
+    kayit, veri = kayit_oturumu(uid), servis_govdesi()
+    if kayit is None:
         return imzali({"result": "error"})
-    indeks = max(0, min(2, int(veri.get("index", 0) or 0)))
     with save_lock:
-        kompu_donemini_guncelle(kayit)
-        ps = kayit["privateState"]
-        bedel = (get_game_config()["globals"].get("KOMPU_WIZZARD_COSTS") or [{}, {}, {}])[indeks]
-        harita = kayit["maps"][int(veri.get("town", 0) or 0) % len(kayit["maps"])]
-        altin, cash = int(bedel.get("g", 0)), int(bedel.get("c", 0))
-        son = int(ps.get("kompuLastTimeStamp", -1) or -1)
-        # İstemci bunları zaten denetler; buraya gelmesi değiştirilmiş istemci demektir.
-        if (int(harita.get("coins", 0)) < altin or int(kayit["playerInfo"].get("cash", 0)) < cash
-                or teklif["id"] in ps.get("kompuCompleted", [])
-                or (son > 0 and timestamp_now() - son < int(teklif["timer_between"]))):
+        basari = kompu_dene(kayit, int(veri.get("index", 0) or 0), int(veri.get("town", 0) or 0))
+        if basari is None:
             return imzali({"result": "error"})
-        harita["coins"] = int(harita.get("coins", 0)) - altin
-        kayit["playerInfo"]["cash"] = int(kayit["playerInfo"].get("cash", 0)) - cash
-        ps["kompuLastTimeStamp"] = timestamp_now()
-        basari = random.random() < KOMPU_SANSLARI[indeks]
-        if basari:
-            ps["kompuSpells"] = iksir = int(ps.get("kompuSpells", 0) or 0) + 1
-            adimlar = ps.setdefault("kompuSteps", [])
-            for odul in teklif["rewards"]:
-                if int(odul["cost"]) == iksir and iksir not in adimlar:
-                    adimlar.append(iksir)
-                    depo_ekle(kayit, int(odul["unit"][0]))
-            if iksir >= max(int(o["cost"]) for o in teklif["rewards"]):
-                listeye_ekle(ps, "kompuCompleted", teklif["id"])
         save_session(uid)
     return imzali({"result": "success", "data": basari})
 
@@ -373,15 +395,10 @@ def kompu_try_response():
 def kompu_hurry_up_response():
     """Bekleme süresini cash ile atla."""
     uid = request.values.get("USERID", "")
-    kayit, teklif = kayit_oturumu(uid), kompu_teklifi()
-    if kayit is None or teklif is None:
-        return imzali({"result": "error"})
+    kayit = kayit_oturumu(uid)
     with save_lock:
-        ps = kayit["privateState"]
-        if int(kayit["playerInfo"].get("cash", 0)) < int(teklif["hurry_up_cost"]):
+        if kayit is None or not kompu_cabuk(kayit):
             return imzali({"result": "error"})
-        kayit["playerInfo"]["cash"] = int(kayit["playerInfo"].get("cash", 0)) - int(teklif["hurry_up_cost"])
-        ps["kompuLastTimeStamp"] = max(-1, int(ps.get("kompuLastTimeStamp", -1)) - int(teklif["timer_between"]))
         save_session(uid)
     return imzali({"result": "success", "data": True})
 

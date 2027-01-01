@@ -17,7 +17,7 @@ ALAN = {"g": "coins", "w": "wood", "f": "food", "s": "stone"}
 YAPILAR = [23, 150, 239, 486, 416, 1463, 1233, 1255, 1345, 1346, 1394, 1284]
 
 
-class Pencere(KomutTesti):
+class PencereTemel(KomutTesti):
     def setUp(self):
         super().setUp()
         self.harita["items"] += [[n, 30 + i * 3, 40, 0, 0, 0, []] for i, n in enumerate(YAPILAR)]
@@ -75,6 +75,8 @@ class Pencere(KomutTesti):
     def ps(self):
         return self.kayit["privateState"]
 
+
+class Pencere(PencereTemel):
     def test_bedel_dugmede_yazandir(self):
         self.assertGreaterEqual(sum(self.hepsini_bas(ad) for ad in sorted(set(pk.YAPI_PENCERESI.values()) | {"pazar", "birlikler"})), 60)
 

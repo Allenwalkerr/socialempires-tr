@@ -1473,7 +1473,10 @@ def buy_offer_pack(save, a):
 
 @komut("buy_super_offer_pack")
 def buy_super_offer_pack(save, a):
-    """[kasaba, paket_id, "id,id,...", cash]"""
+    """[kasaba, paket_id, "id,id,...", cash] - paketin kaynakları da verilir (PromotionPacks$/buySuperPack@70-200; xp verilmez)."""
+    paket = next((p for p in get_game_config().get("offer_packs", []) if str(p.get("id")) == a.metin(1)), {})
+    for alan, tur in (("gold", "g"), ("wood", "w"), ("stone", "s"), ("food", "f"), ("mana", "m")):
+        kaynak_ekle(save, harita(save, a.tam(0)), tur, int(paket.get(alan, 0) or 0))
     for parca in a.metin(2).split(","):
         if parca.strip().isdigit():
             depo_ekle(save, int(parca))
