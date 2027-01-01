@@ -9,7 +9,9 @@ import unittest
 import zlib
 from unittest import mock
 
-from oyun import cizim_boya, godot
+from ortak import KomutTesti
+
+from oyun import cizim_boya, godot, komutlar
 from oyun.cizim import Cizim
 from oyun.sunucu import app
 
@@ -67,6 +69,65 @@ class Uclar(unittest.TestCase):
         self.assertEqual(b["arazi"], "1002")
         self.assertEqual(b["tanim"]["1002"][0], "terrenohielo")
         self.assertEqual((b["tanim"]["200"][6], b["tanim"]["224"][6]), (-20000, 0))
+
+
+class HazirOlma(unittest.TestCase):
+    """IsoElement/canCollect: collected_at >= activation > 0. Kaynak kareleri: GameStatic/typeCostToFrame."""
+    BINA = {"type": "b", "activation": "60", "subcat_functional": "1", "collect_type": "g"}
+
+    def setUp(self):
+        y = mock.patch("oyun.komutlar.zaman_olcegi", return_value=1)
+        y.start()
+        self.addCleanup(y.stop)
+
+    def test_ureten_yapi(self):
+        self.assertEqual(godot.hazir_olma([14, 1, 1, 0, 1000], self.BINA), 1060)
+
+    def test_toplanmayanlar(self):
+        """266 ve 352 dost pazarı, 389 Yuvarlak Masa (IsoElement/collect @140 döner); ağaç (125) işçiyle kesilir."""
+        for no in (266, 352, 389):
+            self.assertEqual(godot.hazir_olma([no, 1, 1, 0, 1000], self.BINA), 0, no)
+        for degisen in ({"type": "u"}, {"activation": "0"}, {"subcat_functional": "125"}, {"collect_type": "none"}):
+            self.assertEqual(godot.hazir_olma([14, 1, 1, 0, 1000], {**self.BINA, **degisen}), 0, degisen)
+
+    def test_hasat_odunu(self):
+        """Math.round(collect / 3) (IsoElement/collect @3438-3505): 40 -> 13, 5 -> 2; tarla değilse 0."""
+        self.assertEqual(godot.hasat_odunu({"subcat_functional": "122", "collect": "40"}), 13)
+        self.assertEqual(godot.hasat_odunu({"subcat_functional": "122", "collect": "5"}), 2)
+        self.assertEqual(godot.hasat_odunu({"subcat_functional": "1", "collect": "40"}), 0)
+
+
+class Komut(KomutTesti):
+    """/godot/komut, command.php ile aynı işleyicilere gider; yanıt ekrandaki sayıların kaynağıdır."""
+
+    def yolla(self, no, *komutlar, **secenek):
+        with mock.patch.object(godot, "_oturumdaki_kayit", return_value=("test", self.kayit)):
+            return app.test_client().post("/godot/komut", **(secenek or {"json": {"first_number": no, "commands": [
+                {"cmd": c, "args": a} for c, *a in komutlar]}}))
+
+    def test_hasat(self):
+        """Tarla (200): 40 yiyecek, Math.round(40 / 3) = 13 odun gider; süre baştan başlar."""
+        self.harita["items"].append([200, 50, 50, 0, 1, 0, []])
+        once = self.harita["food"]
+        y = self.yolla(1, ["collect_new", 50, 50, 0, 200, 0, 1, 0]).get_json()
+        self.assertEqual((y["kaynak"]["f"], y["kaynak"]["w"]), (once + 40, 1000 - 13))
+        tarla = next(e for e in y["esya"] if e[0] == 200)
+        self.assertGreater(tarla[5], y["simdi"])
+
+    def test_ayni_paket_iki_kez_uygulanmaz(self):
+        komutlar._SON_PAKET.clear()
+        self.harita["items"].append([200, 50, 50, 0, 1, 0, []])
+        for _ in range(2):
+            y = self.yolla(7, ["collect_new", 50, 50, 0, 200, 0, 1, 0]).get_json()
+        self.assertEqual(y["kaynak"]["w"], 1000 - 13)
+
+    def test_form_ile_ve_bozuk_paket_reddedilir(self):
+        """Başka bir sayfa form ile komut yollayamaz: yalnızca application/json okunur."""
+        self.assertEqual(self.yolla(0, data='{"commands": []}', content_type="text/plain").status_code, 400)
+        self.assertEqual(self.yolla(0, json={"commands": "x"}).status_code, 400)
+
+    def test_oturumsuz(self):
+        self.assertEqual(app.test_client().post("/godot/komut", json={"commands": []}).status_code, 401)
 
 
 class _Bit:

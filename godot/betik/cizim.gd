@@ -11,6 +11,7 @@ var dokunma: Array[Image] = [] # dörtte bir boy: dokunulan yerin dolu olup olma
 var _parca: Array = [] # [sayfa, kaynak Rect2, Transform2D]
 var _sira := {} # Vector2i(film no, ilk kare) -> [PackedInt32Array kareler, döngünün başı]
 var _donem := {} # hal -> Vector2i(giriş, ortak döngü)
+var durumlar := {} # yerleştirme adı -> o filmin durduğu kare (0: gizli); istemcinin "ad.gotoAndStop" ve "ad.visible"ı
 var _hazir := {} # Vector3i(kök kare, iç kare, an) -> [[parça no, Transform2D, Color]...]
 
 
@@ -26,6 +27,18 @@ static func olustur(ad_: String, b: Dictionary, resimler: Array) -> Cizim:
 		c.sayfalar.append(ImageTexture.create_from_image(r))
 	for p: Array in b.parca:
 		c._parca.append([int(p[0]), Rect2(p[1], p[2], p[3], p[4]), _donusum(p, 5)])
+	return c
+
+
+## Aynı resimleri paylaşan, adlı parçaları başka karede duran kopya.
+func adli(d: Dictionary) -> Cizim:
+	var c := Cizim.new()
+	c.ad = ad
+	c.bilgi = bilgi
+	c.sayfalar = sayfalar
+	c.dokunma = dokunma
+	c._parca = _parca
+	c.durumlar = d
 	return c
 
 
@@ -146,10 +159,15 @@ func _ekle(liste: Array, an: int, yer: int, t: Transform2D, renk: Color, L: Arra
 		var r := renk
 		var a := ekle
 		var bas := 0
+		var ozel := 0
 		if y.size() > 7:
 			var e: Dictionary = y[7]
 			if e.has("kes"):
 				continue
+			if durumlar.has(e.get("ad", "")):
+				ozel = durumlar[e.ad]
+				if ozel == 0:
+					continue
 			if e.has("r"):
 				r *= Color(e.r[0], e.r[1], e.r[2], e.r[3])
 				a += renk * Color(e.r[4], e.r[5], e.r[6], 0.0) / 255.0 # eksi değer yok sayılmaz, toplamda düşer
@@ -160,7 +178,7 @@ func _ekle(liste: Array, an: int, yer: int, t: Transform2D, renk: Color, L: Arra
 		var no := str(int(y[0]))
 		if bilgi.film.has(no):
 			var ic := an if bas == 0 else maxi(0, yer - bas)
-			var k := kare(int(y[0]), ic, ilk if y == liste[0] else 0)
+			var k := kare(int(y[0]), ic, ozel if ozel else (ilk if y == liste[0] else 0))
 			var f: Dictionary = bilgi.film[no]
 			_ekle(f.liste[int(f.kare[k])], ic, k, m, r, L, 0, a)
 		elif bilgi.sekil.has(no):

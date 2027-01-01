@@ -2,7 +2,10 @@ class_name Arayuz
 extends CanvasLayer
 ## FPS sayacı ve seçilenin adı. Etiketin zemini sayfanın kendi resmidir.
 
+const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC karesi, 0'dan (GameStatic/typeCostToFrame - 1)
+
 var ana: Node2D
+var _sayi := {} # kaynak -> [Label, Figur]
 var fps_y: Label
 var etiket: Label
 var durum: Label # açılış ve hata yazısı
@@ -44,8 +47,66 @@ func _zemin(ad: String, x: float, y: float, renk := Color.WHITE) -> StyleBoxText
 	return z
 
 
-func bildir(yazi: String) -> void:
+func bildir(yazi: String, sure := 0.0) -> void:
 	durum.text = yazi
+	if sure > 0.0:
+		await get_tree().create_timer(sure).timeout
+		if durum.text == yazi:
+			durum.text = ""
+
+
+## Üst çubuk: oyunun kendi kaynak resimleri (IconResourcesMC) ve sayıları.
+func kaynaklari_kur(c: Cizim) -> void:
+	if c == null or not _sayi.is_empty():
+		return
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	for k: String in KAYNAKLAR:
+		var l := Label.new()
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_theme_color_override("font_color", Color(0.29, 0.15, 0.05))
+		add_child(l)
+		var f := Figur.new()
+		f.kur(c, KAYNAKLAR[k])
+		f.use_parent_material = false
+		f.material = m
+		add_child(f)
+		_sayi[k] = [l, f]
+	boyut(get_viewport().get_visible_rect().size)
+
+
+func kaynaklar(v: Dictionary, seviye: Variant, fark := {}) -> void:
+	for k: String in _sayi:
+		_sayi[k][0].text = binlik(int(v.get(k, 0)))
+		if int(fark.get(k, 0)) != 0:
+			_ucur(k, int(fark[k]))
+
+
+static func binlik(n: int) -> String:
+	var s := str(absi(n))
+	for i in range(s.length() - 3, 0, -3):
+		s = s.insert(i, ".")
+	return ("-" if n < 0 else "") + s
+
+
+## Kazanılan ya da harcanan miktar sayının altında belirip söner.
+func _ucur(k: String, n: int) -> void:
+	var l: Label = _sayi[k][0]
+	var y := Label.new()
+	y.text = ("+" if n > 0 else "") + binlik(n)
+	y.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	y.add_theme_font_override("font", l.get_theme_font("font"))
+	y.add_theme_font_size_override("font_size", roundi(22 * kat))
+	y.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	y.add_theme_constant_override("outline_size", roundi(6 * kat))
+	y.position = l.position + Vector2(l.size.x * 0.4, l.size.y)
+	add_child(y)
+	var t := create_tween()
+	t.tween_property(y, "position:y", y.position.y + 26 * kat, 1.2)
+	t.parallel().tween_property(y, "modulate:a", 0.0, 1.2).set_ease(Tween.EASE_IN)
+	t.tween_callback(y.queue_free)
 
 
 ## Yazılar ekran boyuna göre büyür; sık noktalı telefonda en az 48 dp (yaklaşık 7,5 mm) yüksekliktedir.
@@ -64,6 +125,19 @@ func boyut(b: Vector2) -> void:
 		pay = Vector4(g.position.x, g.position.y, b.x - g.end.x, b.y - g.end.y).max(Vector4.ZERO)
 	durum.size = Vector2(b.x, 40 * kat)
 	durum.position = Vector2(0, b.y / 2.0)
+	var x := 12 * kat + pay.x
+	for k: String in _sayi:
+		var l: Label = _sayi[k][0]
+		var f: Figur = _sayi[k][1]
+		l.add_theme_font_override("font", yazi)
+		l.add_theme_font_size_override("font_size", roundi(19 * kat))
+		l.add_theme_stylebox_override("normal", _zemin("beyaz-hap", 12, 12))
+		l.size = Vector2(150, 40) * kat
+		l.position = Vector2(x, 10 * kat + pay.y)
+		var s := f.cizim.sinir(f.hal, 0)
+		f.scale = Vector2.ONE * minf(46 * kat / s.size.x, 38 * kat / s.size.y)
+		f.position = l.position + Vector2(26 * kat, l.size.y / 2.0) - s.get_center() * f.scale.x
+		x += 160 * kat
 	fps_y.size = Vector2(114, 34) * kat
 	fps_y.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fps_y.position = Vector2(b.x - 130 * kat - pay.z, 10 * kat + pay.y)

@@ -97,8 +97,13 @@ class EkranTesti(private val cihaz: String, private val boyut: String) {
     private fun Ana(durum: Sunucu.Durum, yan: YanSayfa? = null) = AnaEkran(durum, 0, false, {}, {}, {}, {}, {}, yan, {}, {})
 
     @Test fun anaEkran() {
-        ciz("ana") { Ana(Sunucu.Durum.Hazir) }
+        val resim = ciz("ana") { Ana(Sunucu.Durum.Hazir) }
         sigar("OYNA", "Ayşe Sultan", "Godot", "Yeni Köy", "Yedek Yükle", "Cihaza Taşı", "İnternetsiz", "Ayarlar")
+        if (cihaz == "tablet") { // mobil/sinama.sh 1280×800'de (105, 738)'e dokunur
+            val k = kural.onNodeWithText("Godot", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val o = resim.width / 1280f
+            assertTrue("sinama.sh'deki yer değişti: $k", k.contains(androidx.compose.ui.geometry.Offset(105 * o, 738 * o)))
+        }
     }
 
     @Test fun ilkKoy() {

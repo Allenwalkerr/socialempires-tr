@@ -73,6 +73,33 @@ else
   adim "Tamam ($SURUCU): oyun motorla açıldı ve çizildi"
 fi
 
+# Godot köyü (docs/YOL_HARITASI_GODOT.md G1): düğmeyle açılır, çizilir, geri çıkılır, ikinci kez açılır; sunucu hiç kapanmaz
+if [ "$SURUCU" = vulkan ]; then
+  koy_gunlugu() { timeout 30 adb logcat -d -s godot:V; }
+  adim "Godot köyü"
+  timeout 20 adb shell am force-stop "$PAKET"; timeout 20 adb logcat -c
+  timeout 60 adb shell am start -W -n "$PAKET/.AnaEtkinlik" || exit 1
+  bekle 240 "Sunucu hazir" || dus "sunucu açılmadı"
+  surec=$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r')
+  for kez in 1 2; do
+    son=$(( $(date +%s) + 300 )); satir=
+    while [ "$(date +%s)" -lt "$son" ] && [ -z "$satir" ]; do
+      # "Godot" düğmesi (1280x800; yeri EkranTesti.anaEkran'da denetlenir)
+      [ -n "$(timeout 20 adb shell pidof "$PAKET:koy")" ] || timeout 20 adb shell input tap 105 738
+      sleep 5; satir=$(koy_gunlugu | grep "KOY hazir" | tail -1)
+    done
+    sleep 5; timeout 40 adb exec-out screencap -p > "$EKRAN/10-godot-$kez.png"; koy_gunlugu > gunluk-godot.txt
+    [ -n "$satir" ] || dus "Godot köyü açılmadı ($kez. kez)"
+    echo "$satir"
+    grep -q " eksik= sure" <<< "$satir" || dus "Godot köyünde eksik çizim var"
+    [ "$(stat -c %s "$EKRAN/10-godot-$kez.png")" -gt 200000 ] || dus "Godot köyü çizilmedi (boş ekran)" # boş ekran 6-13 KB
+    timeout 20 adb shell input keyevent KEYCODE_BACK; sleep 5; timeout 20 adb logcat -c
+    [ "$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r')" = "$surec" ] || dus "köy açıkken ya da kapanınca sunucu kapandı"
+    [ -z "$(timeout 20 adb shell pidof "$PAKET:koy")" ] || dus "geri tuşu köyü kapatmadı"
+  done
+  adim "Tamam: köy Godot'ta iki kez açıldı, sunucu ayakta kaldı"
+fi
+
 [ -n "$YAYIN" ] || exit 0
 adim "Yayın sürümü"
 timeout 20 adb uninstall "$PAKET" >/dev/null

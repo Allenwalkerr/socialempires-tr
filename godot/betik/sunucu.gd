@@ -7,6 +7,8 @@ const ES_ZAMANLI := 6
 var adres := "http://127.0.0.1:5050"
 var cerez := ""
 var _bekleyen: Array = []
+var _paket_no := Time.get_ticks_usec() # sunucu aynı numaralı aynı paketi ikinci kez uygulamaz (komutlar.command)
+var _yolluyor := false
 var _acik := 0
 
 
@@ -25,7 +27,7 @@ func iste(yol: String, veri := "") -> Array:
 	_acik += 1
 	var h := HTTPRequest.new()
 	h.use_threads = true
-	h.timeout = 60.0
+	h.timeout = 900.0 if yol.begins_with("/godot/cizim/") else 60.0 # çizim ilk istekte çevrilir, yavaş cihazda uzun sürebilir
 	add_child(h)
 	var b := PackedStringArray(["Cookie: " + cerez])
 	if veri != "":
@@ -41,6 +43,31 @@ func iste(yol: String, veri := "") -> Array:
 	h.queue_free()
 	_acik -= 1
 	return sonuc
+
+
+signal uygulandi(yanit: Dictionary)
+signal ulasilamadi
+
+
+## Komutları sırayla yollar; yanıt gelmezse aynı paket yeniden denenir, hiçbir işlem kaybolmaz ve iki kez yapılmaz.
+func komut(ad: String, degerler: Array) -> void:
+	_bekleyen.append({"cmd": ad, "args": degerler})
+	if _yolluyor:
+		return
+	_yolluyor = true
+	while not _bekleyen.is_empty():
+		var giden := _bekleyen.duplicate()
+		_paket_no += 1
+		while true:
+			var y: Variant = await json("/godot/komut", JSON.stringify({"first_number": _paket_no, "commands": giden}))
+			if y != null:
+				_bekleyen = _bekleyen.slice(giden.size())
+				if _bekleyen.is_empty(): # arada yeni işlem yapıldıysa ekrandaki daha yenidir
+					uygulandi.emit(y)
+				break
+			ulasilamadi.emit()
+			await get_tree().create_timer(2.0).timeout
+	_yolluyor = false
 
 
 func json(yol: String, veri := "") -> Variant:

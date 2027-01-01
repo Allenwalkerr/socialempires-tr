@@ -565,6 +565,58 @@
       "pr": null,
       "onay": null,
       "notlar": "Kaplama ve sert ışık katmanı şimdilik hiç çizilmez, çarpma ve ekran düz boyanır. Savaş (G3) başlamadan kapanmalı."
+    },
+    {
+      "id": "DAG-20",
+      "baslik": "İlk açılış sürerken cihaz kapanırsa mobil uygulama bir daha açılamıyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Emülatör ilk açılışta kapandı; Chaquopy'nin çıkardığı 15 dosya 0 bayt kaldı, kayıtlı özetleri doğru göründüğü için yeniden çıkarılmadı. Her açılışta süreç exit(1) ile kapandı. Düzeltmeyle aynı cihazda, aynı bozuk dosyalarla açıldı.",
+      "test": "mobil/app/src/test/java/io/github/lahmacunveayran/socialempires/SunucuTesti.kt",
+      "pr": null,
+      "onay": null,
+      "notlar": "0 baytlık .imy, .so ya da .pem görülürse files/chaquopy silinir, yeniden çıkarılır. Köy kaydına dokunulmaz."
+    },
+    {
+      "id": "DAG-21",
+      "baslik": "Sunucu 4 dakikada hazır olmazsa \"Yeniden Dene\" hiçbir şey yapmıyordu",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Emülatörde sunucu 7 dakikada açıldı; ekran 'hazır olmadı' dedi, düğmeye basınca değişmedi. Sunucu.baslat, sunucu çalışırken hemen dönüyordu.",
+      "test": "mobil/app/src/test/java/io/github/lahmacunveayran/socialempires/SunucuTesti.kt",
+      "pr": null,
+      "onay": null,
+      "notlar": "Artık yeniden bekler; sunucu hazırsa ana ekran açılır."
+    },
+    {
+      "id": "GOD-04",
+      "baslik": "Yavaş cihazda 60 saniyeyi aşan çizim Godot köyünde eksik kalıyordu",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Emülatörde (donanım hızlandırması yok) caballoarquero ve caballo3 için 'çizim gelmedi'; HTTPRequest.timeout 60 saniyeydi.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "Çizim isteklerinde süre 900 saniye. mobil/sinama.sh eksik çizim sayısını 0 ister."
+    },
+    {
+      "id": "GOD-05",
+      "baslik": "Godot köyünde toplama: oyunun \"topla\" balonu, üst çubukta kaynaklar, command.php ile aynı işleyiciler (G2)",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Arthur kopyasında 17 yapı toplandı: 16 tarla 640 yiyecek ve 208 odun, 1 yapı 750 altın; ekrandaki sayılar kayıtla aynı. Kurallar: IsoElement/addIconoCollect @126-196, canCollect, GameStatic/typeCostToFrame.",
+      "test": "tests/test_godot.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Dost pazarı (266, 352) ve Yuvarlak Masa (389) ayrı kuraldır, henüz yok. Hasat için odun yetmezse istemci tarlayı yıkar; Godot şimdilik yıkmaz, yazıyla haber verir. Aynı işlemi Ruffle'da da yapıp kayıtları karşılaştırmak (G2 kapısı) yapılmadı."
     }
   ]
 }

@@ -37,12 +37,17 @@ object Sunucu {
 
     @Synchronized
     fun baslat(baglam: Context) {
-        if (calisiyor) return
+        if (calisiyor) { // sunucu hâlâ açılıyor ama süre dolmuştu: yeniden beklenir (DAG-21)
+            if (_durum.value is Durum.Hata) bekle()
+            return
+        }
         calisiyor = true
-        _durum.value = Durum.Aciliyor
+        bekle() // sunucudan önce: hemen çıkan hata "açılıyor"un altında kalmasın
         val uygulama = baglam.applicationContext
         thread(name = "oyun-sunucusu", isDaemon = true) {
             val hata = try {
+                if (!Python.isStarted() && yarimiSil(File(uygulama.filesDir, "chaquopy")))
+                    uygulama.getSharedPreferences("chaquopy", Context.MODE_PRIVATE).edit().clear().commit()
                 if (!Python.isStarted()) Python.start(AndroidPlatform(uygulama))
                 val taban = File(uygulama.filesDir, "socialempires").path
                 Python.getInstance().getModule("mobil_giris").callAttr("baslat", taban, jeton, KAPI)
@@ -51,9 +56,15 @@ object Sunucu {
                 Log.e(ETIKET, "Sunucu acilamadi", h)
                 h.message ?: h.toString()
             }
-            synchronized(this) { calisiyor = false }
-            _durum.value = Durum.Hata(hata)
+            synchronized(this) {
+                calisiyor = false
+                _durum.value = Durum.Hata(hata)
+            }
         }
+    }
+
+    private fun bekle() {
+        _durum.value = Durum.Aciliyor
         thread(name = "oyun-bekleme", isDaemon = true) {
             val son = System.currentTimeMillis() + HAZIR_SURESI_MS
             while (_durum.value == Durum.Aciliyor) {
@@ -67,6 +78,13 @@ object Sunucu {
             }
         }
     }
+
+    /**
+     * İlk açılış sürerken cihaz kapanırsa Python'un dosyaları 0 bayt kalır; Chaquopy onları çıkarılmış sayar ve uygulama bir
+     * daha açılamaz (DAG-20). Yalnızca uygulamayla gelen dosyalar silinir, Chaquopy yeniden çıkarır.
+     */
+    internal fun yarimiSil(python: File): Boolean =
+        python.walk().any { it.isFile && it.length() == 0L && it.extension in setOf("imy", "so", "pem") } && python.deleteRecursively()
 
     private fun rastgele() = ByteArray(24).also { SecureRandom().nextBytes(it) }.onaltilik()
 

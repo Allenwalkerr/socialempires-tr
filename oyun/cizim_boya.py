@@ -443,7 +443,7 @@ def paketle(c, ad, olcek=2, betik=None):
                         ek["r"] = _yuvarla(y["r"])
                     if y["bas"] and y["no"] in c.film:
                         ek["bas"] = y["bas"]
-                    for a in ("karisim", "kes", "derin"):
+                    for a in ("karisim", "kes", "derin") + (("ad",) if y["no"] in c.film else ()):
                         if a in y:
                             ek[a] = y[a]
                     L.append(s + [ek] if ek else s)

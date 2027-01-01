@@ -49,12 +49,10 @@ import io.github.lahmacunveayran.socialempires.Imparatorluk
 import io.github.lahmacunveayran.socialempires.R
 import io.github.lahmacunveayran.socialempires.Sunucu
 import java.io.IOException
-import java.text.NumberFormat
-import java.util.Locale
 
-private val SAYI = NumberFormat.getIntegerInstance(Locale.forLanguageTag("tr-TR"))
 
-fun sayi(n: Number): String = SAYI.format(n)
+/** 1234567 -> 1.234.567. Cihazın dil verisine bağlı değil: Türkçesi eksik Android görüntüsünde NumberFormat uygulamayı kapatıyordu. */
+fun sayi(n: Number): String = n.toLong().toString().replace(Regex("(?<=\\d)(?=(\\d{3})+$)"), ".")
 
 /** Eğitim sürerken oyun kendi oranında, ortada durur; iki yanında loş köy görünür. */
 @Composable

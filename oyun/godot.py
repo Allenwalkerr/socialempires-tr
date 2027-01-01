@@ -5,21 +5,26 @@ ya da depoda oyun dosyası yoktur. Kurallar istemcinin bayt kodundan: konum IsoE
 """
 
 import json
+import math
 import os
 import tempfile
 import threading
 
-from flask import send_from_directory
+from flask import request, send_from_directory
 
 from oyun.config import get_client_game_config
 from oyun.ekonomi import timestamp_now
 from oyun.istemci import _oturumdaki_kayit
+from oyun.kayit import save_lock
+from oyun.kaynaklar import ISTEMCI_YOLU
+from oyun.komutlar import command
 from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import INDIRILEN_DIR, varlik_yolu
-from oyun.yokken import uretim_suresi
+from oyun.yokken import DOGAL_KAYNAKLAR, uretim_suresi
 
-PAKET_SURUMU = 2  # cizim.py ya da cizim_boya.py çıktısı değişince artar: eski paketler yeniden üretilir
+PAKET_SURUMU = 3  # cizim.py ya da cizim_boya.py çıktısı değişince artar: eski paketler yeniden üretilir
 CIZIM_DIR = os.path.join(INDIRILEN_DIR, "godot-cizim-%d" % PAKET_SURUMU)
+ARAYUZ = {"IconCollect", "IconResourcesMC"}  # istemcinin kendi SWF'sindeki simgeler
 TARLA = "122"  # Constants.SUBCATFUNC_BUILDING_FARM: assignZIndex tarlayı 20000 geriye alır
 ARAZI = 1000  # Expandable Land; 1001... kutup, çöl gibi öbür zeminler (haritanın "skin" alanı)
 _kilitler, _kilit = {}, threading.Lock()
@@ -45,7 +50,7 @@ def cizim_paketi(ad):
     with kilit:
         if os.path.isfile(yol):
             return yol
-        kaynak = varlik_yolu(f"buildingsprites/{ad}.swf")
+        kaynak = varlik_yolu(ISTEMCI_YOLU if ad in ARAYUZ else f"buildingsprites/{ad}.swf")
         if kaynak is None:
             return None
         from oyun import cizim_boya
@@ -84,6 +89,21 @@ def godot_cizim(dosya):
     return send_from_directory(CIZIM_DIR, dosya)
 
 
+# GameStatic/typeCostToFrame: kaynak türünün IconResourcesMC'deki karesi
+KAYNAK_KARESI = {"c": 1, "g": 2, "f": 3, "w": 4, "s": 5}
+# Toplanmayanlar: dost pazarları (266, 352; IsoElement/collect @212-571 ayrı kural) ve Yuvarlak Masa (389; @140 hemen döner)
+TOPLANMAYAN = (266, 352, 389)
+
+
+def hazir_olma(esya, bina, degiskenler=()):
+    """Üretimin biteceği an (sn), üretmiyorsa 0. IsoElement/canCollect: collected_at süresi activation'ı geçince."""
+    if bina["type"] != "b" or int(esya[0]) in TOPLANMAYAN or str(bina["subcat_functional"]) in DOGAL_KAYNAKLAR \
+            or bina.get("collect_type") not in KAYNAK_KARESI:
+        return 0
+    sure = uretim_suresi(esya, bina, degiskenler)
+    return int(esya[4] or 0) + sure if sure > 0 else 0
+
+
 KOYLULER = (500, 580)  # ID_UNIT_PEASANT_MALE, ID_UNIT_TROLL_PEASANT_MALE
 CIFTLIK, SUNAK = "123", 225  # SUBCATFUNC_BUILDING_RANCH, ID_BUILDING_SACRIFICE
 
@@ -111,7 +131,8 @@ def ic_kare(esya, bina, sosyal, simdi, degiskenler=()):
 
 
 def koy_bilgisi(kayit, harita_no=0):
-    """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı]}."""
+    """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare, hazır olma anı, içindeki birim, hazırken iç kare]; tanim: {id: [çizim, ad,
+    tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu]}."""
     harita = kayit["maps"][harita_no]
     ayar = get_client_game_config(OYUN_DILI)
     binalar = {i["id"]: i for i in ayar["items"]}
@@ -119,17 +140,36 @@ def koy_bilgisi(kayit, harita_no=0):
     degiskenler = {int(i) for i in ayar["globals"].get("COLLECT_VARIABLE_IDS") or []}
     simdi = timestamp_now()
     esya = [[int(e[0]), int(e[1]), int(e[2]), int(e[3] or 0),
-             ic_kare(e, binalar[str(e[0])], sosyal, simdi, degiskenler) if str(e[0]) in binalar else 1] for e in harita["items"]]
+             *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler)] for e in harita["items"]]
     arazi = str(ARAZI + int(harita.get("skin") or 0))
     gerekli = {str(e[0]) for e in esya} | {arazi}
     tanim = {}
     for kimlik in gerekli & set(binalar):
         i = binalar[kimlik]
         tanim[kimlik] = [i["img_name"], i["name"], i["type"], int(i["width"]), int(i["height"]), float(i["velocity"] or 0),
-                         -20000 if i["subcat_functional"] == TARLA else 0]
+                         -20000 if i["subcat_functional"] == TARLA else 0, KAYNAK_KARESI.get(i.get("collect_type"), 0),
+                         hasat_odunu(i)]
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
-            "seviye": harita.get("level"), "kaynak": {k: harita.get(k) for k in ("coins", "food", "wood", "stone", "xp")}}
+            "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no}
+
+
+def _hal(esya, bina, sosyal, simdi, degiskenler):
+    if bina is None:
+        return [1, 0, 0, 1]
+    icinde = esya[6] if len(esya) > 6 and isinstance(esya[6], list) else []
+    hazir = hazir_olma(esya, bina, degiskenler)
+    return [ic_kare(esya, bina, sosyal, simdi, degiskenler), hazir, len(icinde), ic_kare(esya, bina, sosyal, max(simdi, hazir), degiskenler)]
+
+
+def hasat_odunu(bina):
+    """Tarla hasadında istemcinin kendisinin düştüğü odun: Math.round(collect / 3) (IsoElement/collect @3438-3505)."""
+    return math.floor(float(bina.get("collect") or 0) / 3 + 0.5) if bina["subcat_functional"] == TARLA else 0
+
+
+def kaynaklar(kayit, harita):
+    return {"c": kayit["playerInfo"].get("cash", 0), "g": harita.get("coins"), "f": harita.get("food"), "w": harita.get("wood"),
+            "s": harita.get("stone"), "xp": harita.get("xp")}
 
 
 @app.route("/godot/koy")
@@ -138,3 +178,18 @@ def godot_koy():
     if kayit is None:
         return {"hata": "Önce imparatorluğa girilmeli."}, 401
     return koy_bilgisi(kayit)
+
+
+@app.route("/godot/komut", methods=["POST"])
+def godot_komut():
+    """İstemcinin command.php ile yolladığı komutların aynısı: {"first_number", "commands": [{"cmd", "args"}]}. Yanıt: yeni kaynaklar."""
+    uid, kayit = _oturumdaki_kayit()
+    veri = request.get_json(silent=True)  # yalnız application/json: başka siteden form ile yollanamaz
+    if kayit is None:
+        return {"hata": "Önce imparatorluğa girilmeli."}, 401
+    if not isinstance(veri, dict) or not isinstance(veri.get("commands"), list):
+        return {"hata": "Komut paketi bozuk."}, 400
+    with save_lock:
+        command(uid, veri)
+        koy = koy_bilgisi(kayit)
+        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "simdi")}

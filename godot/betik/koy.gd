@@ -22,6 +22,11 @@ var islem_us := 0 # bu karede betiğin süresi
 var hazir := false
 var secili: Figur
 var acilis := {} # süreler (ms)
+var yapilar: Array[Yapi] = []
+var kaynak := {}
+var _simge := {} # kaynak karesi -> "topla" simgesi
+var _saat := 0.0 # sunucunun saati ile bu cihazın sayacı arasındaki fark
+var _bakis := 0.0
 var _kare := 0
 var _fps_zamani := 0.0
 var _parmaklar := {}
@@ -35,6 +40,8 @@ func _ready() -> void:
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	sunucu = Sunucu.new()
 	add_child(sunucu)
+	sunucu.uygulandi.connect(_yanit)
+	sunucu.ulasilamadi.connect(func() -> void: arayuz.bildir("Sunucuya ulaşılamıyor, yeniden deneniyor…"))
 	dunya = Node2D.new()
 	var m := CanvasItemMaterial.new() # paketlerin resimleri alfa ile çarpılmıştır
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
@@ -63,9 +70,11 @@ func yukle() -> void:
 		arayuz.bildir("Köy açılamadı. Sunucuya ulaşılamıyor.")
 		return
 	veri = v
+	_saat = float(v.simdi) - Time.get_ticks_msec() / 1000.0
+	kaynak = v.kaynak
 	acilis.koy = Time.get_ticks_msec() - t0
 	merkez = Vector2(84.0, 27.0 * 118.0 - 2733.0)
-	var gereken := {}
+	var gereken := {"IconCollect": true, "IconResourcesMC": true}
 	for t: Array in veri.tanim.values():
 		gereken[t[0]] = true
 	var kalan := [gereken.size()]
@@ -76,9 +85,13 @@ func yukle() -> void:
 		await get_tree().process_frame
 	acilis.cizim = Time.get_ticks_msec() - t0
 	_diz()
+	arayuz.kaynaklari_kur(cizimler.get("IconResourcesMC"))
+	arayuz.kaynaklar(kaynak, veri.seviye)
 	hazir = true
 	await get_tree().process_frame
 	acilis.toplam = Time.get_ticks_msec() - t0
+	var eksik := cizimler.keys().filter(func(ad: String) -> bool: return cizimler[ad] == null)
+	print("KOY hazir figur=%d cizim=%d eksik=%s sure=%d ms" % [figurler.size(), cizimler.size(), ",".join(eksik), acilis.toplam]) # mobil/sinama.sh okur
 	arayuz.bildir("")
 
 
@@ -136,7 +149,7 @@ func _diz() -> void:
 		if c == null or t[2] == "t" or str(int(e[0])) == veri.arazi:
 			continue
 		var birlik: bool = t[2] == "u"
-		var f: Figur = Birlik.new() if birlik else Figur.new()
+		var f: Figur = Birlik.new() if birlik else Yapi.new()
 		f.isim = t[1]
 		f.kur(c, 0 if birlik else int(e[3]), 0 if birlik else int(e[4]))
 		f.position = yer(e[1], e[2])
@@ -145,6 +158,8 @@ func _diz() -> void:
 			(f as Birlik).basla(self, Vector2(e[1], e[2]), float(t[5]))
 		else:
 			f.yapi_kaymasi()
+			(f as Yapi).basla(e, t)
+			yapilar.append(f)
 		var z := 20000.0 + 100.0 * (float(e[1]) + float(e[2]) - float(t[3])) + float(t[6])
 		L.append([z, L.size(), f])
 		f.sira = z
@@ -182,6 +197,11 @@ func _kareyi_isle(delta: float) -> void:
 		merkez -= _hiz * (1.0 - kalan) / 4.2 / olcek
 		_hiz *= kalan
 	_gorunumu_kur()
+	_bakis -= delta
+	if _bakis <= 0.0: # üretimi bitenlere saniyede iki kez bakmak yeter
+		_bakis = 0.5
+		for y: Yapi in yapilar:
+			y.bak(simdi(), self)
 	for f: Figur in figurler.duplicate(): # yürüyen birlik listede yer değiştirir
 		var g := gorunen.has_point(f.position)
 		if g != f.visible:
@@ -301,4 +321,47 @@ func bul(ekran: Vector2) -> Figur:
 
 func sec(ekran: Vector2) -> void:
 	secili = bul(ekran)
+	if secili is Yapi and (secili as Yapi).simge:
+		topla(secili)
+		secili = null
 	arayuz.goster(secili.isim if secili else "")
+
+
+# --- toplama (istemci IsoElement/collect)
+
+func simdi() -> float:
+	return _saat + Time.get_ticks_msec() / 1000.0
+
+
+## "Topla" simgesi: oyunun IconCollect'i. El gizli, kaynak resmi türüne göredir (IsoElement/addIconoCollect).
+func simge(kare: int) -> Cizim:
+	if not _simge.has(kare):
+		var c: Cizim = cizimler.get("IconCollect")
+		_simge[kare] = c.adli({"mano": 0, "iconResources": kare}) if c else null
+	return _simge[kare]
+
+
+func topla(y: Yapi) -> void:
+	if y.odun > int(kaynak.w): # oyunda tarla bu durumda yıkılır; yıkmadan haber veriyoruz (G2'nin kararı)
+		arayuz.bildir("Hasat için %d odun gerekiyor." % y.odun, 3.0)
+		return
+	kaynak.w = int(kaynak.w) - y.odun
+	y.toplandi(simdi())
+	sunucu.komut("collect_new", [y.tx, y.ty, int(veri.kasaba), y.no, y.birim, 1, 0])
+
+
+func _yanit(v: Dictionary) -> void:
+	_saat = float(v.simdi) - Time.get_ticks_msec() / 1000.0
+	arayuz.bildir("")
+	var fark := {}
+	for k: String in v.kaynak:
+		fark[k] = int(v.kaynak[k]) - int(kaynak.get(k, 0))
+	kaynak = v.kaynak
+	arayuz.kaynaklar(kaynak, v.seviye, fark)
+	var yeni := {}
+	for e: Array in v.esya:
+		yeni[Vector3i(int(e[0]), int(e[1]), int(e[2]))] = e
+	for y: Yapi in yapilar:
+		var e: Variant = yeni.get(Vector3i(y.no, y.tx, y.ty))
+		if e != null:
+			y.guncelle(e)
