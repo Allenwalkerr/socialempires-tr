@@ -18,7 +18,7 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
 2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).
-3. Android koşusu 53189482739 (106f11a) gl'de geçti, vulkan'da sınamanın kendi beklemesi yüzünden düştü (S-118): Godot köyü emülatörde açılıyor. Sonraki koşu elle başlatılır (PR yok);
+3. Android koşusu 53191764994 (717b690) vulkan'da geçti, gl kolunda indirme koptu (S-119). Sonraki koşu elle başlatılır (PR yok);
    dükkân, eğitim, birlik, tam ekran ve savaş (GOD-09…13) Android'de henüz görülmedi.
 4. Belge işleri (kod yok, sahibinin isteği): oynanış incelemesi, hikâyenin doğrulanması, biyomlar; sözleri
    `claude/godot-deneme` dalında `godot-deneme/SIRADA.md`.
