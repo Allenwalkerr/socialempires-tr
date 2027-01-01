@@ -19,7 +19,7 @@ const sure = () => `${((Date.now() - BASLANGIC) / 1000).toFixed(1)} sn`;
 const BASLANGIC = Date.now();
 // [çizici, kalite]; ilki uygulamanın kendi seçimi (oyun.js). "webgl": oyun.js WEBGL_ISARETI
 const DENEMELER = [["", "high"], ["webgl", "high"], ["webgl", "medium"], ["webgl", "low"], ["wgpu-webgl", "low"]];
-const EN_AZ_RENK = 60; // boş alan 1-2 renk verir; oyunun köyü binlerce
+const EN_AZ_RENK = 300; // ölçüldü (çalışma 53120452090): çizilen oyun 1128-1199 renk, oyun gizliyken en çok 44
 const hatalar = [];
 const konsol = [];
 function konsoluYaz() {
@@ -33,8 +33,9 @@ function konsoluYaz() {
 // "ekran": uygulamanın penceresinden gerçekten ekrana çizilen (MainActivity.SinamaEkrani, PixelCopy).
 // Playwright'ın ekran görüntüsü kullanılmaz: Android WebView'da oyunun tuvalini içermiyor, oyun gerçek ekranda
 // çizilmişken sayfanın yeşil arka planını görüp "boş" diyordu (S-106).
-async function cizimOlc(sayfa, dosya) {
-  const o = await sinirli(sayfa.evaluate(async () => {
+// ekranMi kapalıysa yalnızca tuval ölçülür.
+async function cizimOlc(sayfa, dosya, ekranMi = true) {
+  const o = await sinirli(sayfa.evaluate(async (ekranMi) => {
     const say = (c, g, y) => {
       const p = c.getImageData(0, 0, g, y).data, m = new Map();
       for (let i = 0; i < p.length; i += 4) {
@@ -50,26 +51,27 @@ async function cizimOlc(sayfa, dosya) {
     };
     const oyuncu = document.querySelector("ruffle-player");
     const tuval = oyuncu && oyuncu.shadowRoot && oyuncu.shadowRoot.querySelector("canvas");
-    let icerik = { renk: 0, enYaygin: 100 };
+    let icerik = { renk: 0, enYaygin: 100 }, resimTuval = null;
     if (tuval) {
       const c = yeni(tuval.width, tuval.height);
       for (let i = 0; i < 20; i++) {
         await new Promise((r) => requestAnimationFrame(r));
         c.drawImage(tuval, 0, 0);
         const s = say(c, tuval.width, tuval.height);
-        if (s.renk > icerik.renk) icerik = s;
+        if (s.renk > icerik.renk) { icerik = s; if (!ekranMi) resimTuval = c.canvas.toDataURL().split(",")[1]; }
       }
     }
+    if (!ekranMi) return { tuval: icerik, ekran: null, png: resimTuval };
     const k = document.getElementById("oyun-kutusu").getBoundingClientRect(), d = devicePixelRatio;
-    const png = window.SinamaEkrani.cek(...[k.left, k.top, k.right, k.bottom].map((n) => Math.round(n * d)));
+    const png = window.SinamaEkrani.cek(...[k.left + 2, k.top, k.right - 2, k.bottom].map((n) => Math.round(n * d))); // kenar manzarası girmesin
     if (png.startsWith("HATA")) throw new Error(png);
     const ham = Uint8Array.from(atob(png), (h) => h.charCodeAt(0));
     const resim = await createImageBitmap(new Blob([ham], { type: "image/png" }));
     const e = yeni(resim.width, resim.height);
     e.drawImage(resim, 0, 0);
     return { tuval: icerik, ekran: say(e, resim.width, resim.height), png };
-  }), 120000);
-  fs.writeFileSync(dosya, Buffer.from(o.png, "base64"));
+  }, ekranMi), 120000);
+  if (o.png) fs.writeFileSync(dosya, Buffer.from(o.png, "base64"));
   return o;
 }
 
@@ -159,11 +161,13 @@ async function cizimOlc(sayfa, dosya) {
       await sayfa.waitForSelector("#yukleme[hidden]", { state: "attached", timeout: 420000 });
       await sayfa.waitForTimeout(45000);
     }
-    const o = await cizimOlc(sayfa, ilk ? EKRAN : EKRAN.replace(/\.png$/, `-${ad}.png`));
+    // Yüksek kalitede (wgpu) pencereyi kopyalamak emülatörün grafik katmanını 4 denemenin 2'sinde düşürdü (çalışma
+    // 53120452090): orada yalnızca tuval, öteki dört ayarda gerçek ekran da ölçülür.
+    const o = await cizimOlc(sayfa, ilk ? EKRAN : EKRAN.replace(/\.png$/, `-${ad}.png`), !ilk);
     const gl = konsol.filter((k) => k.includes("GL_INVALID_FRAMEBUFFER_OPERATION")).length;
     const kullanilan = (konsol.join(" ").match(/Used renderer: ([\w-]+)/) || [])[1];
-    console.log(`[${sure()}] Çizim, ${ad} (${kullanilan}): tuval ${o.tuval.renk} renk (en yaygın %${o.tuval.enYaygin}), ekran ${o.ekran.renk} renk (en yaygın %${o.ekran.enYaygin}), çerçeve hatası ${gl}`);
-    if (Math.min(o.tuval.renk, o.ekran.renk) < EN_AZ_RENK) bos.push(ad);
+    console.log(`[${sure()}] Çizim, ${ad} (${kullanilan}): tuval ${o.tuval.renk} renk (en yaygın %${o.tuval.enYaygin}), ekran ${o.ekran ? `${o.ekran.renk} renk (en yaygın %${o.ekran.enYaygin})` : "ÖLÇÜLMEDİ"}, çerçeve hatası ${gl}`);
+    if (Math.min(o.tuval.renk, o.ekran ? o.ekran.renk : Infinity) < EN_AZ_RENK) bos.push(ad);
   }
   // Ölçümün kendisi: oyun gizlenince ekran boş sayılmalı. Sayılmıyorsa yukarıdaki sonuçların değeri yoktur.
   await sayfa.evaluate(() => { document.querySelector("ruffle-player").style.visibility = "hidden"; });
