@@ -95,7 +95,7 @@ object Sinama {
         // Eğitim oyun açıkken biter ve ekran o anda büyür: ilk sürümde tam burada bozuluyordu (DNT-95)
         (e as OyunEtkinligi).oyunCagrisi("TUTORIAL_COMPLETED", "[]")
         delay(8000)
-        pencere(e, "6-gecis")
+        yuzeyiCek(e, yuzey, "6-gecis") // pencere kopyası oyun yüzeyini içermez, bembeyaz çıkıyordu
         Log.i(ETIKET, "SINAMA gecis yuzey=${yuzey.width}x${yuzey.height} pencere=${e.window.decorView.width}x${e.window.decorView.height}")
         ikinciTur = true
         OyunEtkinligi.giris = Api.gir(OyunEtkinligi.giris!!.imparatorluk.uid)

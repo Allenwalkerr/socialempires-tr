@@ -40,6 +40,12 @@ class AnaEtkinlik : ComponentActivity() {
 
     override fun onCreate(kayitli: Bundle?) {
         super.onCreate(kayitli)
+        // Kurulumdan "Aç" ile başlatılan uygulamada simge, süren oyunun üstüne ikinci bir ana ekran açar (Android'in
+        // bilinen davranışı: iki başlatmanın niyeti farklı). Yenisi kapanır, oyun kaldığı yerden görünür.
+        if (!isTaskRoot && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.action == Intent.ACTION_MAIN) {
+            finish()
+            return
+        }
         tamEkran()
         setContent {
             val durum by Sunucu.durum.collectAsStateWithLifecycle()
