@@ -12,6 +12,7 @@ const SIRA := ["Gündüz", "Sabah", "Gün batımı", "Gece"]
 const EN_UZAK := 0.3
 const EN_YAKIN := 2.2
 const YAKIN := 150.0 # çizimleri örtüşebilecek iki birliğin en çok uzaklığı
+const PAY := 480.0 # çizimler yerinden en çok 441 birim taşar: ekran bu kadar genişletilip görünmeyen işler atlanır
 const SINIR := Rect2(-2500, -1150, 5000, 2750)
 
 var koy: Dictionary
@@ -42,6 +43,7 @@ var gecis: Tween
 var efekt := 1.0
 var efekt_acik := true
 var zaman := 0.0
+var gorunen := Rect2(-1e6, -1e6, 2e6, 2e6) # ekrandaki alan (köy birimi, PAY kadar geniş)
 var secili: Dictionary = {}
 var arayuz: Arayuz
 var kare_sayaci := 0
@@ -101,7 +103,7 @@ func _malzemeleri_kur() -> void:
 		m.set_shader_parameter("isik_dokusu", isik_dunyasi.get_texture())
 		if n < koy.maskeli.size():
 			sayfalar.append(load("res://varlik/sayfa%d.png" % n))
-			dokunma.append((load("res://varlik/dokunma%d.png" % n) as Texture2D).get_image())
+			dokunma.append(load("res://varlik/dokunma%d.png" % n))
 			if koy.maskeli[n]:
 				m.set_shader_parameter("maske", load("res://varlik/isik%d.png" % n))
 		malzemeler.append(m)
@@ -125,13 +127,26 @@ func _bulut() -> Texture2D:
 
 func _zemini_kur() -> void:
 	for z in koy.zemin:
-		var s := Sprite2D.new()
-		s.texture = load("res://varlik/zemin%d.png" % int(z[0]))
-		s.centered = false
+		var s := Node2D.new()
 		s.scale = Vector2.ONE / float(koy.zemin_olcek) * 1.003 # parçalar arasında çizgi kalmasın
 		s.position = Vector2(z[1], z[2]) - Vector2(3.2, 1.6)
 		s.material = malzemeler[-1]
+		s.draw.connect(_zemin_ciz.bind(s, load("res://varlik/zemin%d.png" % int(z[0]))))
 		dunya.add_child(s)
+
+
+## Zemin parçası baklava biçimindedir, dikdörtgeninin yarısı boştur: boş köşeler boyanmasın diye şeritlerle çizilir.
+func _zemin_ciz(s: Node2D, doku: Texture2D) -> void:
+	var b := Vector2(koy.zemin_boy[0], koy.zemin_boy[1]) # dosyanın sağında ve altında boş dolgu var
+	const SERIT := 64.0
+	var y := 0.0
+	while y < b.y:
+		var boy := minf(SERIT, b.y - y) # tam sayı kenarlar: komşu şeritle arada ne boşluk ne üst üste binme kalır
+		var uzak := clampf(b.y / 2.0, y, y + boy) - b.y / 2.0
+		var yari := minf(b.x / 2.0, ceilf(b.x / 2.0 * (1.0 - absf(uzak) / (b.y / 2.0))) + 40.0)
+		var r := Rect2(b.x / 2.0 - yari, y, yari * 2.0, boy)
+		s.draw_texture_rect_region(doku, r, r)
+		y += SERIT
 
 
 func cizim(kare: Array) -> Sprite2D:
@@ -177,7 +192,7 @@ func _yapilari_kur() -> void:
 			d.add_child(s)
 			parca.append(s)
 			if koy.sira.has(ad):
-				hareketliler.append({"cizim": s, "ad": ad, "sira": koy.sira[ad], "son": -1})
+				hareketliler.append({"cizim": s, "ad": ad, "sira": koy.sira[ad], "son": -1, "yer": d.position})
 		dunya.add_child(d)
 		nesneler.append({"dugum": d, "parcalar": parca, "isim": n.isim, "z": d.z_index})
 
@@ -226,11 +241,14 @@ func _process(delta: float) -> void:
 		hiz = hiz.lerp((_birikim / delta).limit_length(6000.0), 1.0 - exp(-25.0 * delta))
 	_birikim = Vector2.ZERO
 	if parmaklar.is_empty() and hiz.length() > 4.0: # parmak kalkınca kayarak durur
-		merkez -= hiz * delta / olcek
-		hiz *= exp(-4.2 * delta)
+		var kalan := exp(-4.2 * delta)
+		merkez -= hiz * (1.0 - kalan) / 4.2 / olcek # kare hızı ne olursa olsun aynı yerde durur
+		hiz *= kalan
 	_gorunumu_kur()
 	var adim := int(zaman * 15.0)
 	for h in hareketliler:
+		if not gorunen.has_point(h.yer):
+			continue
 		var k := int(h.sira[adim % h.sira.size()])
 		if k != h.son:
 			h.son = k
@@ -239,8 +257,9 @@ func _process(delta: float) -> void:
 	if efekt > 0.0:
 		for m in malzemeler:
 			m.set_shader_parameter("hava", Vector4(durum[4], zaman * 0.0050, zaman * 0.0026, 0.0))
+		var gece: bool = durum[3] > 0.01
 		for i in isiklar:
-			if i.ates:
+			if i.ates and gece and gorunen.has_point(i.isik.position):
 				var t: float = 0.86 + 0.09 * sin(zaman * 11.0 + i.faz) + 0.07 * sin(zaman * 23.7 + i.faz * 2.1)
 				i.isik.modulate.a = i.guc * t
 				i.isik.scale = i.boy * (0.94 + 0.06 * t)
@@ -288,6 +307,7 @@ func _gorunumu_kur() -> void:
 	merkez = merkez.clamp(SINIR.position, SINIR.end)
 	var boyut := get_viewport_rect().size
 	get_viewport().canvas_transform = Transform2D(0.0, Vector2.ONE * olcek, 0.0, boyut / 2.0 - merkez * olcek)
+	gorunen = Rect2(merkez - boyut / 2.0 / olcek, boyut / olcek).grow(PAY)
 	isik_dunyasi.canvas_transform = Transform2D(0.0, Vector2.ONE * olcek / 4.0, 0.0, (boyut / 2.0 - merkez * olcek) / 4.0)
 
 

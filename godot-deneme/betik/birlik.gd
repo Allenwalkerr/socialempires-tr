@@ -19,8 +19,11 @@ var ters := false
 var hiz := 40.0
 var bekleme := 0.0
 var sure := 0.0
-var _son := ""
+var _son := -1 # duruş + yön
 var _son_kare := -1
+var _kareler: Array = []
+var _adim := 1.0
+var _son_ters := false
 
 
 func kur(a: Node2D, b: Dictionary) -> void:
@@ -118,11 +121,19 @@ func _araligi_bul() -> void:
 
 
 func _ciz(durus: int) -> void:
-	var b := "%s:%d" % [ad, durus + yon]
-	var L: Array = ana.koy.cerceve[b]
-	var k := int(sure * 30.0 / float(ana.koy.adim[b])) % L.size()
-	if b != _son or k != _son_kare:
-		_son = b
-		_son_kare = k
-		ana.kareyi_koy(cizim, L[k])
-	cizim.scale.x = absf(cizim.scale.x) * (-1.0 if ters else 1.0)
+	if not ana.gorunen.has_point(position): # ekranda değil: görününce o anki karesi konur
+		return
+	if durus + yon != _son:
+		_son = durus + yon
+		_son_kare = -1
+		var b := "%s:%d" % [ad, _son]
+		_kareler = ana.koy.cerceve[b]
+		_adim = float(ana.koy.adim[b])
+	var k := int(sure * 30.0 / _adim) % _kareler.size()
+	if k == _son_kare and ters == _son_ters:
+		return
+	_son_kare = k
+	_son_ters = ters
+	ana.kareyi_koy(cizim, _kareler[k])
+	if ters:
+		cizim.scale.x *= -1.0

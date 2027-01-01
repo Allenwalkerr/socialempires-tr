@@ -32,8 +32,16 @@ saydam resim olarak çizdirilir. Yer, boyut ve öndelik sırası da aynı sahned
 - `godot --path . --fixed-fps 30 -- jest`: kaydırma, iki parmak, sınırlar, düğmeler ve etiket; gerçek dokunma olaylarıyla.
   `SE_EKRAN=<dpi>,<sol>,<üst>,<sağ>,<alt>` çentikli telefonu taklit eder.
 - `godot --path . --fixed-fps 30 -- birim <sn>`: birlikler duvardan geçiyor mu, yönü ve öndelik sırası doğru mu.
+- `godot --path . -- olcum`: çizim çağrısı, piksel başına kat, betik süresi, doku belleği ve açılış süresi. Buradaki gpu/kare
+  süresi bilgisayarındır, tableti söylemez.
 - `godot --path . --fixed-fps 30 --write-movie film.avi -- film 0.62`: filmi gerçek dokunma olaylarıyla çeker. Filmdeki
   FPS sayısı çekim hızıdır, tabletin hızı değildir.
+
+## Doku belleği
+
+Çizim sayfaları ve zemin ekran kartına sıkıştırılmış gider (`hazirla.py` içindeki `SIKI`: tablette ASTC 4x4, bilgisayarda
+BPTC): 389 MB yerine 112 MB. Kayıplıdır; ekranda ortalama fark 255'te 0,2-1,6'dır. Kayıpsıza dönmek için `sayfa` ve `zemin`
+satırlarındaki `ithal(...)` çağrılarını kaldırıp yeniden üretmek yeter.
 
 ## Bilerek dışarıda bırakılanlar
 

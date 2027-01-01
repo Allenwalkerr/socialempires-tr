@@ -216,13 +216,26 @@ P = [(i, n, k) for i, L in kare.items() for n, k in enumerate(L)]
 diz([p for p in P if p[2][1]])
 diz([p for p in P if not p[2][1]])
 maskeli = []
+
+
+def ithal(ad, tur="texture", **ayar):
+    """Godot'nun içe aktarma ayarı. Sıkıştırılmış çizim bellekte dörtte bir yer tutar (ASTC 4x4, bilgisayarda BPTC)."""
+    with open(f"{CIKTI}/{ad}.png.import", "w", encoding="utf-8") as d:
+        d.write(f'[remap]\n\nimporter="{tur}"\n\n[params]\n\n' + "".join(f"{k.replace('__', '/')}={v}\n" for k, v in ayar.items()))
+
+
+SIKI = {"compress__mode": 2, "compress__high_quality": "true", "mipmaps__generate": "true", "process__fix_alpha_border": "true",
+        "detect_3d__compress_to": 0}
 for n, (r, m, yuk) in enumerate(sayfalar):
     yuk = min(SAYFA, (yuk + 255) // 256 * 256)
     r.crop((0, 0, SAYFA, yuk)).save(f"{CIKTI}/sayfa{n}.png")
     r.getchannel("A").crop((0, 0, SAYFA, yuk)).resize((SAYFA // 4, yuk // 4), Image.BOX).save(f"{CIKTI}/dokunma{n}.png")
+    ithal(f"sayfa{n}", **SIKI)
+    ithal(f"dokunma{n}", "image")  # yalnızca işlemcide okunur, ekran kartına gitmez
     maskeli.append(bool(m.getbbox()))
     if maskeli[-1]:
         m.crop((0, 0, SAYFA, yuk)).resize((SAYFA // 2, yuk // 2), Image.BOX).save(f"{CIKTI}/isik{n}.png")
+        ithal(f"isik{n}", **SIKI | {"mipmaps__generate": "false"})
 
 # --- köy
 zemin, nesne, birlik, eklenti = [], [], [], collections.Counter()
@@ -307,10 +320,13 @@ for ad, k, _ in liste["U"]:
 
 json.dump({"zemin": zemin, "nesne": nesne, "birlik": birlik, "derinlik": derinlik, "derinlik_alt": derinlik_alt, "sira": sira, "parca": parcalar, "adim": adim, "isik": isik,
            "cerceve": {i: [L[n] for n in range(len(L))] for i, L in cerceve.items()}, "maskeli": maskeli,
-           "zemin_olcek": 1.5, "olcek": OLCEK}, open(f"{CIKTI}/koy.json", "w", encoding="utf-8"), ensure_ascii=False,
+           "zemin_olcek": 1.5, "zemin_boy": list(Image.open(f"{C}/b_terreno_{zemin[0][0]}.png").size), "olcek": OLCEK}, open(f"{CIKTI}/koy.json", "w", encoding="utf-8"), ensure_ascii=False,
           separators=(",", ":"))
 for k in {z[0] for z in zemin}:
-    shutil.copyfile(f"{C}/b_terreno_{k}.png", f"{CIKTI}/zemin{k}.png")
+    z = Image.open(f"{C}/b_terreno_{k}.png").convert("RGBA")
+    # kenar 4'ün katı olmalı: yoksa Godot sıkıştırırken resmi esnetir
+    z.crop((0, 0, (z.width + 3) // 4 * 4, (z.height + 3) // 4 * 4)).save(f"{CIKTI}/zemin{k}.png")
+    ithal(f"zemin{k}", **SIKI)
 for ad in ("kahve-dugme.png", "beyaz-hap.png"):
     shutil.copyfile(os.path.join(KOK, "templates", "img", "oyun", ad), os.path.join(CIKTI, ad))
 # simge: oyunun kendi kalesi, olduğu gibi
