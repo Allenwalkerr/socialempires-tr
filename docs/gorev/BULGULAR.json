@@ -523,7 +523,7 @@
       "isaret": "✔",
       "kanit": "Oturum başında okunan belgeler 1.1.2027'de ölçüldü; öncesi 401 KB (00-CEKIRDEK 11, BULGULAR 350, SORUN_COZUM 40), sonrası 21 KB. DEVIR.md iki aydır güncellenmemişti (#39 açık görünüyordu).",
       "test": "tests/test_gorev.py",
-      "pr": null,
+      "pr": "#103",
       "onay": null,
       "notlar": "Madde sayısı öncesi ve sonrası aynı, alanların içeriği değişmedi. Birleşmiş DNT-90, 92, 93, 94'ün durumu duzeltildi yapıldı. 6 Kasım tarihli eski devir metni docs/devlog/2026-11-06-devir.md'de."
     }

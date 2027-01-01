@@ -13,7 +13,7 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 | #100 | Mobil: eğitim sonrası ekran, denetim bulguları, yeni görünüm | Emülatör sonucu; sahibinin telefonunda deneme |
 | #101 | B1: kalıcı imza, güncelleme sınaması | Sahibi anahtarı ekleyecek; iki koşunun sertifika özeti aynı çıkmalı |
 | #102 | B2: kayıt yazımı | Klasör `fsync`'inin süresi tablette ölçülmedi |
-| B5 | Bu belgelerin sadeleşmesi | - |
+| #103 | B5: bu belgelerin sadeleşmesi | - |
 
 - Son yayımlanan APK'lar geçici anahtarla imzalı: yenisini kurmak için eskisi kaldırılır, önce köy yedeklenir.
 - OpenGL çizimi emülatörde doğrulanamıyor; emülatör boş çiziyor (DNT-89).
