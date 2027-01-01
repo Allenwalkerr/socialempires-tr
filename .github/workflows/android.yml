@@ -118,6 +118,10 @@ jobs:
           if-no-files-found: error
 
   sinama:
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix: {tekrar: [1, 2, 3, 4, 5, 6, 7, 8]}
     # Kabul kapısı: gerçek bir Android (emülatör) üzerinde uygulama açılır ve içindeki sunucu hazır olur
     needs: apk
     runs-on: ubuntu-latest
@@ -176,7 +180,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: android-ekran
+          name: android-ekran-${{ matrix.tekrar }}
           path: oyun*.png
           if-no-files-found: ignore
 

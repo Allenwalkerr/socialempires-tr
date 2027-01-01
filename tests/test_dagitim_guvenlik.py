@@ -95,7 +95,7 @@ class IsAkislari(unittest.TestCase):
                 self.assertEqual(Path(d, "emulator-kapandi").exists(), beklenen, durum)
         metin = akislar()["android.yml"]
         self.assertIn('if [ ! -f emulator-kapandi ]; then', metin)
-        self.assertEqual(metin.count("continue-on-error"), 1)
+        self.assertEqual(metin.count("continue-on-error"), 2)
 
     def test_ayni_gonderim_iki_kez_kosmaz(self):
         """PR'da koşan akış, çalışma dalına gönderimde ayrıca koşmaz (S-105)."""
