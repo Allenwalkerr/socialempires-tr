@@ -9,11 +9,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {ad: msaasiz, gpu: swangle_indirect, bayrak: "--webgl-antialias-mode=none --webgl-msaa-sample-count=0", hwui: ""}
-          - {ad: angle-vk, gpu: swangle_indirect, bayrak: "--use-gl=angle --use-angle=vulkan", hwui: ""}
-          - {ad: angle-vk-hwui, gpu: swangle_indirect, bayrak: "--use-gl=angle --use-angle=vulkan", hwui: skiavk}
-          - {ad: ss-duz, gpu: swiftshader, bayrak: "", hwui: ""}
-          - {ad: ss-angle-vk, gpu: swiftshader, bayrak: "--use-gl=angle --use-angle=vulkan", hwui: ""}
+          - {ad: a35, api: 35, gpu: swangle_indirect}
+          - {ad: a35-ss, api: 35, gpu: swiftshader}
+          - {ad: a36, api: 36, gpu: swangle_indirect}
+          - {ad: a34, api: 34, gpu: swangle_indirect}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -24,9 +23,8 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         continue-on-error: true
-        env: {BAYRAK: "${{ matrix.bayrak }}", HWUI: "${{ matrix.hwui }}"}
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           disable-animations: true

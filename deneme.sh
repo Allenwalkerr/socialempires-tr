@@ -1,5 +1,5 @@
-adb root; sleep 4; adb wait-for-device
-[ -z "$HWUI" ] || adb shell setprop debug.hwui.renderer "$HWUI"
-[ -z "$BAYRAK" ] || { adb shell "echo '_ $BAYRAK' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line; cat /data/local/tmp/webview-command-line"; }
-sed -i 's/^const DENEMELER = .*/const DENEMELER = [["", "high"], ["webgl", "low"]];/' android/sinama_oyun.js
-timeout 600 bash android/sinama.sh sinama/*.apk oyun.png
+P=io.github.lahmacunveayran.socialempirestr
+adb shell wm size 1280x800; adb shell wm density 160
+timeout 180 adb install -r sinama/*.apk; adb shell am start -n $P/.MainActivity --ez sinama true; adb forward tcp:5050 tcp:5050
+for i in $(seq 120); do curl -fs -m3 127.0.0.1:5050/saglik/hazir >/dev/null && break; sleep 2; done
+timeout 700 node tani_android.js $P
