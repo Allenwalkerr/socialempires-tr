@@ -165,6 +165,33 @@ func _ucur(k: String, n: int) -> void:
 	t.tween_callback(y.queue_free)
 
 
+## Alınan kaynak, resminden birkaç tane olup üstteki sayacına uçar; sayaç her varışta esner.
+func ucan(k: String, yer: Vector2, n: int) -> void:
+	if not _sayi.has(k) or pencere.resim(k) == null:
+		return
+	var l: Label = _sayi[k][0]
+	var hedef := l.position + Vector2(26 * kat, l.size.y / 2.0)
+	var boy := Vector2(52, 40) * kat
+	for i in clampi(3 + n / 60, 4, 10):
+		var r := TextureRect.new()
+		r.texture = pencere.resim(k)
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.size = boy
+		r.position = yer - boy / 2.0
+		add_child(r)
+		var sac := yer + Vector2.from_angle(randf() * TAU) * randf_range(30, 90) * kat
+		var t := create_tween()
+		t.tween_property(r, "position", sac - boy / 2.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		t.tween_property(r, "position", hedef - boy / 2.0, 0.42 + i * 0.05).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+		t.tween_callback(func() -> void:
+			r.queue_free()
+			l.pivot_offset = l.size / 2.0
+			l.scale = Vector2.ONE * 1.14
+			create_tween().tween_property(l, "scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK))
+
+
 ## Yazılar ekran boyuna göre büyür; sık noktalı telefonda en az 48 dp (yaklaşık 7,5 mm) yüksekliktedir.
 func boyut(b: Vector2) -> void:
 	var nokta := float(DisplayServer.screen_get_dpi()) if OS.has_feature("mobile") else deneme_dpi

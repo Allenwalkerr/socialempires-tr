@@ -396,7 +396,7 @@ def js(path):
 
 
 # Diğer uçlar (içe aktarılınca rotalarını kaydeder)
-from oyun import bot_yardim, diyar, ev_agi, godot, gunluk, hile, hiz, istemci, kayit_yedek, onindirme, pencereler, pencereler_koy, pencereler_teklif, profil, tasima, uygulama, varliklar  # noqa: E402,F401
+from oyun import bot_yardim, diyar, ev_agi, godot, gunluk, hile, hiz, istemci, kayit_yedek, onindirme, pencereler, pencereler_koy, pencereler_teklif, profil, sahne, tasima, uygulama, varliklar  # noqa: E402,F401
 
 
 def yerel_ag_adresi():

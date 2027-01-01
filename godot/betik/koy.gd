@@ -126,7 +126,7 @@ func yukle() -> void:
 	savas.kur(self)
 	savas.saldirilari_baslat()
 	if v.gunluk_odul:
-		pencere_ac("gunluk")
+		pencere_ac("gunluk", [1])
 
 
 ## Oyun sürerken gereken çizimler arkadan gelir.

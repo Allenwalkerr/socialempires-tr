@@ -21,6 +21,7 @@ var _ad := "" # sunucudan gelen pencere
 var _deger := []
 var _bekliyor := false
 var _saniye := 0.0
+var duzen: Duzen # günlük ödül ve görevlerin kendi düzeni
 
 
 func _init() -> void:
@@ -30,6 +31,7 @@ func _init() -> void:
 	_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ic)
 	_ic.draw.connect(_ic_ciz)
+	duzen = Duzen.new(self)
 
 
 func ac(t: String) -> void:
@@ -219,6 +221,10 @@ func _suz() -> void:
 	tazele()
 
 
+func _duzenli() -> bool:
+	return tur == "kartlar" and veri.has("duzen")
+
+
 func cerceve() -> Rect2:
 	var b := size
 	var p: Vector4 = koy.arayuz.pay
@@ -226,6 +232,8 @@ func cerceve() -> Rect2:
 	if tur == "soru":
 		var s := Vector2(minf(ic.size.x - 16 * kat, 680 * kat), minf(ic.size.y - 20 * kat, (480 if veri.resim != "" else 360) * kat))
 		return Rect2(ic.get_center() - s / 2.0, s)
+	if _duzenli():
+		return duzen.cerceve(ic, kat)
 	var o := Vector2(minf(ic.size.x - 16 * kat, 1160 * kat), ic.size.y - 62 * kat - 12 * kat)
 	return Rect2(Vector2(ic.get_center().x - o.x / 2.0, ic.position.y + 58 * kat), o) # kaynak sayıları üstte görünür kalır
 
@@ -233,7 +241,13 @@ func cerceve() -> Rect2:
 func _draw() -> void:
 	alanlar.clear()
 	var r := cerceve()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.5 if _duzenli() else 0.35))
+	if _duzenli():
+		duzen.ciz(r)
+		var l: Rect2 = duzen.liste_alani(r)
+		_ic.position = l.position
+		_ic.size = l.size if veri.duzen == "gorev" else Vector2.ZERO
+		return
 	zemin("pencere", r, Vector4(70, 130, 70, 70), kat * 0.8)
 	var x := r.end.x - 66 * kat
 	var k := Rect2(x, r.position.y + 12 * kat, 52 * kat, 52 * kat)
@@ -290,6 +304,8 @@ func _alt_sec(a: int) -> void:
 
 func _olcu() -> Array: # [sütun, kart boyu, adım]
 	var k := KART * 1.28 * kat
+	if _duzenli():
+		return duzen.kart_olcusu(cerceve())
 	if tur == "kartlar":
 		var s := maxi(1, int(_ic.size.x / (GENEL.x * 1.05 * kat)))
 		var en := _ic.size.x / s - 12 * kat
@@ -305,14 +321,16 @@ func _en_cok() -> float:
 
 func _ic_ciz() -> void:
 	_ic_alan.clear()
-	if veri.is_empty() or tur == "soru":
+	if veri.is_empty() or tur == "soru" or veri.get("duzen") == "gunluk":
 		return
 	var o := _olcu()
 	for i in _liste.size():
 		var p := Vector2(i % o[0] * o[2].x + (o[2].x - o[1].x) / 2.0, i / o[0] * o[2].y - _kay)
 		if p.y > _ic.size.y or p.y + o[1].y < 0.0:
 			continue
-		if tur == "kartlar":
+		if _duzenli():
+			duzen.gorev(_ic, Rect2(p, o[1]), _liste[i], i, _ic_alan)
+		elif tur == "kartlar":
 			_genel_kart(Rect2(p, o[1]), _liste[i])
 		else:
 			_kart(Rect2(p, o[1]), _liste[i])
@@ -368,6 +386,10 @@ func bas(nokta: Vector2) -> void:
 	_basilan = nokta
 	_surukledi = 0.0
 	_hiz = 0.0
+	if _duzenli():
+		for a: Array in alanlar + _ic_alan.map(func(b: Array) -> Array: return [Rect2(b[0].position + _ic.position, b[0].size), b[1], b[2]]):
+			if (a[0] as Rect2).has_point(nokta):
+				duzen.bas(a[2])
 
 
 func surukle(nokta: Vector2, fark: Vector2) -> void:
@@ -384,6 +406,7 @@ func birak(nokta: Vector2) -> void:
 	if not _basili:
 		return
 	_basili = false
+	duzen.birak()
 	if _surukledi > 14.0 * kat:
 		return
 	_hiz = 0.0
@@ -393,7 +416,7 @@ func birak(nokta: Vector2) -> void:
 		for a: Array in _ic_alan:
 			if (a[0] as Rect2).has_point(nokta - _ic.position):
 				f = a[1]
-	elif not f.is_valid() and not cerceve().has_point(nokta):
+	elif not f.is_valid() and not cerceve().grow(40 * kat if _duzenli() else 0.0).has_point(nokta):
 		f = kapat
 	if f.is_valid():
 		f.call()
@@ -409,6 +432,10 @@ func _process(delta: float) -> void:
 		_hiz *= exp(-4.0 * delta)
 		_ic.queue_redraw()
 	_son = 0.0
+	if _duzenli():
+		if duzen.canli():
+			duzen.ilerle(delta)
+			tazele()
 	if tur == "kartlar" and not _bekliyor: # geri sayım; süre dolunca pencere yeniden istenir
 		_saniye += delta
 		if _saniye >= 1.0 and _liste.any(func(u: Dictionary) -> bool: return u.sure > 0.0):

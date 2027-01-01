@@ -9,7 +9,7 @@ import re
 
 from flask import request, send_file
 
-from oyun import gunluk_odul, hedefler, koleksiyon
+from oyun import bayram_hedefleri, gorev_karti, gunluk_odul, hedefler, koleksiyon
 from oyun.config import get_client_game_config
 from oyun.istemci import _oturumdaki_kayit
 from oyun.kayit import save_lock
@@ -83,7 +83,9 @@ def godot_varlik(dosya):
     yol = None
     if re.fullmatch(r"[\w-]+\.(jpg|png)", dosya):
         on, _, ad = dosya.partition("-")
-        klasor = {"paket": "externalized/UnitPacks/buttons/", "ocak": "externalized/IslandForge/"}.get(on)
+        klasor = {"paket": "externalized/UnitPacks/buttons/", "ocak": "externalized/IslandForge/",
+                  "gun": "externalized/DailyBonus/imgs/", "hazine": "externalized/UnitPacks/",
+                  "pvp": "externalized/popup_elements/popup_pvp/"}.get(on)
         yol = varlik_yolu(klasor + ad if klasor and ad else ("externalized/RecuadroInfo/" if dosya in DUGME_RESMI else "images_new/") + dosya)
     return send_file(yol) if yol else ("", 404)
 
@@ -118,17 +120,26 @@ def menu(o):
 @pencere("gorevler")
 def gorevler(o):
     """PopupGoals: etkin görevler; biten görevin ödülü buradan alınır (AbstractGoal/checkComplete, rewardMission)."""
-    k = []
+    k, son_gun = [], bayram_hedefleri.son_gunler()
     for h in hedefler.etkin(o.kayit, o.harita, o.ayar):
         adim, n = hedefler.istenen(h)[2], hedefler.yapilan(o.kayit, h)
         tamam = hedefler.bitti(o.kayit, h)
         no = int(h["id"])
-        resim = next((x for x in (h.get("image"), h.get("characters")) if x and x != "none"), "")
         d = [dugme("Ödülü al", [("complete_mission", [no, 0]), ("reward_mission", [o.no, no])])] if tamam else []
-        k.append(kart(h["title"], "v/" + resim if resim else "", h["description"], (adim if tamam else min(n, adim), adim),
-                      [("resim/g", str(h.get("reward") or 0), False)], d))
+        baslik, yazi = gorev_karti.yazi(h, o.binalar)
+        bayram = son_gun.get(no)
+        if bayram:
+            baslik, yazi = bayram[0], f"{bayram[1]} yapısı kur."
+        if tamam:
+            yazi = "Tamamlandı!"
+        kesit = gorev_karti.kesit(h, o.binalar)
+        k.append({**kart(baslik, "kesit/" + kesit if kesit else "", yazi, (adim if tamam else min(n, adim), adim), (), d),
+                  "odul": int(h.get("reward") or 0), "son": bayram[2] if bayram else ""})
     k.sort(key=lambda x: not x["dugme"])  # ödülü hazır olanlar başta
-    return {"baslik": "Görevler", "kart": k, "metin": "" if k else "Bütün görevleri tamamladın."}
+    hazir = [x for x in k if x["dugme"]]
+    hepsi = [dugme("Hepsini al", [(c["cmd"], c["args"]) for x in hazir for c in x["dugme"][0]["komut"]])] if len(hazir) > 1 else []
+    metin = f"{len(hazir)} görevin ödülü seni bekliyor" if hazir else "Sıradaki işlerin" if k else "Bütün görevleri tamamladın."
+    return {"baslik": "Görevler", "duzen": "gorev", "kart": k, "metin": metin, "hepsi": hepsi}
 
 
 @pencere("koleksiyonlar")
@@ -149,21 +160,30 @@ def koleksiyonlar(o):
     return {"baslik": o.metin(694) or "Koleksiyonlar", "kart": k}
 
 
+GUN_ADI = {"g": "altın", "w": "odun", "f": "erzak", "s": "taş", "c": "nakit", "p": "iksir"}
+
+
 @pencere("gunluk")
 def gunluk(o):
-    """Beş günlük ödül (oyun/gunluk_odul.py): o günün ödülü girişte verilir, pencere takvimi gösterir."""
+    """Beş günlük ödül (oyun/gunluk_odul.py). Ödül, istemcideki gibi düğmeden önce verilmiştir (PopupNewDailyBonus/init@1047-1090);
+    "Ödülü al" istemcinin btnGet düğmesidir (onGetClicked: ödülü gösterir, kapatır). deger [1]: ödül bu girişte verildi."""
     son, k = int(o.ps.get("lastDayRewarded") or 0), []
-    for t in gunluk_odul.tablo():
+    yeni = list(o.deger[:1]) == [1]
+    tablo = gunluk_odul.tablo()
+    for t in tablo:
         gun = int(t.get("reward_day", 0))
-        ufak = []
-        resim = ""
-        for tur, n in (t.get("reward") or {}).items():
-            if tur == "u":
-                resim = "kucuk/" + o.esya(n)["img_name"]
-            else:
-                ufak.append(("resim/" + tur if tur in "gcfws" else "v/help_dragon_nest.jpg", str(n), False))
-        k.append(kart(f"{gun}. gün", resim or (ufak[0][0] if ufak else ""), "Alındı" if gun <= son else "", ufak=ufak))
-    return {"baslik": "Günlük ödül", "metin": "Her gün gir, ödülün kendiliğinden verilsin.", "kart": k}
+        odul = t.get("reward") or {}
+        birim = next((o.esya(n)["name"] for tur, n in odul.items() if tur == "u"), "")
+        kaynak = [[tur, int(n)] for tur, n in odul.items() if tur != "u"]
+        yazi = birim or " ".join([str(kaynak[0][1]), GUN_ADI.get(kaynak[0][0], "")] if len(kaynak) == 1 else ["Dört kaynak"])
+        durum = "bugun" if gun == son and yeni else "alindi" if gun <= son else "kapali"
+        k.append({**kart("Bugün" if durum == "bugun" else f"{gun}. gün", "v/gun-" + str(t.get("img") or ""), yazi), "durum": durum,
+                  "ozel": gun == len(tablo), "kaynak": kaynak})
+    kalan = max(0, len(tablo) - son)
+    buyuk = k[-1] if k else None
+    return {"baslik": "Günlük ödül", "duzen": "gunluk", "kart": k, "metin": "",
+            "buyuk": buyuk and {"ust": f"{len(tablo)}. günün büyük ödülü", "ad": buyuk["yazi"], "resim": buyuk["resim"],
+                                "alt": f"{kalan} gün daha gel, senin olsun!" if kalan else "Artık senin. Deponda bekliyor!"}}
 
 
 @pencere("uretim")

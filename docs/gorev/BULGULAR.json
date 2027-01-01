@@ -773,6 +773,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Yolda çıkan iki sunucu kusuru düzeltildi: süper kutunun kaynağı (5 mana) kayda yazılmıyordu; Godot'ta yanıtı ulaşmamış paket yeniden gelince dost yardımı ve zar ikinci kez işlenebilirdi. Kazanın güçlendirme nakdi istemcide her dokunuşta düşer, burada karıştırırken bir kez alınır (vazgeçen ödemez). Dönüş ödülü (ComebackBonus) istemcide kapalı (Config.COME_BACK_2ND_3RD false), taşınmadı."
+    },
+    {
+      "id": "GOD-18",
+      "baslik": "Godot: günlük ödül ve görevler sahibinin 13 ilkesine göre ayrı düzende",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "onay_bekliyor",
+      "isaret": "✔",
+      "kanit": "godot/betik/duzen.gd, oyun/sahne.py (istemcinin çerçeve, tomar, kart, çubuk, düğme çizimleri), oyun/gorev_karti.py (kısa yazı ve köy kesiti). Masaüstü Godot'ta 1280x800, 1600x1000, 1920x1200 ve 1600x720'de açıldı; 2., 3. ve 5. gün görüldü; tek görev (+10) ve \"Hepsini al\" (+26) altını doğru artırdı. Android'de görülmedi.",
+      "test": "tests/test_arayuz_duzeni.py; 12 bozmanın 12'si yakalandı. Godot tarafının çizimi yalnız ekran görüntüsüyle denetlendi.",
+      "pr": null,
+      "onay": null,
+      "notlar": "Sahibi onaylamadan öteki pencerelerin görünüşüne geçilmez. Ödül kuralı değişmedi: ödül kayda girişte yazılır, düğme gösterir (KAR-24). Örnek resimden farklar: 4. gün 25 iksirdir, 5. günün adı İki Başlı Ejderha'dır; mor, yeşil ve kırmızı kart çerçevesi oyunda yok, yerine oyunun gri, altın ve kurdeleli çerçeveleri kullanıldı. Özgün parçaların sayfası: araclar/arayuz_parcalari.py."
     }
   ]
 }

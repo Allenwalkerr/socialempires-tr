@@ -1,0 +1,154 @@
+"""Godot pencerelerinin özgün parçaları: istemcinin çerçeve, şerit, çubuk ve düğmeleri; görev kartının köy kesiti.
+
+Burada hiçbir şey çizilmez: istemcinin SWF'sindeki şekil ile oyunun yapı/birlik çizimi olduğu gibi boyanır, kırpılır, üst üste konur
+(CLAUDE.md "Görseller"). Hepsini tek sayfada görmek için: araclar/arayuz_parcalari.py.
+"""
+
+import functools
+import os
+import re
+import threading
+
+from flask import send_file
+
+from oyun import godot
+from oyun.config import get_client_game_config
+from oyun.kaynaklar import ISTEMCI_YOLU
+from oyun.sunucu import OYUN_DILI, app
+from oyun.varliklar import varlik_yolu
+
+# ad -> (istemcide durduğu yer, şekil no, kaç kat büyük, kırpma (x0, y0, x1, y1: şeklin oranı) ya da None)
+PARCALAR = {
+    "cerceve": ("PopupCollectMC", 1397, 2, None),
+    "tomar": ("PopupNewDailyBonusMC", 616, 2, None),
+    "gun_kapali": ("NewDailyBonusItemMC unactive", 1513, 2, None),
+    "ozel": ("crossUnitMC", 2512, 2, None),
+    "kurdele": ("crossUnitMC", 2512, 2, (0, 0, 1, 0.088)),
+    "isin": ("crossUnitMC", 19, 2, None),
+    "altin_cerceve": ("goldenFrameMC", 2620, 2, None),
+    "satir": ("PlayerInfoTournamentMC", 3265, 3, None),
+    "cubuk": ("kompuGacha.ProgressBarMC", 2291, 2, None),
+    "cubuk_dolu": ("kompuGacha.ProgressBarMC", 2289, 2, None),
+    "yesil": ("ButtonGetPrize", 445, 3, None),
+    "tik": ("StepRewardMC tick", 2626, 2, None),
+    "kilit": ("NewQuestIslandButtonMC mcLevelLock", 3144, 2, None),
+    "tac": ("GoalLinkMC", 758, 2, None),
+}
+KENAR = 320  # kare kesitin kenarı
+ONDEN = 3  # duran birliğin sağ öne bakan karesi: duruş 0 + yön 4 - 1 (godot/betik/birlik.gd)
+CIM = "terreno"  # 1000 numaralı eşyanın çizimi: köyün çimi
+
+
+_kilit = threading.Lock()  # SWF açmak ve boyamak işlemciyi doldurur: aynı anda bir iş
+
+
+def parca_resmi(ad):
+    """İstemci şeklinin tamamı (bütün katları), düz saydamlıkla. İlk istekte hepsi birden çıkarılır: SWF bir kez açılır."""
+    yol = os.path.join(godot.CIZIM_DIR, f"parca-{ad}.png")
+    if os.path.isfile(yol):
+        return yol
+    with _kilit:
+        if os.path.isfile(yol):
+            return yol
+        from oyun import cizim_boya
+        from oyun.cizim import Cizim
+        with open(varlik_yolu(ISTEMCI_YOLU), "rb") as d:
+            c = Cizim(d.read())
+        for ad_, (_, no, olcek, kes) in PARCALAR.items():
+            k = c.sekil[no]["kutu"]
+            kutu = [int(k[0] * olcek) - 1, int(k[1] * olcek) - 1, int((k[2] - k[0]) * olcek) + 3, int((k[3] - k[1]) * olcek) + 3]
+            r = cizim_boya.carpmayi_geri_al(_ciz(c, no, kutu, olcek))
+            r = r.crop(r.getbbox())
+            if kes:
+                r = r.crop([round(a * b) for a, b in zip(kes, r.size * 2)])
+            _sakla(os.path.join(godot.CIZIM_DIR, f"parca-{ad_}.png"), r)
+    return yol
+
+
+def _ciz(c, no, kutu, olcek, kare=None, ic=0):
+    """Tek şekli ya da filmi boyar (film verilirse kendi karesi)."""
+    from oyun import cizim_boya
+    if kare is None:
+        c.film[-2] = {"etiket": {}, "kare": [[{"no": no, "m": [1, 0, 0, 1, 0, 0], "bas": 0}]]}
+        no, kare = -2, 0
+    return cizim_boya.ciz(c, no, kare, kutu, olcek, ic)
+
+
+def _sakla(yol, r):
+    os.makedirs(godot.CIZIM_DIR, exist_ok=True)
+    godot._yaz(os.path.basename(yol), lambda d: r.save(d, "PNG", compress_level=6))
+
+
+def _film(img, kare=0, ic=0):
+    """Yapı ya da birlik çiziminin bir karesi (ic: içindeki filmlerin karesi), kendi sınırına kırpılmış. 2 kat büyük boyanır."""
+    from oyun import cizim_boya
+    from oyun.cizim import Cizim
+    with open(varlik_yolu(f"buildingsprites/{img}.swf"), "rb") as d:
+        c = Cizim(d.read())
+    no = c.ad.get(img) or c.kok["kare"][0][0]["no"]
+    k = [1e9, 1e9, -1e9, -1e9]
+    kare = kare if kare < len(c.film[no]["kare"]) else 0
+    cizim_boya._sinir(c, no, kare, [1, 0, 0, 1, 0, 0], k)
+    o = min(2, 900 / max(k[2] - k[0], k[3] - k[1]))
+    kutu = [int(k[0] * o) - 1, int(k[1] * o) - 1 - 120, int((k[2] - k[0]) * o) + 3, int((k[3] - k[1]) * o) + 3 + 120]  # içteki film sınırın üstüne taşabilir
+    r = _ciz(c, no, kutu, o, kare=kare, ic=ic)
+    return r.crop(r.getbbox())
+
+
+@functools.lru_cache(maxsize=1)
+def _cim():
+    from PIL import Image
+    r = _film(CIM)
+    x, y = r.width // 2, r.height // 2
+    return r.crop((x - 110, y - 110, x + 110, y + 110)).resize((KENAR, KENAR), Image.Resampling.BICUBIC).convert("RGB")
+
+
+def _sigdir(r, en, boy):
+    from PIL import Image, ImageChops
+    o = min(en / r.width, boy / r.height)
+    r = r.resize((max(1, round(r.width * o)), max(1, round(r.height * o))), Image.Resampling.LANCZOS)
+    a = r.getchannel("A")  # renk alfayı aşarsa kenarda açık renkli çizgi kalır (önceden çarpılmış resim)
+    return Image.merge("RGBA", [ImageChops.darker(k, a) for k in r.split()[:3]] + [a])
+
+
+def kesit(nolar, binalar):
+    """Köy kesiti: çimin üstünde yapı, istenirse önünde birlik. "10i9": 10 numaralı yapı, iç filminin 9. karesi. Çizimi yoksa None."""
+    yol = os.path.join(godot.CIZIM_DIR, "kesit-" + "-".join(nolar) + ".png")
+    with _kilit:
+        return yol if os.path.isfile(yol) or _kesit_yap(yol, nolar, binalar) else None
+
+
+def _kesit_yap(yol, nolar, binalar):
+    esyalar = [binalar.get(n.partition("i")[0]) for n in nolar]
+    if not all(e and varlik_yolu(f"buildingsprites/{e['img_name']}.swf") for e in esyalar):
+        return False
+    from oyun import cizim_boya
+    zemin = _cim().convert("RGBA")
+    for i, e in enumerate(esyalar):
+        tek = len(esyalar) == 1
+        yapi = e["type"] == "b"
+        # yapı kareyi doldurup kenarlarından taşar (kesit), birlik önde durur
+        r = _film(e["img_name"], 0 if yapi else ONDEN, int(nolar[i].partition("i")[2] or 0))
+        yassi = yapi and r.width > 1.4 * r.height  # tarla gibi yassı yapı küçük kalmasın: kenarları karenin dışına taşar
+        r = _sigdir(r, KENAR * (1.5 if yassi else 1.12 if yapi else 0.9), KENAR * (0.98 if yapi else 0.86 if tek else 0.5))
+        x = (KENAR - r.width) // 2 if tek or yapi else round(KENAR * 0.92) - r.width
+        y = (KENAR - r.height) // 2 if yapi else round(KENAR * 0.95) - r.height
+        kat = zemin.copy()
+        kat.paste((0, 0, 0, 0), (0, 0, KENAR, KENAR))
+        kat.paste(r, (x, y))
+        zemin = cizim_boya.ust_uste(zemin, kat)
+    _sakla(yol, zemin.convert("RGB"))
+    return True
+
+
+@app.route("/godot/parcalar/<ad>.png")
+def godot_parcalar(ad):
+    return send_file(parca_resmi(ad)) if ad in PARCALAR else ("", 404)
+
+
+@app.route("/godot/kesit/<ad>.png")
+def godot_kesit(ad):
+    if not re.fullmatch(r"\d{1,5}(i\d{1,2})?(-\d{1,5})?", ad):
+        return "", 404
+    yol = kesit(ad.split("-"), {i["id"]: i for i in get_client_game_config(OYUN_DILI)["items"]})
+    return send_file(yol) if yol else ("", 404)

@@ -151,6 +151,37 @@ func _ready() -> void:
 			await get_tree().create_timer(2.5).timeout
 			await _foto(A[1] + "2.png")
 			print("pencere ", koy.arayuz.pencere._liste.size(), " ", koy.kaynak)
+	elif A[0] == "duzen": # dene duzen <önek>: günlük ödül (ödül bu girişte verilmiş gibi) ile görevler; düğmelere gerçekten basar
+		var q: Pencere = koy.arayuz.pencere
+		q.kapat()
+		koy.pencere_ac("gunluk", [1])
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "gunluk.png")
+		for a: Array in q.alanlar:
+			if a[2] == "al":
+				q.bas(a[0].get_center())
+				await get_tree().create_timer(0.1).timeout
+				await _foto(A[1] + "gunluk_basili.png")
+				q.birak(a[0].get_center())
+		await get_tree().create_timer(0.6).timeout
+		await _foto(A[1] + "gunluk_ucan.png")
+		await get_tree().create_timer(1.0).timeout
+		print("kapandi ", not q.visible)
+		koy.pencere_ac("gorevler")
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "gorev.png")
+		print("gorev ", q._liste.size(), " ", koy.kaynak)
+		for ad: String in ["gorev0", "hepsi"]:
+			for a: Array in q.alanlar + q._ic_alan.map(func(b: Array) -> Array: return [Rect2(b[0].position + q._ic.position, b[0].size), b[1], b[2]]):
+				if a[2] == ad:
+					q.bas(a[0].get_center())
+					q.birak(a[0].get_center())
+					break
+			await get_tree().create_timer(0.45).timeout
+			await _foto(A[1] + ad + "_ucan.png")
+			await get_tree().create_timer(2.5).timeout
+			await _foto(A[1] + ad + ".png")
+			print(ad, " ", q._liste.size(), " ", koy.kaynak)
 	elif A[0] == "yapipencere": # dene yapipencere <önek> <yapı no,...>: yapıya dokunur, "Aç"a ve penceredeki ilk etkin düğmeye basar
 		for no: String in A[2].split(","):
 			var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(no))[0]

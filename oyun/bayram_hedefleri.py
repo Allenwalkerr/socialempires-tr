@@ -83,6 +83,11 @@ def aktif_hedefler(gun=None):
     return sorted(cikti, key=lambda h: h["id"])
 
 
+def son_gunler(gun=None):
+    """{hedef kimliği: (ad, setler, "4 Ocak")}: süren etkinliklerin hedefleri ve son günleri (Godot görev kartının kurdelesi)."""
+    return {h["id"]: (e["ad"], " ya da ".join(e["setler"]), _tarih(e["son_gun"])) for e in takvim.etkinlikler(gun, ileri=0) if e["aktif"] and (h := _hedef(e))}
+
+
 def bayram_kimligi_mi(hedef_id):
     return int(hedef_id) >= TABAN
 
