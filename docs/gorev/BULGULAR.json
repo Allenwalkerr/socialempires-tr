@@ -408,7 +408,7 @@
       "test": "mobil/sinama.sh",
       "pr": "#97",
       "onay": null,
-      "notlar": "Gerçek cihazda bu katman yok; gerçek cihazda OpenGL denenmedi. Varsayılan sürücü Vulkan yapıldı. Oyun açıldıktan sonra görüntü üç kez üst üste tek renkse uygulama öteki sürücüyü bir kez kendisi dener (OyunEtkinligi.goruntuyuDenetle). Eski uygulamanın emülatörde boş çizmesinin (DNT-88) nedeni de bu olabilir, ölçülmedi."
+      "notlar": "Gerçek cihazda bu katman yok; gerçek cihazda OpenGL denenmedi. Varsayılan sürücü Vulkan yapıldı. Oyun açıldıktan sonra görüntü üç kez üst üste tek renkse uygulama öteki sürücüyü bir kez kendisi dener (OyunEtkinligi.goruntuyuDenetle). Eski uygulamanın emülatörde boş çizmesinin (DNT-88) nedeni de bu olabilir, ölçülmedi. 1.1.2027: 'Eski uygulamanın boş çizmesinin nedeni de bu olabilir' tahmini çürüdü; eski uygulama boş çizmiyordu (DAG-18)."
     },
     {
       "id": "DNT-91",

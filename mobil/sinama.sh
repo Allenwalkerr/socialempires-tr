@@ -10,6 +10,7 @@ EKRAN="ekran-$SURUCU"; mkdir -p "$EKRAN"
 EN_AZ_KENAR=12 # düz renk parçada 1-2, dokulu çimende onlarca
 EN_AZ_RENK=300  # boş yeşil alanda 1, haritası çizilmiş oyunda binlerce
 
+trap 'bash "$(dirname "$0")/../android/emulator_bekcisi.sh"' EXIT # kapanışta takılan emülatör işi düşürmesin (S-107)
 adim() { echo "== $(date +%H:%M:%S) $*"; }
 gunluk() { timeout 30 adb logcat -d -s SocialEmpires:V SEMotor:V python.stdout:V python.stderr:V AndroidRuntime:E libc:F DEBUG:V; }
 ekranlar() {

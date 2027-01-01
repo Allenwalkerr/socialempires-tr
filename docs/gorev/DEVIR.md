@@ -10,7 +10,7 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 | PR | Konu | Eksik kalan |
 |---|---|---|
-| #100 | Mobil: eğitim sonrası ekran, denetim bulguları, yeni görünüm | Emülatör sonucu; sahibinin telefonunda deneme |
+| #100 | Mobil: eğitim sonrası ekran, denetim bulguları, yeni görünüm | Sınamalar yeşil; sahibinin telefonunda deneme |
 | #101 | B1: kalıcı imza, güncelleme sınaması | Sahibi anahtarı ekleyecek; iki koşunun sertifika özeti aynı çıkmalı |
 | #102 | B2: kayıt yazımı | Klasör `fsync`'inin süresi tablette ölçülmedi |
 | #103 | B5: bu belgelerin sadeleşmesi | - |
@@ -30,6 +30,8 @@ Sahibinin kararını bekleyenler: DNT-81…83, 86, 87; eski `android/` uygulamas
 
 ## Bir sonraki oturum bilsin
 
-- Bilinen kırmızı denetimler: eski `android` emülatör işi, `inceleme` (sır eksik). Yeni hata sanma, gizleme de.
+- Bilinen kırmızı denetim yok: düşen iş gerçek hatadır, nedeni aranır. `inceleme` yeşil görünse de sır eklenene dek inceleme
+  YAPILMIYOR. adb bağlantısının neden koptuğu bilinmiyor (S-108); sınama o durumda bir kez yinelenir.
+- Godot denemesi (sahibinin isteği, 1.1.2027) `claude/godot-deneme` dalında, ana oyundan ayrıdır; notu oradaki `DEVIR.md`.
 - İlk iş `git config user.name` denetimi (S-65). Commit, testin sonucuna bağlanır (S-69).
 - Oyunu telefon olmadan oynatmak: `mobil/masaustu`, `egitim.sh`.

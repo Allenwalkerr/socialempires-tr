@@ -2955,7 +2955,7 @@
       "test": "tests/test_swf_yama.py YarimHaritaTestleri; android/sinama_oyun.js cizimOlc",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
+      "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi). 1.1.2027 düzeltmesi (DAG-18): emülatördeki boş oyun.png geçerli kanıt değildi; ekran görüntüsü yöntemi WebView'da oyunun tuvalini içermiyor. Bilgisayarda üretilen kök neden ve düzeltmesi ayrıdır, geçerlidir."
     },
     {
       "id": "KAR-39",
@@ -2968,7 +2968,7 @@
       "test": "tests/test_uygulama.py",
       "pr": "#97",
       "onay": "Sahibi, 26.12.2026: 'Bu oyunun android sürmünü en bastan sifirdan daha üstün daha yenillikci daha nitelikli olacak şekilde yapalım daha profesyonel olsun tamamen bagimsiz bir sekilde ele alalım'",
-      "notlar": "Eski android/ duruyor; kimlikler ayrı, yan yana kurulur. İmza anahtarı en sona (KAR-09). Yol haritası: docs/YOL_HARITASI_MOBIL.md. Gerçek cihazda denenmedi. 31.12.2026 (çalışma 52988160540): dokunma, sürükleme, tam ekran, arka plandan dönüş emülatörde sınandı."
+      "notlar": "Eski android/ duruyor; kimlikler ayrı, yan yana kurulur. İmza anahtarı en sona (KAR-09). Yol haritası: docs/YOL_HARITASI_MOBIL.md. Gerçek cihazda denenmedi. 31.12.2026 (çalışma 52988160540): dokunma, sürükleme, tam ekran, arka plandan dönüş emülatörde sınandı. 1.1.2027: 'Eski uygulama emülatörde boş çiziyor' gerekçesi yanlıştı, sınamanın ölçümü hatalıydı (DAG-18). Hız ölçümü ve sahibinin kararı geçerli."
     },
     {
       "id": "DNT-90",
@@ -3060,6 +3060,32 @@
       "pr": "#102",
       "onay": null,
       "notlar": "Süreci öldürmek elektrik kesintisini sınamaz; onun için yalnızca adımların sırası denetlenir. Klasör fsync'inin süresi tablette ölçülmedi; derleme makinesinde fark ölçülemeyecek kadar küçük (0,49 / 0,41 ms, 200 KB)."
+    },
+    {
+      "id": "DAG-18",
+      "baslik": "Eski Android uygulamasının emülatör sınaması çizilen oyunu 'boş' sayıyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "duzeltildi",
+      "isaret": "✔",
+      "kanit": "Sınama 26.12.2026'da eklendiğinden beri hiç geçmedi. Çalışma 53118527510 (Android 14, 15, 16; üç çizici): oyunun tuvalinde 4.894-9.686 renk, aynı anda Playwright ekran görüntüsünde 1-16 renk. Çalışma 53119232308 (Android 16): cihazın gerçek ekran görüntüsünde (adb screencap) köy, Arthur ve menüler çizili. Görünen yeşil, oyun.css'teki .oyun-kutusu arka planı. Bağımsız denetçi aynı sonuca kanıtlardan ayrıca vardı.",
+      "test": "android/sinama_oyun.js cizimOlc: tuval ve gerçek ekran (MainActivity.SinamaEkrani, PixelCopy); oyun gizlenince boş sayılmalı",
+      "pr": "#100",
+      "onay": null,
+      "notlar": "Ayrı ve açık: bazı denemelerde sayfa kendiliğinden kapandı ('Target page, context or browser has been closed') ve eskiden 420 sn içinde açılmayan koşular oldu; nedenleri bilinmiyor. Gerçek tablette denenmedi."
+    },
+    {
+      "id": "DAG-19",
+      "baslik": "İnternet bir an kesilince oyun 10 dakika açılmıyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "duzeltildi",
+      "isaret": "✔",
+      "kanit": "Çalışma 53123606339, sinama (gl), 1.1.2027: SELoader.swf indirilirken 'No address associated with hostname', sunucu 404, 'Motor hatasi: Oyun dosyası yüklenemedi'. oyun/varliklar.py _indir başarısız yolu 600 sn hatırladığı için oyuncu yeniden denese de aynı 404'ü alırdı. Aynı 404 çalışma 52018361399'da da (26.12.2026) oyunu 420 sn açtırmadı.",
+      "test": "tests/test_denetim.py VarlikIndirme.test_oyunu_acan_dosya_kesintide_yeniden_denenir",
+      "pr": "#100",
+      "onay": null,
+      "notlar": "Oyunu açan iki dosya aynı istekte 15 sn'ye yayılan beş denemeyle indirilir ve başarısızlık hatırlanmaz. Öteki varlıklar (bina, asker çizimleri) için 10 dakika kuralı duruyor: kesintide inemeyen çizim 10 dakika eksik kalabilir. 15 sn'den uzun kesintide oyun yine açılmaz, yeniden denenebilir."
     }
   ]
 }
