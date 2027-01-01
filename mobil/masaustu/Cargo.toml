@@ -1,0 +1,26 @@
+# Oyunu ekransız bilgisayarda, istenen ekran boyutunda oynatan deneme aracı: mobil/motor ile aynı Ruffle ve aynı ayarlar.
+# Kullanım: docs/YOL_HARITASI_MOBIL.md
+[package]
+name = "se_masaustu"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[profile.release]
+opt-level = 3
+debug = false
+
+[dependencies]
+ruffle_common = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a" }
+ruffle_core = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a", features = ["audio", "mp3", "lzma", "default_compatibility_rules", "default_font"] }
+ruffle_frontend_utils = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a", default-features = false, features = ["fs", "navigator"] }
+ruffle_render = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a" }
+ruffle_render_wgpu = { git = "https://github.com/ruffle-rs/ruffle.git", rev = "f6e1b2d7f1350948931688b242840338887be56a" }
+async-task = "4.7.1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json = "1"
+tokio = { version = "1.52.3", features = ["rt-multi-thread"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2.5.2"
+wgpu = "30.0.2"

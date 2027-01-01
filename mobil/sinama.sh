@@ -7,6 +7,7 @@ set -uo pipefail
 APK="$1"; SURUCU="${2:-gl}"; YAYIN="${3:-}"
 PAKET=io.github.lahmacunveayran.socialempires
 EKRAN="ekran-$SURUCU"; mkdir -p "$EKRAN"
+EN_AZ_KENAR=12 # düz renk parçada 1-2, dokulu çimende onlarca
 EN_AZ_RENK=300  # boş yeşil alanda 1, haritası çizilmiş oyunda binlerce
 
 adim() { echo "== $(date +%H:%M:%S) $*"; }
@@ -31,7 +32,9 @@ bekle() {
   return 1
 }
 
-timeout 20 adb shell wm size 1280x800 && timeout 20 adb shell wm density 160
+# İki sürücü iki ekran biçiminde: gl 20:9 telefon, vulkan 16:10 tablet
+if [ "$SURUCU" = gl ]; then boy=720x1600; yogunluk=280; else boy=1280x800; yogunluk=160; fi
+timeout 20 adb shell wm size "$boy" && timeout 20 adb shell wm density "$yogunluk"
 adim "Kurulum"
 timeout 20 adb uninstall "$PAKET" >/dev/null 2>&1
 timeout 240 adb install "$APK" || exit 1
@@ -48,19 +51,26 @@ bekle 660 "SINAMA bitti" || dus "sınama adımları bitmedi"
 grep -q "Motor bellekte kaldi" gunluk.txt && dus "kapatılan oyun bellekte kaldı"
 adim "Arka plan ve dönüş"
 timeout 20 adb shell input keyevent KEYCODE_HOME; sleep 4
-timeout 20 adb shell am start -W -n "$PAKET/.AnaEtkinlik" >/dev/null
-timeout 20 adb logcat -c
-sleep 8
-gunluk | grep -qE "Motor hatasi|Motor coktu|FATAL EXCEPTION|Fatal signal" && dus "arka plandan dönünce çöktü"
-[ -n "$(timeout 20 adb shell pidof "$PAKET")" ] || dus "uygulama kapanmış"
+# Simgeye dokunmakla aynı niyet: açık oyun öne gelmeli, üstüne ikinci ana ekran açılmamalı
+timeout 20 adb shell monkey -p "$PAKET" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+bekle 60 "SINAMA donus tamam" || dus "arka plandan dönünce oyun sürmedi"
+[ "$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r')" = "$surec" ] || dus "arka plandan dönünce uygulama baştan açıldı"
 ekranlar
 grep -E "Cizici|SINAMA|kademe|surucu degisti" gunluk.txt
-renk=$(sed -n 's/.*SINAMA ekran 3-oyun .*renk=\([0-9]*\).*/\1/p' gunluk.txt | tail -1)
-[ "${renk:-0}" -ge "$EN_AZ_RENK" ] || dus "oyun çizilmedi (renk ${renk:-yok})"
-tam=$(sed -n 's/.*SINAMA ekran 7-tamekran .*renk=\([0-9]*\).*/\1/p' gunluk.txt | tail -1)
-[ "${tam:-0}" -ge "$EN_AZ_RENK" ] || dus "yeniden girişte oyun çizilmedi (renk ${tam:-yok})"
+# olcu <ekran adı> <renk|kenar>
+olcu() { sed -n "s/.*SINAMA ekran $1 .*$2=\([0-9]*\).*/\1/p" gunluk.txt | tail -1; }
+for ad in 3-oyun 6-gecis 7-tamekran 8-surukleme 9-donus; do
+  r=$(olcu "$ad" renk); [ "${r:-0}" -ge "$EN_AZ_RENK" ] || dus "$ad: oyun çizilmedi (renk ${r:-yok})"
+done
+k=$(olcu 7-tamekran kenar); [ "${k:-0}" -ge "$EN_AZ_KENAR" ] || dus "tam ekranda boş kalan kenar var (en boş parçada ${k:-yok} renk)"
+grep -q "SINAMA yuklenirken kapat-ac yuklendi=false" gunluk.txt || dus "yüklenirken kapatma sınanmadı"
+grep -qE "SINAMA gecis yuzey=([0-9]+x[0-9]+) pencere=\1" gunluk.txt || dus "eğitim bitince oyun ekrana yayılmadı"
 grep -q "SINAMA dokunus adim=[1-9]" gunluk.txt || dus "oyun dokunuşa yanıt vermedi"
-adim "Tamam ($SURUCU): oyun motorla açıldı ve çizildi"
+if grep -q "surucu degisti" gunluk.txt; then
+  adim "Tamam, ama $SURUCU bu emülatörde boş çizdi; uygulama öteki sürücüye kendisi geçti. $SURUCU çizimi SINANMADI."
+else
+  adim "Tamam ($SURUCU): oyun motorla açıldı ve çizildi"
+fi
 
 [ -n "$YAYIN" ] || exit 0
 adim "Yayın sürümü"
@@ -70,8 +80,8 @@ timeout 20 adb logcat -c
 timeout 60 adb shell am start -W -n "$PAKET/.AnaEtkinlik" || exit 1
 son=$(( $(date +%s) + 300 )); girdi=
 while [ "$(date +%s)" -lt "$son" ]; do
-  # "Yeni İmparatorluk" (1280x800); sunucu hazır olana dek düğme basılmaz
-  [ -n "$girdi" ] || timeout 20 adb shell input tap 277 401
+  # "İmparatorluğunu Kur" (1280x800; yeri EkranTesti.ilkKoy'de denetlenir); sunucu hazır olana dek düğme yoktur
+  [ -n "$girdi" ] || timeout 20 adb shell input tap 400 590
   sleep 5
   gunluk > gunluk-yayin.txt 2>/dev/null
   grep -q "Cizici" gunluk-yayin.txt && girdi=1

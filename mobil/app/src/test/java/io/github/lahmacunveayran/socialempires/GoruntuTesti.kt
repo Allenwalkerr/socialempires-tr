@@ -40,6 +40,16 @@ class GoruntuTesti {
     /** Sorun çizimde değilse (işlemci yavaş) görüntü boşuna bozulmaz. */
     @Test fun faydasizInisGeriAlinir() = assertEquals(0, yerlesir(10.0, 10.2, 10.3, 10.3, 10.4))
 
+    /** Geçici yavaşlıkta (ısınma, arka planda indirme) inen kalite, cihaz rahatlayınca geri gelir. */
+    @Test fun rahatlayincaYenidenYukselir() = assertEquals(0, yerlesir(30.0, 30.0, 30.0, 30.0, 30.0, bas = 3))
+
+    @Test fun yetmeyenKademeIkinciKezDenenmez() {
+        val o = OtomatikKademe(1)
+        val hizlar = doubleArrayOf(12.0, 30.0, 30.0, 30.0, 30.0)
+        val gecisler = (1..500).mapNotNull { o.olcum(hizlar[o.kademe], 30.0) }
+        assertEquals(listOf(0, 1), gecisler)
+    }
+
     @Test fun tekTukTakilmaKademeDusurmez() {
         val o = OtomatikKademe(0)
         repeat(100) { i -> assertNull(o.olcum(if (i % 3 == 0) 8.0 else 30.0, 30.0)) }

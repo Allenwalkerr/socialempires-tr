@@ -58,7 +58,9 @@ public final class Bildirimler {
         if (!izinVar(baglam)) {
             return;
         }
-        Intent ac = new Intent(baglam, AnaEtkinlik.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // Simgeye dokunmakla aynı niyet: açık oyun öne gelir. AnaEtkinlik doğrudan istenirse oyunun üstüne ikinci bir
+        // ana ekran açılıyordu; oradan başka imparatorluğa girmek ya da yedek yüklemek açık oyunu bozardı.
+        Intent ac = baglam.getPackageManager().getLaunchIntentForPackage(baglam.getPackageName());
         PendingIntent dokununca = PendingIntent.getActivity(baglam, 0, ac,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O

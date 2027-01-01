@@ -1240,7 +1240,7 @@ class KampSayaciTestleri(unittest.TestCase):
         # 239 callpropvoid boşaltır). AVM2 yığın etkileri: getlex/getlocal/push* +1, getproperty 0, dup +1, setproperty -2,
         # iffalse/iftrue -1, ifeq/ifngt -2, pop -1, callpropvoid ad,n -(1+n), jump/nop 0.
         etki = {"getlex": 1, "getlocal_2": 1, "pushbyte": 1, "pushtrue": 1, "pushfalse": 1, "dup": 1, "getproperty": 0,
-                "setproperty": -2, "iffalse": -1, "iftrue": -1, "ifeq": -2, "ifngt": -2, "ifgt": -2, "pop": -1, "jump": 0, "nop": 0}
+                "setproperty": -2, "iffalse": -1, "iftrue": -1, "ifeq": -2, "ifne": -2, "ifngt": -2, "ifgt": -2, "pop": -1, "jump": 0, "nop": 0, "pushstring": 1, "pushnull": 1}
         derinlik, en_cok, yollar = {yer: 0}, 0, [yer]
         while yollar:
             o = yollar.pop()
@@ -1289,7 +1289,9 @@ class _Calistir:
              28390: "survivalText", 137: "scaleX", 152: "scaleY", 768: "ButtonGenericTall", 2393: "NewButtonTall",
              7844: "openPopupPvp", 10112: "POPUP_OPCIONES_BATALLA_ESTRATEGIA", 11818: "btnAttackLog", 12134:
              "POPUP_CHOOSE_YOUR_DRAGON", 192: "buildingArray", 317: "activation", 2704: "mc", 3018: "activation",
-             8694: "minTime", 9400: "initedContainedUnits", 9989: "collected_at", 13758: "btnRanking", 22545: "openPopupBattleOptions", 23653: "onDeactivate"}
+             8694: "minTime", 9400: "initedContainedUnits", 9989: "collected_at", 13758: "btnRanking", 22545: "openPopupBattleOptions", 23653: "onDeactivate",
+             260: "ExternalInterface", 273: "tutorial", 477: "call", 1036: "buttonCover", 17236: "adjustCover",
+             220: "currentZoom", 650: "buildingOutline", 925: "setZoom", 1457: "buildingHighlight", 29: "Config", 69: "EI_MAP_WIDTH"}
 
     def __init__(self, kod, kapsam, yerel=None):
         self.cagrilar = []
@@ -1323,6 +1325,11 @@ class _Calistir:
                 pass
             elif i.ad == "not":
                 y.append(not y.pop())
+            elif i.ad in ("multiply", "add"):
+                b, a = y.pop(), y.pop()
+                y.append(a * b if i.ad == "multiply" else a + b)
+            elif i.ad == "convert_i":
+                y.append(int(y.pop()))
             elif i.ad in ("equals", "greaterthan", "greaterequals"):
                 b, a = y.pop(), y.pop()
                 y.append({"equals": a == b, "greaterthan": a > b, "greaterequals": a >= b}[i.ad])
@@ -1401,8 +1408,10 @@ class KampKuraliTestleri(unittest.TestCase):
 class SayacVePencereTestleri(unittest.TestCase):
     """DNT-71, DNT-72: IsoEngine/Update'e eklenen kodun sonucu."""
 
-    def calistir(self, trol=0, kalan=0, mod=1, sayac=True, bekleyen=False, pencere=None, kap=False):
-        self.kap, self.main = {"visible": kap}, {"gameModeCurrent": mod, "deferredPopupQuestInfo": bekleyen}
+    def calistir(self, trol=0, kalan=0, mod=1, sayac=True, bekleyen=False, pencere=None, kap=False,
+                 egitim=False, tutorial=None):
+        self.kap, self.main = {"visible": kap}, {"gameModeCurrent": mod, "deferredPopupQuestInfo": bekleyen,
+                                                 "tutorialMode": egitim, "tutorial": tutorial}
         kapsam = {"GameMode": {"NORMAL": 1}, "Base": {
             "Main": self.main, "PopUp": {"confirmWindow": pencere},
             "Gui": {"countdownTimerOgres": {"_currentCount": kalan} if sayac else None, "bgBar": {"mcTrolls": self.kap}}}}
@@ -1439,6 +1448,100 @@ class SayacVePencereTestleri(unittest.TestCase):
     def test_baska_pencere_acikken_bekler(self):
         self.assertEqual(self.calistir(bekleyen=True, pencere={"ad": "günlük ödül"}), [])
         self.assertTrue(self.main["deferredPopupQuestInfo"])
+
+
+    BITTI = ("call", 4766)  # dize 4766: "TUTORIAL_COMPLETED" (gerçek istemcide denetlenir)
+
+    def test_egitimde_sayac_gizli(self):
+        """DNT-96: 0926 CountdownTimer/displayTime@42-80 eğitimde görünürlüğü kapatıp döner; her karede yeniden açınca sayı ile
+        '00:00:00' üst üste yazılıyordu."""
+        self.assertEqual(self.calistir(trol=5, egitim=True, tutorial={}), [("setVisibleTimerOgres", False)])
+        self.assertFalse(self.kap["visible"])
+
+    def test_egitim_bitince_bir_kez_haber_verilir(self):
+        """DNT-95. Son: TutorialMain$/chopTree@129 tutorialMode = false. Main.tutorial'ı Base/tutorialCheck@123 doldurur."""
+        self.assertEqual(self.calistir(tutorial={"ad": "TutorialMain"}), [self.BITTI])
+        self.assertIsNone(self.main["tutorial"])
+        self.assertEqual(self.calistir(tutorial=None), [])                                  # eğitimi bitmiş köy
+        self.assertNotIn(self.BITTI, self.calistir(egitim=True, tutorial={}))               # sürüyor
+        self.assertNotIn(self.BITTI, self.calistir(tutorial={}, pencere={"ad": "seviye"}))  # pencere kapanınca
+        self.assertNotIn(self.BITTI, self.calistir(tutorial={}, mod=2))                     # komşuda
+
+
+class TamEkranDizilimiTestleri(unittest.TestCase):
+    """DNT-95, DNT-98. Beklenen değerler: olağan dizilimde Hedefler y=300 ve çubukla arası 300; tam ekranda çubuk 50 aşağıda
+    başlar (1.4.07 StateNormal/setFullScreen@280-285), aynı aralık 350 eder."""
+
+    @staticmethod
+    def _ek(boy):
+        return next(y[3] for y in swf_yama.DIZILIM_YAMALARI if y[0] == boy)
+
+    def test_hedefler_cubukla_ayni_aralikta(self):
+        for kaydirma, beklenen in ((-50, 350), (None, 300), (0, 300)):
+            c = _Calistir(b"\x24\x07" + self._ek(211), {}, {2: kaydirma})  # yığında adjustToScreen'in yanlış y'si (7)
+            self.assertEqual(c.yigin, [beklenen])
+
+    def test_acik_pencerenin_karartmasi_yeni_boya_uyar(self):
+        # GuiManager/adjustCover değiştirgesini okumaz; yeri buttonCover.parent'tan hesaplar (@108-121)
+        ortu = {"ad": "buttonCover"}
+        c = _Calistir(self._ek(396), {"Base": {"Gui": {"buttonCover": ortu}}})
+        self.assertEqual(([x[0] for x in c.cagrilar], c.yigin), (["adjustCover"], []))
+        self.assertEqual(_Calistir(self._ek(396), {"Base": {"Gui": {"buttonCover": None}}}).cagrilar, [])
+
+    def test_boy_degisince_gorunurluk_yeniden_sorulur(self):
+        """DNT-98: IsoElement/checkVisible yalnız setZoom ve kaydırmada çağrılır. Ölçek değişmemeli, köy kurulmamışken
+        (setZoom'un okuduğu üç alandan biri boş) hiç çağrılmamalı."""
+        alanlar = ("buildingOutline", "buildingHighlight", "buildingArray")
+        koy = dict.fromkeys(alanlar, {"ad": "dolu"}) | {"currentZoom": 0.7}
+        c = _Calistir(self._ek(106), {}, {0: koy})
+        self.assertEqual((c.cagrilar, c.yigin), ([("setZoom", 0.7, False)], []))
+        for eksik in alanlar:
+            c = _Calistir(self._ek(106), {}, {0: koy | {eksik: None}})
+            self.assertEqual((c.cagrilar, c.yigin), ([], []), eksik)
+
+    def test_govde_yoksa_dokunmaz(self):
+        govde = _do_abc(["x"])
+        self.assertEqual(swf_yama.tam_ekran_dizilimi(govde), (govde, 0))
+
+    def test_egitimde_ev_ve_tarla_gosterilen_kareye(self):
+        """DNT-97. Kareler (55,55) ve (52,44): Base/mouseUsed@1249-1271, @1293-1315'in kendi koşulu. Yerel 1 = y*en + x."""
+        kurallar = [bytes.fromhex(swf_yama._KARE_KURALI % k) for k in ((55, 55), (52, 44))]
+        bas = _do_abc(["x"])
+        yeni, sayi = swf_yama.egitim_karesi(bas + b"".join(kurallar))
+        self.assertEqual((sayi, len(yeni)), (1, len(bas) + sum(map(len, kurallar))))
+        yer = len(bas)
+        for kural, kare in zip(kurallar, (55 * 64 + 55, 44 * 64 + 52)):
+            yerel = {1: 0}
+            self.assertEqual(_Calistir(yeni[yer:yer + len(kural)], {"Config": {"EI_MAP_WIDTH": 64}}, yerel).yigin, [])
+            self.assertEqual(yerel[1], kare)
+            yer += len(kural)
+        self.assertEqual(swf_yama.egitim_karesi(bas + kurallar[0]), (bas + kurallar[0], 0))
+
+    def test_gercek_istemcide(self):
+        yol = os.environ.get("SE_ISTEMCI_SWF")
+        if not yol or not os.path.exists(yol):
+            self.skipTest("SE_ISTEMCI_SWF yok")
+        import sys
+        sys.path.insert(0, os.path.join(KOK, "araclar"))
+        from abc_okur import Abc, abc_etiketleri
+        et = [e for _, e in abc_etiketleri(open(yol, "rb").read()) if b"spawnRemainingResources" in e][0]
+        yeni, sayi = swf_yama.tam_ekran_dizilimi(et)
+        self.assertGreater(sayi, 0)
+        yeni, kare = swf_yama.egitim_karesi(yeni)
+        self.assertEqual(kare, 1)
+        a, e = Abc(yeni), Abc(et)
+        self.assertEqual(a.dizeler[4766], "TUTORIAL_COMPLETED")
+        no = {v: k for k, v in a.yontem_adlari().items()}
+
+        def adlar(abc, ad):
+            return [(x.ad, abc.ad(x.isl[0]) if x.ad.startswith(("getprop", "callprop", "initprop")) else x.isl)
+                    for _, x in sorted(abc.coz(abc.govdeler[no[ad]]).items())]
+        orta = adlar(a, "Base/centerBuildings")
+        self.assertEqual(orta[-2:], [("callpropvoid", "setZoom"), ("returnvoid", ())])
+        self.assertEqual(orta[:len(adlar(e, "Base/centerBuildings")) - 1], adlar(e, "Base/centerBuildings")[:-1])
+        self.assertEqual(adlar(a, "StateNormal/setFullScreen")[-2:], [("callpropvoid", "adjustCover"), ("returnvoid", ())])
+        for ad in ("Base/centerBuildings", "StateNormal/setFullScreen", "MissionPopup/adjustToScreen"):
+            self.assertEqual(a.govdeler[no[ad]].max_yigin, 4, ad)  # en derin ek: this, currentZoom, false + 1
 
 
 class GorevPenceresiTestleri(unittest.TestCase):

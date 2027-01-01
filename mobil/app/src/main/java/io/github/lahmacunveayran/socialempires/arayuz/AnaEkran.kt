@@ -2,9 +2,12 @@ package io.github.lahmacunveayran.socialempires.arayuz
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,24 +17,29 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,15 +56,11 @@ private val SAYI = NumberFormat.getIntegerInstance(Locale.forLanguageTag("tr-TR"
 
 fun sayi(n: Number): String = SAYI.format(n)
 
-/** Oyunun gökyüzü ve seviye atlama penceresindeki çayır, nöbetçilerle. */
+/** Eğitim sürerken oyun kendi oranında, ortada durur; iki yanında loş köy görünür. */
 @Composable
-fun Manzara(sunucuHazir: Boolean) {
-    Box(Modifier.fillMaxSize().background(Renk.gok)) {
-        Image(painterResource(R.drawable.gokyuzu), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        if (sunucuHazir) {
-            OyunResmi(VARLIK + "externalized/PopupLevelUp/background.png", Modifier.fillMaxSize(), ContentScale.Crop)
-        }
-    }
+fun EgitimCevresi() = Box(Modifier.fillMaxSize()) {
+    Image(painterResource(R.drawable.koy), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    Box(Modifier.fillMaxSize().background(Color(0x8C1A0E02)))
 }
 
 @Composable
@@ -64,10 +68,11 @@ fun AnaEkran(
     durum: Sunucu.Durum, tazele: Int, mesgul: Boolean,
     gir: (String) -> Unit, yeni: () -> Unit, yedekten: () -> Unit, yenidenDene: () -> Unit,
     yanSayfa: YanSayfa?, yanAc: (YanSayfa?) -> Unit, degisti: () -> Unit,
-) {
+) = Olcekli {
     val hazir = durum == Sunucu.Durum.Hazir
     var liste by remember { mutableStateOf<List<Imparatorluk>?>(null) }
     var hata by remember { mutableStateOf<String?>(null) }
+    var secili by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(hazir, tazele) {
         if (hazir) try {
             liste = Api.imparatorluklar()
@@ -76,71 +81,84 @@ fun AnaEkran(
             hata = h.message
         }
     }
+    val o = liste?.let { l -> l.firstOrNull { it.uid == secili } ?: l.firstOrNull() }
     Box(Modifier.fillMaxSize()) {
-        Manzara(hazir)
-        Row(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(0.42f).fillMaxHeight(), Arrangement.Center, Alignment.CenterHorizontally) {
-                Image(painterResource(R.drawable.logo), "Social Empires", 
-                    Modifier.fillMaxWidth().widthIn(max = 380.dp).weight(1f, fill = false).heightIn(max = 150.dp))
-                Spacer(Modifier.height(14.dp))
-                Column(Modifier.widthIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Dugme("Yeni İmparatorluk", Modifier.fillMaxWidth(), etkin = hazir && !mesgul, tikla = yeni)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Dugme("Yedekten Yükle", Modifier.weight(1f), ikincil = true, etkin = hazir && !mesgul, boy = 14.sp, tikla = yedekten)
-                        Dugme("Wi-Fi ile Taşı", Modifier.weight(1f), ikincil = true, etkin = hazir, boy = 14.sp) { yanAc(YanSayfa.TASIMA) }
-                    }
-                    Dugme("İnternetsiz Oyna", Modifier.fillMaxWidth(), ikincil = true, etkin = hazir) { yanAc(YanSayfa.CEVRIMDISI) }
-                }
-                Spacer(Modifier.height(10.dp))
-                OyunYazisi(BuildConfig.VERSION_NAME, boy = 11.sp)
-            }
-            Pencere(Modifier.weight(0.58f).fillMaxHeight(), PaddingValues(horizontal = 26.dp, vertical = 22.dp)) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    OyunYazisi("İmparatorluğunu Seç", boy = 24.sp)
-                    Spacer(Modifier.height(10.dp))
-                    val imparatorluklar = liste
-                    when {
-                        durum is Sunucu.Durum.Hata -> Bilgi("Oyun açılamadı.\n${durum.ayrinti}", "Yeniden Dene", yenidenDene)
-                        hata != null -> Bilgi(hata!!, "Yeniden Dene", yenidenDene)
-                        imparatorluklar == null -> Bilgi("Diyar hazırlanıyor…")
-                        imparatorluklar.isEmpty() -> Bilgi("Henüz bir imparatorluğun yok. Hadi ilkini kuralım!", "Yeni İmparatorluk", yeni)
-                        else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(imparatorluklar, key = { it.uid }) { ImparatorlukSatiri(it, !mesgul) { gir(it.uid) } }
+        CanliKoy(yaklas = mesgul)
+        UcanEjderha(R.drawable.ates_ejderhasi, boyOrani = 0.56f)
+        Golgele()
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 24.dp, vertical = 14.dp)) {
+            Arthur(
+                when {
+                    durum is Sunucu.Durum.Hata || hata != null -> "Bir terslik var, ama hallederiz."
+                    liste == null -> "Diyar hazırlanıyor…"
+                    o == null -> "Hoş geldin! Gel, ilk köyünü birlikte kuralım."
+                    else -> "Hoş geldin! ${o.ad} seni bekliyor."
+                },
+                Modifier.align(Alignment.BottomEnd).fillMaxHeight(0.96f).fillMaxWidth(0.37f).yerineOtur(3),
+            )
+            Column(Modifier.fillMaxHeight().fillMaxWidth(0.62f)) {
+                Image(painterResource(R.drawable.logo), "Social Empires",
+                    Modifier.weight(1f).fillMaxWidth().padding(bottom = 6.dp).widthIn(max = 560.dp).yerineOtur(0, yukaridan = true),
+                    alignment = Alignment.Center)
+                Pencere(Modifier.fillMaxWidth().yerineOtur(1), PaddingValues(start = 30.dp, end = 34.dp, top = 26.dp, bottom = 28.dp)) {
+                    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+                        when {
+                            durum is Sunucu.Durum.Hata -> Bilgi("Oyun açılamadı. ${durum.ayrinti}", "Yeniden Dene", yenidenDene)
+                            hata != null -> Bilgi(hata!!, "Yeniden Dene", yenidenDene)
+                            liste == null -> Bilgi("Kapılar açılıyor…")
+                            o == null -> Bilgi("Burada bir imparatorluk yükselecek.", "İmparatorluğunu Kur", yeni, !mesgul)
+                            else -> {
+                                Secili(o, !mesgul) { gir(o.uid) }
+                                if (liste!!.size > 1) Otekiler(liste!!, o.uid) { secili = it }
+                            }
                         }
                     }
                 }
+                Spacer(Modifier.height(56.dp))
             }
+            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().yerineOtur(2), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                if (o != null) Dugme("Yeni Köy", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp, tikla = yeni)
+                Dugme("Yedek Yükle", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp, tikla = yedekten)
+                Dugme("Cihaza Taşı", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp) { yanAc(YanSayfa.TASIMA) }
+                Dugme("İnternetsiz", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp) { yanAc(YanSayfa.CEVRIMDISI) }
+                Dugme("Ayarlar", ikincil = true, etkin = !mesgul, boy = 15.sp) { yanAc(YanSayfa.AYARLAR) }
+            }
+            OyunYazisi(BuildConfig.VERSION_NAME, Modifier.align(Alignment.TopEnd), boy = 10.sp)
         }
         if (yanSayfa != null) YanPencere(yanSayfa, degisti) { yanAc(null) }
     }
 }
 
 @Composable
-private fun Bilgi(yazi: String, dugme: String? = null, tikla: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-        Yazi(yazi, boy = 17.sp, hiza = TextAlign.Center)
-        if (dugme != null) {
-            Spacer(Modifier.height(16.dp))
-            Dugme(dugme, tikla = tikla)
+private fun ColumnScope.Bilgi(yazi: String, dugme: String? = null, tikla: () -> Unit = {}, etkin: Boolean = true) {
+    Yazi(yazi, boy = 17.sp, kalin = true, hiza = TextAlign.Center, satir = 6)
+    if (dugme != null) Dugme(dugme, Modifier.fillMaxWidth(0.8f).heightIn60(), etkin = etkin, boy = 22.sp, tikla = tikla)
+}
+
+private fun Modifier.heightIn60() = height(60.dp)
+
+@Composable
+private fun Secili(o: Imparatorluk, etkin: Boolean, gir: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        OyunResmi(o.resim, Modifier.size(68.dp).dokuzParca(R.drawable.altin_cerceve, 11, 9.dp).padding(7.dp), ContentScale.Crop)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+            OyunYazisi(o.ad, boy = 22.sp)
+            Yazi(listOf(o.rutbe, "${o.seviye}. seviye").filter { it.isNotEmpty() }.joinToString(" · "), boy = 14.sp, renk = Renk.muhur, kalin = true, satir = 1)
+            Cubuk(o.oran, Modifier.fillMaxWidth(), "${sayi(o.xp)} / ${sayi(o.sonrakiXp)}", "${o.seviye}")
         }
+        Dugme("OYNA", Modifier.width(138.dp).height(66.dp), etkin = etkin, boy = 28.sp, tikla = gir)
     }
 }
 
 @Composable
-private fun ImparatorlukSatiri(o: Imparatorluk, etkin: Boolean, gir: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().dokuzParca(R.drawable.beyaz_hap, 9, 10.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OyunResmi(o.resim, Modifier.size(54.dp).dokuzParca(R.drawable.bronz_cerceve, 11, 6.dp).padding(5.dp), ContentScale.Crop)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Yazi(o.ad, kalin = true, boy = 17.sp, satir = 1)
-            Yazi(listOf(o.rutbe, "${o.seviye}. seviye").filter { it.isNotEmpty() }.joinToString(" · "), boy = 13.sp, renk = Renk.muhur, satir = 1)
-            Cubuk(o.oran, Modifier.fillMaxWidth(), "${sayi(o.xp)} / ${sayi(o.sonrakiXp)} XP")
+private fun Otekiler(liste: List<Imparatorluk>, secili: String, sec: (String) -> Unit) {
+    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        items(liste, key = { it.uid }) { o ->
+            val bu = o.uid == secili
+            OyunResmi(o.resim, Modifier.size(50.dp).graphicsLayer { alpha = if (bu) 1f else 0.65f }
+                .semantics { contentDescription = o.ad }
+                .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { sec(o.uid) }
+                .dokuzParca(if (bu) R.drawable.altin_cerceve else R.drawable.bronz_cerceve, 11, 6.dp).padding(5.dp), ContentScale.Crop)
         }
-        Dugme("Gir", etkin = etkin, tikla = gir)
     }
 }

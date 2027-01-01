@@ -1,5 +1,6 @@
 package io.github.lahmacunveayran.socialempires.oyun
 
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
@@ -21,7 +22,7 @@ import io.github.lahmacunveayran.socialempires.Giris
 import io.github.lahmacunveayran.socialempires.KADEMELER
 import io.github.lahmacunveayran.socialempires.OtomatikKademe
 import io.github.lahmacunveayran.socialempires.Sinama
-import io.github.lahmacunveayran.socialempires.arayuz.Manzara
+import io.github.lahmacunveayran.socialempires.arayuz.EgitimCevresi
 import io.github.lahmacunveayran.socialempires.motor.Motor
 import io.github.lahmacunveayran.socialempires.motor.MotorDinleyici
 import io.github.lahmacunveayran.socialempires.tamEkran
@@ -43,16 +44,25 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
     private lateinit var otomatik: OtomatikKademe
     private val durum = OyunDurumu()
     private var manzara: ComposeView? = null
-    private var kaydedilecek: ByteArray? = null
     private val yedekYeri = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { adres ->
-        val icerik = kaydedilecek
-        kaydedilecek = null
-        if (adres != null && icerik != null) lifecycleScope.launch {
-            val tamam = withContext(Dispatchers.IO) {
-                runCatching { contentResolver.openOutputStream(adres)!!.use { it.write(icerik) } }.isSuccess
-            }
-            bildir(if (tamam) "Yedek kaydedildi." else "Yedek kaydedilemedi.")
+        if (adres != null) lifecycleScope.launch { bildir(yedekYaz(adres)) }
+    }
+
+    /**
+     * Yedek, yer seçildikten sonra sunucudan alınır: seçim ekranı açıkken Android uygulamayı kapatırsa da dosya boş
+     * kalmaz. "wt": var olan daha uzun bir dosyanın üstüne yazılırsa sonunda eski artık kalmaz.
+     */
+    private suspend fun yedekYaz(adres: Uri): String = try {
+        val icerik = Api.bayt("/kayit/indir")
+        val okunan = withContext(Dispatchers.IO) {
+            (contentResolver.openOutputStream(adres, "wt") ?: throw IOException("Dosya açılamadı.")).use { it.write(icerik) }
+            contentResolver.openInputStream(adres)?.use { it.readBytes() }
         }
+        if (okunan.contentEquals(icerik)) "Yedek kaydedildi." else throw IOException("Dosya eksik yazıldı.")
+    } catch (hata: IOException) {
+        "Yedek kaydedilemedi: ${hata.message}"
+    } catch (hata: SecurityException) {
+        "Yedek kaydedilemedi: bu klasöre yazılamıyor."
     }
 
     override fun onCreate(kayitli: Bundle?) {
@@ -78,7 +88,7 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
         durum.hizGoster = ayarlar.hizGoster
         val kok = FrameLayout(this)
         if (giris.egitim) {
-            manzara = ComposeView(this).apply { setContent { Manzara(true) } }
+            manzara = ComposeView(this).apply { setContent { EgitimCevresi() } }
             kok.addView(manzara)
         }
         // Ekran eğitimin ortasında yeniden kurulduysa oyun eğitimi baştan başlatmaz (Base/tutorialCheck @36)
@@ -116,16 +126,8 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
             motor.ses(yuzde / 100f)
         }
 
-        override fun yedekAl() {
-            lifecycleScope.launch {
-                try {
-                    kaydedilecek = Api.bayt("/kayit/indir")
-                    yedekYeri.launch("${durum.giris?.imparatorluk?.ad ?: "imparatorluk"}.seyedek.json")
-                } catch (hata: IOException) {
-                    bildir(hata.message ?: "Yedek alınamadı.")
-                }
-            }
-        }
+        override fun yedekAl() =
+            yedekYeri.launch("${durum.giris?.imparatorluk?.ad ?: "imparatorluk"}.seyedek.json")
 
         override fun cik() = finish()
         override fun yenidenAc() = recreate()
@@ -143,12 +145,17 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
             JSONArray()
         }
         when (ad) {
-            // Base/UpdateGame3: harita kuruldu. Oyun menülerini ancak tam ekran olayında kenarlara dizer.
+            // Base/UpdateGame3: harita kuruldu. Oyun menülerini ancak bundan sonra kenarlara dizer.
             "flashLoaded" -> {
                 Log.i(ETIKET, "Oyun acildi")
                 durum.yuklendi = true
+                yuzey.acildi = true
                 goruntuyuDenetle()
-                if (yuzey.egitim) egitimiBekle() else motor.tamEkran(true)
+            }
+            // oyun/swf_yama.py _EGITIM_BITTI: eğitimin gerçekten son adımı (31) bitti
+            "TUTORIAL_COMPLETED" -> {
+                Log.i(ETIKET, "Egitim bitti")
+                egitimsiz()
             }
             "showPopupSEHelpSocialItem" -> botYardimi(JSONObject().put("tur", "sosyal").put("tx", d.optInt(0))
                 .put("ty", d.optInt(1)).put("town", d.optInt(2)).put("id", d.optInt(3)))
@@ -170,13 +177,6 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
         ayarlar.vulkan = !ayarlar.vulkan
         Log.w(ETIKET, "Goruntu bos, surucu degisti: vulkan=${ayarlar.vulkan}")
         recreate()
-    }
-
-    private fun egitimiBekle() = lifecycleScope.launch {
-        while (runCatching { Api.egitimAdimi() }.getOrDefault(0) < EGITIM_SONU) delay(3000)
-        Log.i(ETIKET, "Egitim bitti")
-        egitimsiz()
-        motor.tamEkran(true)
     }
 
     private fun egitimsiz() {
@@ -246,9 +246,6 @@ class OyunEtkinligi : ComponentActivity(), MotorDinleyici {
     }
 
     companion object {
-        /** TutorialMain/endTutorial @97: eğitim bitince completarTutorial(15). */
-        private const val EGITIM_SONU = 15
-
         /** Ana ekranın hazırladığı giriş; oyuncunun arkadaş listesi büyük olduğu için Intent'e konmaz. */
         var giris: Giris? = null
     }

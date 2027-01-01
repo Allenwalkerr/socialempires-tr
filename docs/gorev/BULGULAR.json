@@ -1,10 +1,10 @@
 {
   "surum": "0.08a",
-  "guncelleme": "2026-12-31",
+  "guncelleme": "2027-01-01",
   "devam_noktasi": {
     "faz": "1.4.07'ye tam geçiş (KAR-08)",
     "madde": "GEC-09",
-    "sonraki_adim": "Bulut oturumu 12.11.2026. #59 … #79 birleşti; v0.1.0-deneme2 yayında. #80, #81, #82 birleşti (#82: DNT-61…64, KAR-36; asker paketleri ve ağaç/taş/altının günde bir yenilenmesi). Sahibinin ilk oyunda bildirdiklerinin hepsi kapandı; savaştan sonra askerlerin yeri doğrulandı (TST-07 notu). Açık: (1) DNT-63: sahibinin sol panelde gördüğü üçüncü simge (sahibi: 'kalsın', bekletiliyor); (2) açık artırma: biçimi belirlendi, sahibi 'şimdilik kalsın' dedi (KAR-38); (3) Prenses hikâye serisi: 30 görevin her biri oyunda açıldı, çökme ve hata yok (DNT-50); görevlerin savaşla oynanması denenmedi. Sonra GEC-09: sahibi tablette şimdilik sorun görmedi; v0.1.0 etiketi sahibinin onayıyla. Altın Belediye ev sınırı 100 kalır (KAR-37). Yeni oturumda: git config user.name lahmacunveayran (S-65). 12.11.2026 gece, sahibi 'dur, limitim yenilenince devam' dedi. Yarım kalanlar: (a) DNT-65 (hikâye görevi kampı) bu dalda, PR'ı açılıp birleştirilecek (sahibine sor); (b) seferde (görev adası) ada bitince zorluk seçilemiyor, yıldız kazanılmıyor: incelenmedi; (c) bot köylerine profil resmindeki birlik ve ona uygun dekorasyon (sahibinin fikri): planlanacak; (d) tam ekran: eski videoda arayüz farklı görünüyor (sahibinin görseli), karşılaştırılacak; (e) v0.1.0-deneme3 sürümü yayında (sahibi etiketi açtı). 12.11.2026 ikinci yarı: ölçüme dayalı yol haritası yazıldı (docs/YOL_HARITASI_2.md, araclar/yol_haritasi_olcum.py; YOL-01…03). Seferdeki zorluk sorununun kökü bulundu (DNT-66: questsRank yazılmıyor). Sıradaki: Faz 1 = DNT-65'in birleşmesi ve DNT-66'nın düzeltmesi, ikisi aynı deneme sürümünde. 14.11.2026: #85 (DNT-68 kamp sayacı, DNT-69 Yılbaşı resmi, DNT-70 tam ekran) sahibinin onayıyla birleştiriliyor. 0926 ile 1.4.07 tam karşılaştırması bitti (DNT-71…83). Sahibi 'getir' dedi: sıradaki iş kaybolan özellikleri geri getirmek (önerilen sıra: DNT-71 hikâye penceresi, DNT-72 kamp geri sayımı, DNT-73 dart ve ırk seçici, DNT-77 ejderhanı seç, DNT-78 hayatta kalma, DNT-79 savunma stratejisi, DNT-80 Add Cash), her biri Ruffle'da ekran görüntüsüyle. Sahibi oyunun takıldığını söyledi: aynı köyde eski ve yeni sürümün kare hızı ölçülecek. 26.12.2026 (dal claude/nifty-turing-e7zrrw, PR yok): #84 ve #85 birleşti. DNT-71 ve DNT-72 yapıldı, sınandı. Sıradaki: DNT-73, sonra 77…80; kare hızı ölçümü. DNT-73 ve DNT-78 de yapıldı (dünya menüsünde Kasaba, Dart, Direniş); DNT-84, 85 bulundu ve düzeltildi. DNT-77, 79, 80 de yapıldı. DNT-81…83, 86, 87 sahibinin kararını bekliyor. 27.12.2026: Android uygulaması sıfırdan yazıldı (mobil/, KAR-39), Vulkan ile emülatörde çiziyor. Sahibi 'limitim bitmek üzere, her şeyi kaydet' dedi. Sıradaki: DNT-89 (OpenGL siyah), DNT-90 (karartma), internetsiz paket ve Wi-Fi ekranları, tüm testlerin yeniden çalıştırılması; ayrıntı docs/devlog/2026-12-27.md. 31.12.2026: DNT-89 çözüldü (emülatör hatası; Vulkan varsayılan), DNT-90 ve DNT-92 düzeltildi, internetsiz oyun ve Wi-Fi ile taşıma ekranları eklendi. Sıradaki: gerçek tablette deneme; ayrıntı docs/devlog/2026-12-31.md. PR #97 açıldı, #90 ve #92 kapatıldı (sahibinin onayıyla). #97 birleşti, eski Dependabot PR'ları kapandı; DNT-93 ve #98'in PyInstaller dışındaki güncellemeleri #99'da; sahibi testler geçince birleştirilmesini ve #98'in kapatılmasını istedi."
+    "sonraki_adim": "Bulut oturumu 12.11.2026. #59 … #79 birleşti; v0.1.0-deneme2 yayında. #80, #81, #82 birleşti (#82: DNT-61…64, KAR-36; asker paketleri ve ağaç/taş/altının günde bir yenilenmesi). Sahibinin ilk oyunda bildirdiklerinin hepsi kapandı; savaştan sonra askerlerin yeri doğrulandı (TST-07 notu). Açık: (1) DNT-63: sahibinin sol panelde gördüğü üçüncü simge (sahibi: 'kalsın', bekletiliyor); (2) açık artırma: biçimi belirlendi, sahibi 'şimdilik kalsın' dedi (KAR-38); (3) Prenses hikâye serisi: 30 görevin her biri oyunda açıldı, çökme ve hata yok (DNT-50); görevlerin savaşla oynanması denenmedi. Sonra GEC-09: sahibi tablette şimdilik sorun görmedi; v0.1.0 etiketi sahibinin onayıyla. Altın Belediye ev sınırı 100 kalır (KAR-37). Yeni oturumda: git config user.name lahmacunveayran (S-65). 12.11.2026 gece, sahibi 'dur, limitim yenilenince devam' dedi. Yarım kalanlar: (a) DNT-65 (hikâye görevi kampı) bu dalda, PR'ı açılıp birleştirilecek (sahibine sor); (b) seferde (görev adası) ada bitince zorluk seçilemiyor, yıldız kazanılmıyor: incelenmedi; (c) bot köylerine profil resmindeki birlik ve ona uygun dekorasyon (sahibinin fikri): planlanacak; (d) tam ekran: eski videoda arayüz farklı görünüyor (sahibinin görseli), karşılaştırılacak; (e) v0.1.0-deneme3 sürümü yayında (sahibi etiketi açtı). 12.11.2026 ikinci yarı: ölçüme dayalı yol haritası yazıldı (docs/YOL_HARITASI_2.md, araclar/yol_haritasi_olcum.py; YOL-01…03). Seferdeki zorluk sorununun kökü bulundu (DNT-66: questsRank yazılmıyor). Sıradaki: Faz 1 = DNT-65'in birleşmesi ve DNT-66'nın düzeltmesi, ikisi aynı deneme sürümünde. 14.11.2026: #85 (DNT-68 kamp sayacı, DNT-69 Yılbaşı resmi, DNT-70 tam ekran) sahibinin onayıyla birleştiriliyor. 0926 ile 1.4.07 tam karşılaştırması bitti (DNT-71…83). Sahibi 'getir' dedi: sıradaki iş kaybolan özellikleri geri getirmek (önerilen sıra: DNT-71 hikâye penceresi, DNT-72 kamp geri sayımı, DNT-73 dart ve ırk seçici, DNT-77 ejderhanı seç, DNT-78 hayatta kalma, DNT-79 savunma stratejisi, DNT-80 Add Cash), her biri Ruffle'da ekran görüntüsüyle. Sahibi oyunun takıldığını söyledi: aynı köyde eski ve yeni sürümün kare hızı ölçülecek. 26.12.2026 (dal claude/nifty-turing-e7zrrw, PR yok): #84 ve #85 birleşti. DNT-71 ve DNT-72 yapıldı, sınandı. Sıradaki: DNT-73, sonra 77…80; kare hızı ölçümü. DNT-73 ve DNT-78 de yapıldı (dünya menüsünde Kasaba, Dart, Direniş); DNT-84, 85 bulundu ve düzeltildi. DNT-77, 79, 80 de yapıldı. DNT-81…83, 86, 87 sahibinin kararını bekliyor. 27.12.2026: Android uygulaması sıfırdan yazıldı (mobil/, KAR-39), Vulkan ile emülatörde çiziyor. Sahibi 'limitim bitmek üzere, her şeyi kaydet' dedi. Sıradaki: DNT-89 (OpenGL siyah), DNT-90 (karartma), internetsiz paket ve Wi-Fi ekranları, tüm testlerin yeniden çalıştırılması; ayrıntı docs/devlog/2026-12-27.md. 31.12.2026: DNT-89 çözüldü (emülatör hatası; Vulkan varsayılan), DNT-90 ve DNT-92 düzeltildi, internetsiz oyun ve Wi-Fi ile taşıma ekranları eklendi. Sıradaki: gerçek tablette deneme; ayrıntı docs/devlog/2026-12-31.md. PR #97 açıldı, #90 ve #92 kapatıldı (sahibinin onayıyla). #97 birleşti, eski Dependabot PR'ları kapandı; DNT-93 ve #98'in PyInstaller dışındaki güncellemeleri #99'da; sahibi testler geçince birleştirilmesini ve #98'in kapatılmasını istedi. 1.1.2027: mobil uygulamada ekran düzeni (DNT-95…98), denetim bulguları (DNT-99) ve görsel yenileme tek PR'da; kalite ölçüsü docs/KALITE.md. Sıradaki: CI, sahibinin telefonunda deneme, birleştirme onayı."
   },
   "maddeler": [
     {
@@ -2677,13 +2677,13 @@
       "baslik": "Dependabot güncellemeleri birikti: sürümler iki yerde yazılıydı",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "◐",
       "kanit": "#88, #89, #92: test_python_bagimliliklari_requirements_ile_ayni düştü (iş 138543196305, 138543309007, 138543582487); Dependabot yalnızca requirements.txt'i değiştirir, android/app/build.gradle.kts elle yazılıydı. #90: pip ResolutionImpossible (iş 138544494680), PyInstaller pefile 2024.8.26'yı dışlar (S-76). Çözüm (26.12.2026): #86, #88, #89, #91, #95, #96'nın sürümleri dalda; #92 alınmadı: Chaquopy'de MarkupSafe 3.0.4 yok, APK derlemesi düştü (iş 160804405967); Gradle listeyi requirements.txt'ten okur (süzgeç yerel Gradle'da 11 paketi verdi); dependabot.yml güncellemeleri gruplar ve o pefile sürümünü atlar. Dalda elle başlatılan android ve windows iş akışlarıyla sınanır.",
       "test": "tests/test_android.py test_python_bagimliliklari_requirements_ile_ayni",
       "pr": "#97",
       "onay": null,
-      "notlar": "Dal birleşince Dependabot karşılanan PR'ları kendisi kapatır; #90 ve #92 alınmaz."
+      "notlar": "Dal birleşince Dependabot karşılanan PR'ları kendisi kapatır; #90 ve #92 alınmaz. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-50",
@@ -3119,39 +3119,39 @@
       "baslik": "Hikâye görevinin tanıtım penceresi açılmıyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "0926 ile 1.4.07 bayt kodu karşılaştırması (14.11.2026; betikler scratchpad/karsilastirma). 0926 MapInitializer$/spawnInit@136-140 haber yoksa Base.PopUp.openPopupQuestInfo() çağırır, varsa PopupManager/checkStartPopup@460-479 sonra açar. 1.4.07'de PopupManager/openPopupQuestInfo gövdesi yalnızca returnvoid (kendim gördüm); deferredPopupQuestInfo yazılıyor ama okunmuyor. acidcaos sunucusunda 0926 Ruffle'da açıldı: girişte 'CHAPTER 1 : Princess Kidnapped! — Slay all the enemies to rescue her!' penceresi çıkıyor (ekran görüntüsü 14.11.2026). Düzeltildi (26.12.2026, YAMA_SURUMU 26): boş gövdeye 1.4.07'nin kendi openPopupTreasure'ı (tür TYPE_START) kondu; 1.4.07'de günlük ödül kapanınca pencere sırası işlemediği için pencere IsoEngine/Update'ten, ekranda başka pencere yokken bir kez açılır. Ruffle'da görev 0, 1, 16 ve 20'nin pencereleri ('BÖLÜM 1 : Prenses Kaçırıldı!' …) açıldı, konsolda hata yok.",
       "test": "tests/test_swf_yama.py GorevPenceresiTestleri, SayacVePencereTestleri",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 'getir' dedi (14.11.2026)."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026). #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-72",
       "baslik": "Kamp sonrası 4 saatlik geri sayım ve kampın yalnızca süre dolunca kurulması yok",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "0926 ile 1.4.07 bayt kodu karşılaştırması (14.11.2026; betikler scratchpad/karsilastirma). 0926 MapInitializer$/Init@899-990: setTimerOgres() 0 ise ve sandık yoksa spawnInit; Base/loadMapHandler@278 sayacı yeniden başlatır. 1.4.07 Init@462 spawnInit'i her açılışta çağırır; setTimerOgres yalnızca finalizeQuest'te. DNT-68 sayıyı getirdi, bekleme kuralını getirmedi. Düzeltildi (26.12.2026, YAMA_SURUMU 26): kural spawnInit'in içinde (KAMP_KURALI), halka temizliği yalnızca yeni kampta (oyun/istemci.py kamp_kurulacak). Ruffle'da: ikinci açılışta 10 düşman 10 kaldı (41 duvar), okçular kampında 20 → 20; biten görevden 1 saat sonra 'Düşman Kampı 02:59:17', kamp yok; süre oyun açıkken dolunca yeni kamp ve penceresi geldi. 0926'dan bilerek ayrılır: eski tür kamplar sayfa yenilenince baştan kurulmaz, öldürülen ölü kalır. Denenmedi: görevin gerçek savaşla bitirilmesi. Bilinen sınır: süre oyun açıkken dolarsa eski kampın kalan duvarları sonraki kampa kadar durur.",
       "test": "tests/test_swf_yama.py KampKuraliTestleri, KaynakYenilemeTestleri; tests/test_kaynak_yenileme.py; tests/test_komutlar.py test_gorev_degiskeni_gorev_degisince_sifirlanir",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 'getir' dedi (14.11.2026)."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026). #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-73",
       "baslik": "Dart oyunu ve dünya/ırk seçici (ikinci kasaba) menüsüne oyundan ulaşılamıyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "0926 ile 1.4.07 bayt kodu karşılaştırması (14.11.2026; betikler scratchpad/karsilastirma). 0926 GuiManager/createButtonsHerramientas oyunlar düğmesini, abrirDarts ve abrirSelectorMundo'yu bağlar. 1.4.07'de gamesButton.visible=false; abrirDarts ve checkForDartsPopup'ı çağıran yok (kendim aradım); openPopupRaceSelector yalnızca AdminPanel ve JS geri çağrısı openTrolls'tan (Base/init kaydeder), depodaki sayfalar openTrolls'u çağırmıyor. Sunucunun darts_* komutları bu yüzden kullanılmıyor. Düzeltildi (26.12.2026, YAMA_SURUMU 27): düğmeler ve menü 1.4.07'de çizimde ekran dışına itilmiş (gamesButton x 870, iconMenuGames x 837; oyun 760 geniş). Eski yeri 1.4.07'nin genişleyen BUILD düğmesinin altında kaldığı için (Ruffle'da görüldü) menü dünya simgesinin menüsünün soluna kondu. Kasaba seçici 0926'da da çalışmıyordu: TownManager.init'i çağıran yok (TypeError #1009); sunucu playerInfo.maps yollar. Ruffle'da: dart atıldı, ödül geldi, yenileyince '20 ile yeniden oyna'; 22 nakitle trol kasabası açıldı, gidiş ve dönüş çalıştı; komşudan dönünce menü yine açıldı; konsolda hata yok.",
       "test": "tests/test_swf_yama.py GizliDugmeTestleri; tests/test_kaynak_yenileme.py IkinciKasaba",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 'getir' dedi (14.11.2026)."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026). #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-74",
@@ -3197,52 +3197,52 @@
       "baslik": "Öğreticiden sonra 'ejderhanı seç' penceresi (bedava ejderha yavrusu) açılmıyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "0926 ile 1.4.07 tam karşılaştırması (14.11.2026; scratchpad/karsilastirma/siniflandirma.md: 1c 181 satır, ölü 39, yalnız-eski 311 sınıf; her satır KAYIP/TASINDI/ONEMSIZ). Config.POPUP_CHOOSE_YOUR_DRAGON 1.4.07'de false, 0926'da true (kendim okudum); Base/checkAfterTutorialPopup@20-25 bu yüzden atlar, pencereyi yalnızca AdminPanel açar. Düzeltildi (26.12.2026, YAMA_SURUMU 28): ayar 0926'daki gibi true. Ruffle'da eğitimin son adımı (30) yalnızca deneme kopyasında baştan açılarak: üç ağaç kesildi, 'BEDAVA YAVRU EJDER!' açıldı, yeşil yavru seçildi, sunucuya buy [698, …, 1 (bedava)] geldi, kayda yazıldı, nakit ve altın değişmedi; ardından Ejderha Yuvası penceresi açıldı. Denenmedi: eğitimin 0'dan 30'a tek oturumda oynanması.",
       "test": "tests/test_swf_yama.py EjderhaVeSavunmaTestleri",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 'getir' dedi (14.11.2026). Pencere yalnızca eğitimi aynı oturumda sonuna kadar bitiren yeni köyde çıkar (0926'da da öyle: Base/tutorialCheck@27-45 completed_tutorial 0 değilse eğitimi kurmaz); eski köylerde çıkmaz. 'Yıldırım Ejder Yavrusu' adı yandaki ada hafifçe değiyor."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026). Pencere yalnızca eğitimi aynı oturumda sonuna kadar bitiren yeni köyde çıkar (0926'da da öyle: Base/tutorialCheck@27-45 completed_tutorial 0 değilse eğitimi kurmaz); eski köylerde çıkmaz. 'Yıldırım Ejder Yavrusu' adı yandaki ada hafifçe değiyor. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-78",
       "baslik": "Hayatta kalma kipine oyundan girilemiyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "0926 ile 1.4.07 tam karşılaştırması (14.11.2026; scratchpad/karsilastirma/siniflandirma.md: 1c 181 satır, ölü 39, yalnız-eski 311 sınıf; her satır KAYIP/TASINDI/ONEMSIZ). 1.4.07 Base/processMap@514-541 arenayı (ID_BUILDING_SURVIVAL_ARENA) haritaya koymaz; createButtonsHerramientas@1130-1150 survivalButton'u gizler; openPopupSurvival'ı yalnızca AdminPanel çağırır (kendim aradım). Düzeltildi (26.12.2026, YAMA_SURUMU 27, DNT-73 ile aynı yama): survivalButton ve yazısı yeniden görünür, 0926'daki gibi bağlanır (20. seviyeden itibaren). Ruffle'da 'HARİTA SEÇ' penceresi açıldı, Lanetli Mısır haritasına girildi, 'Savaşı Başlat'tan sonra '1. DÜŞMAN DALGASI GELİYOR!!!' göründü; konsolda hata yok. Denenmedi: dalgaların sonuna kadar oynanıp ödül alınması. Arena binası (ID_BUILDING_SURVIVAL_ARENA) hâlâ haritaya konmuyor; düğme yetiyor.",
       "test": "tests/test_swf_yama.py GizliDugmeTestleri",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 'getir' dedi (14.11.2026)."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026). #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-79",
       "baslik": "Savunma stratejisi penceresi (set_strategy) açılmıyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "0926 ile 1.4.07 tam karşılaştırması (14.11.2026; scratchpad/karsilastirma/siniflandirma.md: 1c 181 satır, ölü 39, yalnız-eski 311 sınıf; her satır KAYIP/TASINDI/ONEMSIZ). PopUpBattleOptions yalnızca ExplorationsManager/doArmy'den açılır; ExplorationsManager'ı yalnızca AdminPanel kurar (kendim aradım). Sunucunun set_strategy komutu çalışıyor ama istemci göndermiyor; savunma oranı varsayılanda kalır. Düzeltildi (26.12.2026, YAMA_SURUMU 29): PvP penceresine oyunun kendi düğmesinden (NewButtonTall) üçüncüsü eklendi: 'Savunma Düzenim'. Ruffle'da açıldı, kayıtlı seçimi (Savunmacı) işaretli gösterdi, 'Yarı Saldırgan' seçilip kapatılınca set_strategy [7] geldi ve kayda yazıldı, PvP penceresi geri açıldı; konsolda hata yok. Seçim bot akınlarında askerlerin kaçının savunduğunu belirler (oyun/dunya.py _savas).",
       "test": "tests/test_swf_yama.py EjderhaVeSavunmaTestleri",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 'getir' dedi (14.11.2026). Eski yeri (dünya haritası) 1.4.07'de olmadığı için PvP penceresine kondu."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026). Eski yeri (dünya haritası) 1.4.07'de olmadığı için PvP penceresine kondu. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-80",
       "baslik": "Oyundaki 'Add Cash' ve '+' düğmeleri hiçbir şey yapmıyor",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "0926 ile 1.4.07 tam karşılaştırması (14.11.2026; scratchpad/karsilastirma/siniflandirma.md: 1c 181 satır, ölü 39, yalnız-eski 311 sınıf; her satır KAYIP/TASINDI/ONEMSIZ). Base/gotoCash ExternalInterface.call('gotoBuy') yapar (kendim okudum); templates/js/oyun.js bunu karşılamıyor. Nakit → altın değiştirme penceresi (PopupBuyGold) 1.4.07'de yok: openPopupBuyGold yalnızca gotoCash'e gider. Düzeltildi (26.12.2026): window.gotoBuy sayfanın Hazine içeriğini oyundan çıkmadan pencerede açar (templates/hazine_icerik.html, /hazine ile ortak). Ruffle'da 'Add Cash'e basınca açıldı (1000×900 ve 740×360).",
       "test": "tests/js/hazine.test.js; tests/test_diyar.py test_hazine_oyundan_cikmadan_acilir",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 'getir' dedi (14.11.2026). Nakit → altın değiştirme penceresi (PopupBuyGold, 5 nakit = 2.500 altın) 1.4.07 dosyasında yok, geri gelmedi; '+' da Hazine'yi açar."
+      "notlar": "Sahibi 'getir' dedi (14.11.2026). Nakit → altın değiştirme penceresi (PopupBuyGold, 5 nakit = 2.500 altın) 1.4.07 dosyasında yok, geri gelmedi; '+' da Hazine'yi açar. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-81",
@@ -3288,26 +3288,26 @@
       "baslik": "Kasaba değiştirince sunucu kendi haritasını komşu haritası sayıyordu",
       "sinif": "hata",
       "onem": "Yüksek",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "Ruffle'da ikinci kasabada menü açılınca TypeError #1009 (playerInfo.maps yok) ile yakalandı. TownManager$/loadTown@120-132 loadMap(kendi kimliği, kasaba) çağırır, Base/realLoadMap@61-169 user yollar ve komut numarasını 1'e alır. Sunucu user gelince get_neighbor_info'ya gidiyordu: açık kasaba (acik_kasaba) değişmiyor, paket geçmişi silinmiyor, kaynak günü yazılmıyordu. user kendi kimliğiyse artık kendi haritası sayılır.",
       "test": "tests/test_kaynak_yenileme.py IkinciKasaba",
       "pr": "#97",
       "onay": null,
-      "notlar": "1.4.07'de kasaba seçici kapalı olduğu için görünmüyordu; DNT-73 ile açıldı."
+      "notlar": "1.4.07'de kasaba seçici kapalı olduğu için görünmüyordu; DNT-73 ile açıldı. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-85",
       "baslik": "Kayıttaki false değerleri istemcide doğru sayılıyordu: dart hakkı sayfa yenilenince geri geliyordu",
       "sinif": "hata",
       "onem": "Orta",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "OData/set@91-368 Boolean için OString kurar; OData/get v 'false' metnini verir, PlayerStatus.dartsHasFree (Boolean yuva) doğru olur. Ruffle'da: atıştan sonra yenilenen sayfada 'Oyna' (bedava) çıktı, darts_shoot_balloon [1, 0, 0] geldi. Sunucu artık playerInfo, map ve privateState'te 1/0 yollar; sonra '20 ile yeniden oyna' çıktı.",
       "test": "tests/test_kaynak_yenileme.py IkinciKasaba",
       "pr": "#97",
       "onay": null,
-      "notlar": "dartsGotExtra da hep doğru sayılıyordu: bütün birimleri toplama ödülü verilmezdi."
+      "notlar": "dartsGotExtra da hep doğru sayılıyordu: bütün birimleri toplama ödülü verilmezdi. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "DNT-86",
@@ -3340,13 +3340,13 @@
       "baslik": "Eğitimi bitmemiş köy yavaş cihazda yeniden açılınca ekran bomboş yeşil kalıyordu; emülatör sınaması bunu geçiriyordu",
       "sinif": "hata",
       "onem": "Yüksek",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "Android iş akışı 52008665263 (26.12.2026) yeşil, ama oyun.png'de oyunun alanı tek renk (#669C2C). Konsolda sürekli GL_INVALID_FRAMEBUFFER_OPERATION: framebuffer incomplete. Aynı hata OYN-07'de yüksek kaliteye geçilince görülmüş ve 'emülatöre özgü görünüyor' denmişti. Sınama yalnızca oyunun mantığının bildirdiği aşamalara bakıyordu (129b-init). Sınama artık çizimi ölçer ve üç kaliteyi 1280×800'de dener. Kök neden (bilgisayarda da üretildi: new.html, 2-3 kez yenile): IsoElement/tick@110 'harita hazır değilse işleme' kuralı eğitimde atlanıyor; harita kurulurken ağaçlar toplanıp siliniyor (HARV satışları, bedava seviye; yamasız oyunda da), setChildIndex #2006; DNT-68'de eklediğimiz sayaç boş mc'de #1009 verip MapInitializer$/Init'i sonsuza dek baştan başlatıyordu. Düzeltme: swf_yama.yarim_haritayi_koru (YAMA_SURUMU 30). Sonra: aynı köy 4 açılışta 0 hata, 0 HARV satışı, köy çizildi. İlk 'yavaş indirme' tahmini resimler 4 sn geciktirilerek denendi, üretmedi.",
       "test": "tests/test_swf_yama.py YarimHaritaTestleri; android/sinama_oyun.js cizimOlc",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor."
+      "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
     },
     {
       "id": "KAR-39",
@@ -3385,7 +3385,7 @@
       "test": "tests/test_uygulama.py",
       "pr": "#97",
       "onay": null,
-      "notlar": "Mobil uygulama eğitim bitene dek oyunu 760×600 oranında tutar, bitince tam ekrana geçer. Tarayıcı sayfasında eğitim sırasında tam ekrana geçilirse aynı kayma sürer."
+      "notlar": "Mobil uygulama eğitim bitene dek oyunu 760×600 oranında tutar, bitince tam ekrana geçer. Tarayıcı sayfasında eğitim sırasında tam ekrana geçilirse aynı kayma sürer. 1.1.2027: bu düzeltme eksikti, eğitimin sonu yanlış adımda sayılıyordu ve canlı geçiş sınanmamıştı (DNT-95)."
     },
     {
       "id": "DNT-91",
@@ -3424,7 +3424,7 @@
       "test": "mobil/sinama.sh",
       "pr": "#99",
       "onay": null,
-      "notlar": "kapat() önce motorun çizmeyi bıraktığını bekler; yüzey hataları kareyi atlar, süreci durdurmaz. Sınama art arda dört kez kapatıp açar. #97 birleşirken bu düşüş görülmemişti (önceki commit'in koşusuna bakılmadı). Düzeltmeden sonra 52999139134'te Vulkan ve OpenGL geçti."
+      "notlar": "kapat() önce motorun çizmeyi bıraktığını bekler; yüzey hataları kareyi atlar, süreci durdurmaz. Sınama art arda dört kez kapatıp açar. #97 birleşirken bu düşüş görülmemişti (önceki commit'in koşusuna bakılmadı). Düzeltmeden sonra 52999139134'te Vulkan ve OpenGL geçti. 1.1.2027 denetimi: 'Vulkan ve OpenGL geçti' yanlış anlatım; OpenGL işi emülatörde boş çizip Vulkan'a geçerek bitiyor, OpenGL çizimi emülatörde doğrulanmadı. Yüklenirken kapatma da o gün sınanmamıştı; artık sinama.sh sınıyor."
     },
     {
       "id": "DNT-94",
@@ -3438,6 +3438,84 @@
       "pr": "#99",
       "onay": null,
       "notlar": "Bekleyen ağ işleri kapanışta motorun iş parçacığında bırakılır (kopru::bekleyenleri_birak). Sınama 'Motor bellekte kaldi' satırını ve süreç numarasının değişmesini düşüş sayar. Ek: aynı GL koşusunda ekran, görüntü kademesi değişince karardı; boş ekran bekçisi artık otomatik kademe değişiminden sonra da bakar. Ölçüm: düzeltmesiz 5df6fe8'de 4 sınamanın 4'ü 'Motor bellekte kaldi' ile düştü (bellek 1197-2115 MB); düzeltmeli 8ee12aa'da 4 sınamada satır yok, bellek 785-818 MB'ta sabit."
+    },
+    {
+      "id": "DNT-95",
+      "baslik": "Yeni Android uygulaması: eğitim biterken ekran bozuluyor, oyun küçük ve kaymış kalıyor",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Sahibinin iki telefon ekran görüntüsü (1.1.2027): menüler ortada, kenarlar boş. Uygulama tam ekrana 15. adımda geçiyordu; eğitim 31. adımda biter (istemci bayt kodu: TutorialMain$/chopTree@129 tutorialMode = false) ve menüler ekran boyu değişince bir kez dizilir. mobil/masaustu ile yeniden üretildi.",
+      "test": "tests/test_swf_yama.py (SayacVePencereTestleri, TamEkranDizilimiTestleri); mobil/sinama.sh",
+      "pr": null,
+      "onay": null,
+      "notlar": "Oyun eğitimin sonunu açık pencere kalmayınca bir kez TUTORIAL_COMPLETED ile kendisi bildirir, uygulama o an geçer. Eğitim mobil/masaustu/egitim.sh ile 1'den 31'e oynandı. Eski sınama eğitim ortasında kapatıp yeniden açtığı için görmemişti."
+    },
+    {
+      "id": "DNT-96",
+      "baslik": "Ekran boyu değişince menüler eski yerinde kalıyor",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Sahibinin ekran görüntüleri; mobil/masaustu ile 2000×900, 1280×800, 2340×1080 ve 1600×720 arasında canlı geçişte görüldü.",
+      "test": "tests/test_swf_yama.py TamEkranDizilimiTestleri",
+      "pr": null,
+      "onay": null,
+      "notlar": "Dizilim her boy değişiminde yenilenir (oyun/swf_yama.py DIZILIM_YAMALARI). Açık duran pencere ve karartması yeni boya taşınmaz; telefonda ekran yatay sabit olduğundan yalnızca bölünmüş ekranda görülebilir, kapatıp açınca düzelir."
+    },
+    {
+      "id": "DNT-97",
+      "baslik": "Eğitimde ev ve tarla yanlış yere kurulunca eğitim tıkanabiliyor",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "İstemci bayt kodu: yalnızca belirli kare kabul ediliyor; dokunmatikte küçük kayma yetiyor. mobil/masaustu ile görüldü.",
+      "test": "tests/test_swf_yama.py TamEkranDizilimiTestleri",
+      "pr": null,
+      "onay": null,
+      "notlar": "Eğitimde bina, nereye dokunulursa dokunulsun gösterilen kareye kurulur."
+    },
+    {
+      "id": "DNT-98",
+      "baslik": "Haritada beyaz üçgen ve kaydırılana kadar boş kalan kenarlar",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Kök neden bayt kodunda: IsoElement/checkVisible sahne dışındakini gizler, boy değişince yeniden bakılmaz. mobil/masaustu ile yeniden üretildi.",
+      "test": "tests/test_swf_yama.py TamEkranDizilimiTestleri; mobil/sinama.sh (kenar ölçüsü)",
+      "pr": null,
+      "onay": null,
+      "notlar": "Base/centerBuildings sonunda setZoom(currentZoom) çağrılır."
+    },
+    {
+      "id": "DNT-99",
+      "baslik": "Bağımsız denetimin bulguları: kapatma, bildirim, yedek ve geri yükleme",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "◐",
+      "kanit": "1.1.2027 denetimi, kod okuması: kapanışta çizim ve yükleme yarışları (O1, O2), yedeğin yazıldığı denetlenmeden bildirilmesi (O3), geri yüklemenin sormadan üstüne yazması (O4), ayar penceresi (O5), simgeden dönünce ikinci ekran (Y2), sınamanın günlüğü silmesi (Y3), kalitenin geri çıkmaması (D1), kapıyı tutan başka uygulamanın jeton alabilmesi (D5).",
+      "test": "mobil/sinama.sh; EkranTesti, GoruntuTesti, SunucuTesti; tests/test_denetim.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Hepsi kodda düzeltildi; D1, D5 birim testli. Y1 (APK her derlemede başka anahtarla imzalı, yenisi için kaldırmak gerekir ve köy silinir) sürüyor: imza anahtarı KAR-09 gereği sona bırakıldı, uygulama ve README uyarıyor."
+    },
+    {
+      "id": "TAS-12",
+      "baslik": "Yeni Android uygulamasının ekranları oyunun hareketli çizimleriyle yeniden kuruldu",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Sahibi 1.1.2027: 'çok yavan olmuş ... sanatsal dehşet ve müthiş olsun görsellik'. Ana ekranda oyunun içinde kurulup çekilmiş canlı köy, uçan ejderha ve konuşan Arthur; yükleme ekranında oyunun tabloları; menüde resimli kartlar. Üç ekran boyunda çizilip bakıldı.",
+      "test": "EkranTesti; tests/test_uygulama.py Paket",
+      "pr": null,
+      "onay": null,
+      "notlar": "Bütün çizimler oyunun dosyalarından (araclar/mobil_gorselleri.py, araclar/koy_cekimi.py). Hareketin akıcılığı gerçek cihazda görülmedi."
     }
   ]
 }

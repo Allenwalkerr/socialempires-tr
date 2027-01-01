@@ -158,6 +158,12 @@ class UygulamaJetonu(unittest.TestCase):
         self.istemci.set_cookie(server.UYGULAMA_CEREZI, "gizli123", domain="localhost")
         self.assertEqual(self.istemci.get("/").status_code, 200)
 
+    def test_hazir_yaniti_jetonu_kanitlar(self):
+        """Beklenen değer RFC 4231'in 2. örneği; uygulama yanıt bu değilse sunucuya jetonunu vermez."""
+        os.environ["SE_UYGULAMA_JETONU"] = "Jefe"
+        yanit = self.istemci.get("/saglik/hazir", query_string={"s": "what do ya want for nothing?"})
+        self.assertEqual(yanit.get_data(as_text=True), "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
+
     def test_jeton_yoksa_masaustu_eskisi_gibi(self):
         os.environ.pop("SE_UYGULAMA_JETONU")
         self.assertEqual(self.istemci.get("/").status_code, 200)

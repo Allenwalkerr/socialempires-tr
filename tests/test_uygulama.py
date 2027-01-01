@@ -1,5 +1,6 @@
 """Mobil uygulama (mobil/): sunucunun JSON uçları, Python girişi, motorla uygulamanın sözleşmesi, paket."""
 
+import ast
 import importlib.util
 import json
 import os
@@ -166,11 +167,19 @@ class Paket(unittest.TestCase):
         kod = "".join(oku(k, a) for k, _, ds in os.walk(JAVA) for a in ds)
         kullanilan = set(re.findall(r"R\.drawable\.(\w+)", kod))
         self.assertTrue(kullanilan)
-        self.assertLessEqual(kullanilan, gelen)
-        # Uygulamanın kendi kaynaklarında çizim yok (CLAUDE.md: yalnızca oyunun görselleri)
-        for k, _, ds in os.walk(os.path.join(MOBIL, "app", "src", "main", "res")):
-            self.assertFalse([a for a in ds if a.endswith((".png", ".webp", ".jpg", ".svg"))], k)
-            self.assertNotIn("drawable", os.path.basename(k))
+        # Uygulamanın kendi klasöründeki her resim ve film, onu oyunun dosyasından çıkaran aracın tablosunda olmalı
+        # (CLAUDE.md: yalnızca oyunun görselleri)
+        with open(os.path.join(KOK, "araclar", "mobil_gorselleri.py"), encoding="utf-8") as f:
+            agac = ast.parse(f.read())
+        cikan = {ast.literal_eval(a) for n in agac.body if isinstance(n, ast.Assign) and n.targets[0].id in
+                 ("RESIMLER", "HAREKETLER", "TABLOLAR") for a in n.value.keys}
+        res = os.path.join(MOBIL, "app", "src", "main", "res")
+        kendi = {os.path.splitext(a)[0]: a for k, _, ds in os.walk(res) for a in ds
+                 if not a.endswith((".xml", ".ttf"))}
+        self.assertEqual(set(kendi), cikan | {"koy"})  # koy.webp ve koy.mp4: araclar/koy_cekimi.py
+        self.assertLessEqual(kullanilan, gelen | set(kendi))
+        for k, _, ds in os.walk(res):
+            self.assertFalse([a for a in ds if a.endswith(".xml") and "drawable" in k], "elle çizilmiş vektör")
 
 
 if __name__ == "__main__":
