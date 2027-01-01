@@ -4,9 +4,10 @@ name: mobil
 # gerçekten çizildiği sınanır. Eski uygulamanın iş akışı android.yml'dir.
 
 on:
-  # Çalışma dalında PR açılmadan da sınanır (elle başlatma yalnızca ana daldaki iş akışında çalışır)
+  # Ana dalda da koşar: Gradle önbelleğini yalnızca ana dal yazar, PR'lar okur. Çalışma dalını PR koşusu sınar; ikisi
+  # birden açıkken her gönderim iki kez koşuyor, her hata iki posta atıyordu. PR'sız dal elle başlatılır.
   push:
-    branches: [claude/**]
+    branches: [master]
     paths: [mobil/**, .github/workflows/mobil.yml]
   pull_request:
     paths:

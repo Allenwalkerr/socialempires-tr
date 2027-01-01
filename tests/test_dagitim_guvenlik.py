@@ -70,6 +70,20 @@ class IsAkislari(unittest.TestCase):
         # PR'da imzasız sürüm derlemesi var
         self.assertIn("if: github.event_name == 'pull_request'", metin)
 
+    def test_sirri_olmayan_inceleme_kirmizi_vermez_ve_gizlemez(self):
+        """S-105: sır yokken her PR'da düşen iş posta yağdırıyordu. Yapılmadığı yazılır, eylem sırla birlikte çalışır."""
+        metin = akislar()["claude-inceleme.yml"]
+        self.assertIn("ANAHTAR_VAR: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}", metin)
+        self.assertRegex(metin, r"if: env\.ANAHTAR_VAR != 'true'\n\s+run: echo \"::notice::İnceleme YAPILMADI")
+        eylem = next(a for a in adimlar(metin) if "claude-code-action@" in a)
+        self.assertIn("if: env.ANAHTAR_VAR == 'true'", eylem)
+
+    def test_ayni_gonderim_iki_kez_kosmaz(self):
+        """PR'da koşan akış, çalışma dalına gönderimde ayrıca koşmaz (S-105)."""
+        for ad, metin in akislar().items():
+            if "pull_request:" in metin:
+                self.assertNotIn("claude/**", metin, ad)
+
     def test_pull_request_tetikli_hicbir_is_baska_sir_kullanmaz(self):
         for ad, metin in akislar().items():
             if "pull_request:" not in metin or ad == "claude-inceleme.yml":
