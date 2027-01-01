@@ -9,12 +9,12 @@ eski kayıt otomatik olarak .bak dosyasına ve backups/<kimlik>.ice-aktarma-<zam
 import hashlib
 import json
 import os
-import shutil
 from datetime import datetime
 
 from flask import request, session
 from werkzeug.utils import safe_join
 
+from oyun.dosya import atomik_kopyala, atomik_yaz
 from oyun.kayit import (BACKUP_DIR, all_saves_userid, gecerli_uid, kaydi_dogrula, load_saved_villages,
                         save_lock)
 from oyun import kaynaklar
@@ -97,20 +97,15 @@ def geri_yukle(kimlik, ham):
         if dunya.etkin is not None:
             dunya.etkin.bekleyenleri_yaz()
         if os.path.exists(yol):
-            shutil.copyfile(yol, yol + ".bak")  # copy2 değil: Android öznitelik kopyalamayı reddeder
+            atomik_kopyala(yol, yol + ".bak")
             # .bak ilk kayıtta ezilir (DNT-07): önceki hâl adlı bir yedekte de kalır. Ad `<kimlik>-` ile başlamaz,
             # en fazla MAX_BACKUPS kuralı onu silmez (göç öncesi yedek gibi).
             os.makedirs(BACKUP_DIR, exist_ok=True)
             yedek = safe_join(BACKUP_DIR, f"{kimlik}.ice-aktarma-{datetime.now():%Y%m%d-%H%M%S-%f}.save.json")
             if yedek is None:
                 raise YedekHatasi("kimlik")
-            shutil.copyfile(yol, yedek)
-        gecici = yol + ".tmp"
-        with open(gecici, "wb") as f:
-            f.write(ham)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(gecici, yol)
+            atomik_kopyala(yol, yedek)
+        atomik_yaz(yol, ham)
         load_saved_villages()
 
 

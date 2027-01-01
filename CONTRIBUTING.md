@@ -38,7 +38,7 @@ node --test tests/js/*.test.js
 3. Testleri çalıştırın; kırılan test varsa PR açmayın.
 4. Açıklamada neyin değiştiğini ve nasıl doğrulandığını yazın.
 5. Kullanıcıya ait `saves/` dosyalarını, logları veya tokenları commit etmeyin.
-6. İlgili `docs/gorev/BULGULAR.json` maddelerini ve o günün devir notunu (`docs/devlog/`) güncelleyin.
+6. İlgili `docs/gorev/BULGULAR.json` maddelerini ve `docs/gorev/DEVIR.md`'yi güncelleyin.
 
 ## Kod stili
 

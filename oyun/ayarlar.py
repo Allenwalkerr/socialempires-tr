@@ -6,9 +6,9 @@ seçilen hız, ONR-01) ayarlar.yerel.json'a yazılır (.gitignore'da). Aynı ana
 
 import json
 import os
-import tempfile
 
 from oyun import yollar
+from oyun.dosya import atomik_yaz
 
 
 def _dosya_oku(yol) -> dict:
@@ -44,14 +44,4 @@ def yaz(guncelleme: dict) -> None:
     else:
         veri = {}
     veri.update(guncelleme)
-    klasor = os.path.dirname(yol) or "."
-    fd, gecici = tempfile.mkstemp(prefix=".ayarlar-", suffix=".json", dir=klasor)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(veri, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-        os.replace(gecici, yol)
-    except BaseException:
-        if os.path.exists(gecici):
-            os.remove(gecici)
-        raise
+    atomik_yaz(yol, json.dumps(veri, ensure_ascii=False, indent=2) + "\n")

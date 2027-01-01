@@ -38,12 +38,13 @@ yine yok; menü ve yazıların rengi değişmez.
 
 İşler sonradan denetlenebilsin diye kitap gibi tutulur (`lahmacunveayran/Lyraska` ile aynı yöntem):
 
-- Her oturumun başında `docs/gorev/00-CEKIRDEK.md`, `docs/gorev/BULGULAR.json` (`devam_noktasi`),
-  `docs/gorev/SORUN_COZUM.md` ve son `docs/devlog/` notu okunur.
-- Karşılaşılan ya da çözülen her ortam, araç ve çalışma sorunu `docs/gorev/SORUN_COZUM.md`'ye yazılır.
+- Her oturumun başında `docs/gorev/DEVIR.md` (güncel durum) ve `docs/gorev/00-CEKIRDEK.md` okunur, `python
+  araclar/bulgular.py` çalıştırılır (açık işler). Toplamı 40 KB'ı geçmez (`tests/test_gorev.py`); fazlası oturumu yavaşlatır.
+- Sorun çıkınca önce `docs/gorev/SORUN_COZUM.md`'de aranır (baştan sona okunmaz). Karşılaşılan ya da çözülen her ortam, araç ve çalışma sorunu `docs/gorev/SORUN_COZUM.md`'ye yazılır.
 - Teknik ölçüt ve iş sırası: `docs/MUHENDISLIK_STANDARDI.md`; oyuncunun gözünden ölçüt: `docs/KALITE.md`.
 - 1.4.07'ye tam geçiş kararlaştırıldı (KAR-08); aşamalar ve kabul kapıları `docs/YOL_HARITASI_1407.md`.
 - Bulunan, düzeltilen, çürütülen ya da karara bağlanan her şey `BULGULAR.json`'a kanıtı ve işaretiyle
-  (✔ çalıştırıldı, ◐ dolaylı, ? doğrulanmadı) yazılır; maddeler silinmez. `tests/test_gorev.py` şemayı denetler.
-- Her PR o günün devir notundaki "Durum" ve "Sıradaki adım"ı günceller; oturum sonunda
-  `docs/devlog/YYYY-AA-GG.md` yazılır (aynı gün ikinci oturumsa `-2`).
+  (✔ çalıştırıldı, ◐ dolaylı, ? doğrulanmadı) yazılır; maddeler silinmez. Kapanan madde `python araclar/bulgular.py
+  --arsivle` ile `BULGULAR-ARSIV.json`'a geçer; eski işlerde arama: `--ara <kelime>`. `tests/test_gorev.py` ikisini de denetler.
+- Her PR `docs/gorev/DEVIR.md`'yi günceller (tek güncel devir notu, üstüne yazılır); oturum sonunda yapılanlar
+  `docs/devlog/YYYY-AA-GG.md`'ye yazılır (aynı gün ikinci oturumsa `-2`).
