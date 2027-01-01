@@ -9,13 +9,14 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
   sürümü G6'ya kadar silinmez, oynanan oyun odur.
 - #100, #101, #102 ve #103 birleşti; açık PR yok. B1'in son adımı sahibinde: imza anahtarını GitHub'a eklemek (`ANDROID.md`).
 - G1 bu dalda (`claude/nifty-turing-e7zrrw`): köy kayıttan açılıyor (GOD-01), çizimleri cihazdaki sunucu çeviriyor (GOD-02).
-  Ana ekrandaki "Godot" düğmesiyle açılır; şimdilik yalnızca gezilir.
+  Ana ekrandaki "Godot" düğmesiyle açılır; gezme, toplama, taşıma, çevirme, depoya kaldırma ve yükseltme var.
 - Son yayımlanan APK'lar geçici anahtarla imzalı: yenisini kurmak için eskisi kaldırılır, önce köy yedeklenir.
 
 ## Sıradaki adım
 
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
-2. "Topla" simgeleri, gündüz/gece ışığı (denemede var: `claude/godot-deneme`), çeviricinin eksikleri (GOD-03).
+2. **Önce:** mobil koşusu 53148630863 (57cdf27) geçtiyse tablet APK'sını sahibine gönder. Sonra G2: depodan haritaya koyma, dükkân,
+   asker eğitimi; gündüz/gece ışığı (denemede var: `claude/godot-deneme`), çeviricinin eksikleri (GOD-03).
 3. Sahibi "tamam" derse G2: kaynak toplama, kurma, taşıma, mağaza.
 4. Belge işleri (kod yok, sahibinin isteği): oynanış incelemesi, hikâyenin doğrulanması, biyomlar; sözleri
    `claude/godot-deneme` dalında `godot-deneme/SIRADA.md`.
