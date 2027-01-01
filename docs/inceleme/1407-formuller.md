@@ -192,10 +192,10 @@ ada ve beş viral teklif kayan 30 günlük pencereyle (`config.etkinlik_penceres
 
 - **Normal satış (`Base/bulldozeBuilding`):** İstemci iadeyi ekranda kendisi verir: `cost / Config.DIVISOR_SELL`
   (%5). Sunucu da `sell`'in 5. argümanı 0 iken aynı iadeyi yazar (`satis_iadesi`).
-- **Yükseltme (`IsoBuilding/upgrade` @525-619):**
+- **Yükseltme (`IsoBuilding/upgrade` @202-619):**
   - İstemci yeni binanın tam bedelini düşer. `IsoEngine/getDifferenceCost` adına rağmen fark değil, `[yeni.cost, yeni.cost_type]` döndürür.
   - Yeni binanın `xp`'si eklenir (`adjustStatByType(−bedel, tür, yeni.xp)`).
-  - Eski bina `Base/removeElement(..., "UPGR")` ile kaldırılır. Bu sırada `sell [x, y, id, kasaba, 0, "UPGR"]` gider ama ekranda iade verilmez.
+  - Eski bina `Base/removeElement(..., "UPGR")` ile kaldırılır. Bu sırada `sell [x, y, id, kasaba, 0, "UPGR"]` gider. Eski bina nakitle alınmadıysa ekranda `floor(cost / 20)` iade edilir (@358-380).
   - Ardından `buy [id, x, y, 1, kasaba, 0, 1, tür]` gider.
-  - Sunucu, neden `"UPGR"` olan satışta iade vermez. Önce verirdi; kayıt, ekrandakinden eski bedelin %5'i kadar fazla tutardı.
+  - Sunucu da aynı iadeyi verir. #69 ile GOD-07 arasında vermiyordu: o sırada yöntemin yalnızca @525 sonrası okunmuştu.
   - Eski binanın xp'si iki tarafta da geri alınmaz.

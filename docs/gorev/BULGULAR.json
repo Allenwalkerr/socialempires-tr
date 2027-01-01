@@ -630,6 +630,19 @@
       "pr": null,
       "onay": null,
       "notlar": "1.4.07'de seçili yapıyı doğrudan satma düğmesi yoktur (menuTools: btMove, btFlip, btPutInStorage); satış depodan yapılır. İstemci içinde birlik olan yapıyı depoya kaldırırken birliği siler; Godot kaldırtmaz. Depodan haritaya koyma henüz yok."
+    },
+    {
+      "id": "GOD-07",
+      "baslik": "Yükseltmede eski binanın iadesi kayda yazılmıyordu: kayıt ekrandan eksik kalıyordu",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "IsoBuilding/upgrade @229-380: SELL_FOR_ZERO_CASH ve eski bina nakitse iade yok; değilse adjustStatByType(floor(cost / DIVISOR_SELL), cost_type). DNT-27 bunu yanlış okumuş (yalnız @525-619), #69 iadeyi kaldırmıştı.",
+      "test": "tests/test_komutlar.py test_yukseltmede_eski_binanin_iadesi",
+      "pr": null,
+      "onay": null,
+      "notlar": "DNT-27'nin bedel kısmı çürütüldü. Oyunun içinde (Ruffle) ekran ve kayıt yan yana denenmedi."
     }
   ]
 }
