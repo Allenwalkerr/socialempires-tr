@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -96,6 +97,30 @@ class IsAkislari(unittest.TestCase):
         metin = akislar()["android.yml"]
         self.assertIn('if [ ! -f emulator-kapandi ]; then', metin)
         self.assertEqual(metin.count("continue-on-error"), 1)
+
+    def test_takilan_emulator_oldurulur(self):
+        """S-107: bekçi çağrıldığı an açık olan emülatörü öldürür, sonradan açılana dokunmaz, çağıranı bekletmez."""
+        bekci = os.path.join(KOK, "android", "emulator_bekcisi.sh")
+        def sahte():
+            return subprocess.Popen(["bash", "-c", "exec -a qemu-system-deneme sleep 30"])
+        eski = sahte()
+        yeni = None
+        try:
+            time.sleep(0.3)  # exec adı yerleşsin
+            bas = time.monotonic()
+            subprocess.run(["bash", bekci], env={**os.environ, "GITHUB_ACTIONS": "true", "EMULATOR_BEKLE": "2"},
+                           check=True, capture_output=True, timeout=10)
+            self.assertLess(time.monotonic() - bas, 1.5)
+            yeni = sahte()
+            self.assertEqual(eski.wait(timeout=10), -9)
+            self.assertIsNone(yeni.poll())
+        finally:
+            for s in (eski, yeni):
+                if s:
+                    s.kill()
+                    s.wait()
+        for betik in ("android/sinama.sh", "mobil/sinama.sh"):
+            self.assertRegex(oku(betik), r"trap .*emulator_bekcisi\.sh.* EXIT")
 
     def test_ayni_gonderim_iki_kez_kosmaz(self):
         """PR'da koşan akış, çalışma dalına gönderimde ayrıca koşmaz (S-105)."""
@@ -228,7 +253,6 @@ class GomuluPythonOzeti(unittest.TestCase):
             self.paket.python_zip_dogrula("0.0.1", b"x")
 
     def test_yerel_zip_de_denetlenir(self):
-        import tempfile
         with tempfile.NamedTemporaryFile(suffix=".zip") as f:
             f.write(b"sahte")
             f.flush()

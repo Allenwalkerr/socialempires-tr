@@ -20,7 +20,7 @@ gunluk() {
 
 # Düşünce emülatörün kendisi ölmüşse işaret bırakılır: iş akışı yalnızca o zaman bir kez baştan dener (S-106)
 rm -f emulator-kapandi
-trap 'kod=$?; [ "$kod" = 0 ] || emulator_oldu_mu; exit "$kod"' EXIT
+trap 'kod=$?; [ "$kod" = 0 ] || emulator_oldu_mu; bash "$(dirname "$0")/emulator_bekcisi.sh"; exit "$kod"' EXIT
 emulator_oldu_mu() {
   for _ in 1 2 3 4 5; do
     [ "$(timeout 10 adb get-state 2>/dev/null)" = device ] && return

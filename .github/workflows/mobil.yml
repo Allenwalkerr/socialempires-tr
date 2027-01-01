@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - mobil/**
+      - android/emulator_bekcisi.sh
       - araclar/**
       - oyun/**
       - templates/**
