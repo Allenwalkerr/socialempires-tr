@@ -10,7 +10,7 @@ kapı 5052). Kimliği `io.github.lahmacunveayran.socialempires`: eski uygulamayl
 | Ana ekran, yükleme, menü, Şeref Kürsüsü, Ayarlar | ✔ emülatörde görüldü |
 | Oyun Vulkan ile çizilir | ✔ emülatörde görüldü (6226 renk) |
 | Oyun OpenGL ile çizilir | ◐ bilgisayarda çiziyor; emülatörde emülatörün kendi hatasıyla siyah (DNT-89), uygulama Vulkan'a kendisi geçiyor |
-| Eğitim 760×600 oranında, sonra tam ekran (DNT-90) | ✔ emülatörde görüldü |
+| Eğitim 760×600 oranında, bitince tam ekran (DNT-90, DNT-95) | ✔ bilgisayarda baştan sona oynandı (`mobil/masaustu/egitim.sh`) |
 | Dokunma ve haritayı sürükleme | ✔ emülatörde (CI 52988160540) |
 | İnternetsiz oyun ve Wi-Fi ile taşıma ekranları | ◐ açılıyor; indirme ve iki cihaz arası taşıma uygulamada denenmedi |
 | Ses, iki parmakla yakınlaşma, klavye | ? yazıldı, denenmedi |

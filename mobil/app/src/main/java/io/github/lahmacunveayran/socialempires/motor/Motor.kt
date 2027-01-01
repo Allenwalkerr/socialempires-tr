@@ -12,12 +12,25 @@ class Motor(
         vulkan, kalite, ses,
     )
 
+    private var yuzeyVar = false
+
     private inline fun acikken(yap: (Long) -> Unit) {
         if (kol != 0L) yap(kol)
     }
 
-    fun yuzey(yuzey: Surface, en: Int, boy: Int, olcek: Double) = acikken { MotorJni.yuzey(it, yuzey, en, boy, olcek) }
-    fun yuzeyYok() = acikken { MotorJni.yuzeyYok(it) }
+    /** `tam`: oyun menülerini bu boyun kenarlarına dizer (oyun yüklendikten sonra anlamlıdır). */
+    fun yuzey(yuzey: Surface, en: Int, boy: Int, olcek: Double, tam: Boolean) =
+        acikken {
+            yuzeyVar = true
+            MotorJni.yuzey(it, yuzey, en, boy, olcek, tam)
+        }
+
+    /** Motor çizmeyi bırakana dek bekler (en çok 3 sn). İki kez beklenmez: yüklenirken çıkınca ekran 6 sn donuyordu. */
+    fun yuzeyYok() = acikken {
+        if (yuzeyVar) MotorJni.yuzeyYok(it)
+        yuzeyVar = false
+    }
+
     fun bas(x: Double, y: Double) = acikken { MotorJni.dokunus(it, 0, x, y) }
     fun kaldir(x: Double, y: Double) = acikken { MotorJni.dokunus(it, 1, x, y) }
     fun tasi(x: Double, y: Double) = acikken { MotorJni.dokunus(it, 2, x, y) }
@@ -28,7 +41,6 @@ class Motor(
     fun duraklat(dur: Boolean) = acikken { MotorJni.duraklat(it, dur) }
     fun kalite(ad: String) = acikken { MotorJni.kalite(it, ad) }
     fun ses(duzey: Float) = acikken { MotorJni.ses(it, duzey) }
-    fun tamEkran(acik: Boolean) = acikken { MotorJni.tamEkran(it, acik) }
     fun geriCagri(ad: String, degerler: String = "[]") = acikken { MotorJni.geriCagri(it, ad, degerler) }
 
     fun kapat() {

@@ -28,6 +28,11 @@ on:
 permissions:
   contents: read
 
+# Aynı PR'a yeni gönderim gelince eskisinin koşusu durur: geçersiz commit sonradan düşüp posta atmasın (S-105)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -132,7 +137,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      - id: ilk
+        continue-on-error: true # kararı sonraki adım verir
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           AD: ${{ needs.apk.outputs.ad }}
         with:
@@ -144,6 +151,26 @@ jobs:
           cores: 4
           # Varsayılan swiftshader_indirect, oyunun WebGL çizimi sırasında emülatörü düşürdü (REG-03;
           # issuetracker.google.com/issues/410512342); ANGLE üzerinden yazılım çizimi
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash android/sinama.sh "sinama/${AD}-sinama.apk" oyun.png
+      # Yalnızca emülatörün bağlantısı koptuysa (sinama.sh işaret bırakır) bir kez baştan denenir; oyun ya da uygulama
+      # hatası burada düşer. S-43, S-108
+      - name: Karar
+        if: steps.ilk.outcome == 'failure'
+        run: |
+          if [ ! -f emulator-koptu ]; then echo "::error::Sınama düştü; emülatör bağlantısı sağlamdı, yeniden denenmez."; exit 1; fi
+          echo "::warning::Emülatör bağlantısı sınama sırasında koptu; sınama bir kez baştan deneniyor."
+      - name: İkinci ve son deneme (emülatör bağlantısı kopmuştu)
+        if: steps.ilk.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          AD: ${{ needs.apk.outputs.ad }}
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          cores: 4
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash android/sinama.sh "sinama/${AD}-sinama.apk" oyun.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -15,6 +15,7 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import androidx.core.view.doOnNextLayout
 import io.github.lahmacunveayran.socialempires.ArayuzBoyu
 import io.github.lahmacunveayran.socialempires.motor.Motor
 import io.github.lahmacunveayran.socialempires.tekRenk
@@ -46,6 +47,16 @@ class OyunYuzeyi(baglam: Context, private val motor: Motor) : SurfaceView(baglam
             if (field == deger) return
             field = deger
             requestLayout()
+            // Ekran zaten 760×600 oranındaysa yüzey boyu değişmez ve surfaceChanged gelmez; oyun yine de dizilmeli
+            doOnNextLayout { yuzeyiBildir() }
+        }
+
+    /** Oyun açıldı (flashLoaded): menülerini ekranın kenarlarına dizebilir. Daha önce istenirse oyun kurulumda bozar. */
+    var acildi = false
+        set(deger) {
+            if (field == deger) return
+            field = deger
+            yuzeyiBildir()
         }
 
     private var acik = false
@@ -93,8 +104,8 @@ class OyunYuzeyi(baglam: Context, private val motor: Motor) : SurfaceView(baglam
 
     private fun yuzeyiBildir() {
         if (acik && cizimEni > 0 && cizimBoyu > 0) {
-            motor.yuzey(holder.surface, cizimEni, cizimBoyu, 
-                ArayuzBoyu.olcek(cizimEni, cizimBoyu, if (egitim) ArayuzBoyu.BUYUK else arayuz))
+            motor.yuzey(holder.surface, cizimEni, cizimBoyu,
+                ArayuzBoyu.olcek(cizimEni, cizimBoyu, if (egitim) ArayuzBoyu.BUYUK else arayuz), acildi && !egitim)
         }
     }
 

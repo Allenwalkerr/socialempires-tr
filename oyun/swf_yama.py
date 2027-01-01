@@ -29,7 +29,7 @@ from oyun import swf_font
 from oyun.yollar import ASSETS_DIR, CEVIRI_DIR
 TR_FONTLARI = ("tr_ArialRoundedBold.swf", "tr_ErasBold.swf")
 _URETIM_KILIDI = threading.Lock()
-YAMA_SURUMU = b"30"  # yama mantığı değişince artırın (önbellek yenilensin)
+YAMA_SURUMU = b"33"  # yama mantığı değişince artırın (önbellek yenilensin)
 SOZLUK = os.path.join(CEVIRI_DIR, "arayuz_tr.json")
 
 _ETIKET = re.compile(r"<[^>]+>")
@@ -615,11 +615,24 @@ _BEKLEYEN_PENCERE = [
     bytes.fromhex("60016637" "6653"), (0x11, "pencere_yok"),                         # confirmWindow açıksa bekle
     _MAIN, b"\x27", _ERTELE, bytes.fromhex("60016637" "4f8ebe0100"), "pencere_yok"]
 _KAP = _GUI + bytes.fromhex("669401" "66a321")         # .bgBar.mcTrolls
+# Eğitimde sayaç gizli (DNT-96): CountdownTimer/displayTime@42-80 eğitimde görünürlüğü kapatıp hemen döner, "00:00:00"
+# kutusunu (_textBox) sayının kutusundan (defaultTextBox) ayırmaz; her karede yeniden açınca ikisi üst üste yazılıyordu.
+#
+# Eğitimin gerçek sonu (DNT-95). completed_tutorial 15'te bitmez: TutorialMain/endTutorial@97 15'i yollar, ardından "Hedefler"
+# bölümü 31. adıma dek sürer (Base/checkTutorialStep14). Tek kesin son TutorialMain$/chopTree@129'daki tutorialMode = false.
+# Main.tutorial yalnızca bu oturumda eğitim başladıysa doludur (Base/tutorialCheck@123): eğitim bitmiş ve ekranda pencere
+# yokken bir kez ExternalInterface.call("TUTORIAL_COMPLETED") denir ve alan boşaltılır (eğitimi bitmiş köyde de boştur).
+# Uygulama tam ekrana bunu duyunca geçer. Çok adlar: tutorial 273; dize 4766.
+_EGITIM_BITTI = [
+    _MAIN, bytes.fromhex("669102"), (0x12, "egitim_yok"),
+    bytes.fromhex("60016637" "6653"), (0x11, "egitim_yok"),                          # confirmWindow açıksa bekle
+    bytes.fromhex("608402" "2c9e25" "4fdd0301"), _MAIN, bytes.fromhex("20" "619102"), "egitim_yok"]
 SAYAC_YAZISI = _derle(
-    [bytes.fromhex(_NORMAL_MI), (0x13, "normal"),     # ifeq: kendi köyündeyse gizleme atlanır
-     _SAYAC, (0x12, "son"),                           # iffalse: sayaç kurulmamışsa dokunma
+    [bytes.fromhex(_NORMAL_MI), (0x14, "gizle"),      # ifne: kendi köyünde değilse gizle
+     _MAIN, bytes.fromhex("66c902"), (0x12, "normal"),  # iffalse tutorialMode: eğitim değilse gizleme atlanır
+     "gizle", _SAYAC, (0x12, "son"),                           # iffalse: sayaç kurulmamışsa dokunma
      _GUI, b"\x27", _GORUNURLUK, (0x10, "son"),      # Gui.setVisibleTimerOgres(false)
-     "normal", *_BEKLEYEN_PENCERE,
+     "normal", *_EGITIM_BITTI, *_BEKLEYEN_PENCERE,
      _SAYAC, (0x12, "son"),                           # sayaç kurulmamışsa bitir
      b"\xd2\x24\x00", (0x17, "goster"),              # getlocal_2, pushbyte 0, ifgt: trol varsa göster
      _SAYAC, bytes.fromhex("66980d" "2400"), (0x0E, "son"),  # _currentCount (1688) > 0 değilse geri sayım yok: bitir
@@ -736,6 +749,61 @@ def tam_ekran_boyu(t: bytes):
         assert yeni.count(eski) == 1 and len(eski) == len(yerine)
         yeni = yeni.replace(eski, yerine)
     return t.replace(capa, _u30_yaz(len(yeni)) + yeni), 1
+
+
+# Tam ekran dizilimi (DNT-95), telefonda görülen iki kusur:
+# 1) "Hedefler" (MissionPopup) üst köşeye kaçıyordu: adjustToScreen@52-62 tam ekranda y = boy/2 - boy/2 = 0 verir; Gui o sırada
+#    525'ten boy-125'e iner, altı çubuğu 50 yukarıdan başlar (setFullScreen@68-76, @280-285). Olağan dizilimde y 300 olduğuna göre
+#    çubukla aynı aralık 300 + 50 = 350'dir. Ek @208'de (initproperty y'den önce): y'yi atar, kaydırma (yerel 2) varsa 350, yoksa 300.
+# 2) Açık pencerenin karartması (Gui.buttonCover) eski ekran boyunda kalıyordu: setFullScreen'in sonunda varsa oyunun kendi
+#    adjustCover'ı yeniden çağrılır (addGuiCover@140 gibi). Çok adlar: buttonCover 1036, adjustCover 17236.
+# 3) Köyün kenarları boş kalıyordu (DNT-98): IsoElement/checkVisible ekranın dışında kalan binayı, ağacı ve çimen parçasını
+#    gizler; ekran boyu değişince kimse yeniden sormaz. 760x600'de yüklenenler tam ekranda, harita kaydırılana kadar görünmedi
+#    (telefondaki beyaz köşe de gizli kalmış bir çimen parçası). İki dizilimin de çağırdığı Base/centerBuildings'in sonunda,
+#    köy kurulmuşsa oyunun kendi setZoom(currentZoom, false)'u çağrılır: ölçek aynı kalır, her parçanın görünürlüğü yenilenir.
+_GORUNENLERI_YENILE = _derle([
+    *(x for ad in (650, 1457, 192) for x in (b"\xd0\x66" + _u30_yaz(ad), (0x12, "son"))),   # buildingOutline, -Highlight, -Array
+    b"\xd0\xd0\x66" + _u30_yaz(220) + b"\x27\x4f" + _u30_yaz(925) + b"\x02", "son"])        # setZoom(currentZoom, false)
+DIZILIM_YAMALARI = (
+    (106, 3260371481, 105, _GORUNENLERI_YENILE, 4),
+    (211, 1945792182, 208, _derle([b"\x29\xd2", (0x12, "olagan"), bytes.fromhex("25de02"), (0x10, "son"),
+                                   "olagan", bytes.fromhex("25ac02"), "son"]), 4),
+    (396, 3309056744, 395, _derle([_GUI, bytes.fromhex("668c08"), (0x12, "son"), _GUI, _GUI, bytes.fromhex("4fd48601" "01"),
+                                   "son"]), 4))
+
+
+# Ekran boyu değişince uygulama tam ekranı kapatıp açar, oyun yeniden dizilir. Olağan dizilime dönüş (setNormalScreen@69-81)
+# Gui.x sıfırsa hiçbir şey yapmadan çıkar; sahne tam 760 genişse (katlanır telefon, bölünmüş ekran) üst menüler her dizilişte
+# biraz daha kayar. Koşul "x > 0" yerine "x > -1" olur: @72 pushbyte 0 → -1.
+_OLAGAN_DIZILIM = (568, 3183531843, 72)
+
+
+def tam_ekran_dizilimi(t: bytes):
+    """(yeni_etiket, değişen): "Hedefler" ve karartma tam ekranda yerinde, diziliş yinelenebilir (DNT-95)."""
+    boy, ozet, yer = _OLAGAN_DIZILIM
+    p = _ozetle_bul(t, boy, ozet)
+    if p is None:
+        return t, 0
+    p += len(_u30_yaz(boy)) + yer
+    return _ekleri_koy(t[:p] + b"\xff" + t[p + 1:], DIZILIM_YAMALARI)
+
+
+# Eğitimde bina yeri (DNT-97). Base/mouseUsed@1249-1271 (10. adım, ev) ve @1293-1315 (19. adım, tarla) dokunulan kare tam
+# (55,55) ya da (52,44) değilse hiçbir şey yapmadan döner; gölge parmağın yukarısında durduğu için gösterilen yeşil alana
+# dokununca ev kurulmuyordu (denendi). Dönmek yerine kare, eğitimin gösterdiği kare yapılır: yerel 1 = y * EI_MAP_WIDTH + x.
+_KARE_KURALI = "6207 24%02x ab962a 11070000 29 6208 24%02x ab96 12010000 47"
+_KARE = "601d6645 24%02x a2 24%02x a0 73 d5"
+EGITIM_KARELERI = ((55, 55), (52, 44))                 # x, y
+
+
+def egitim_karesi(t: bytes):
+    """(yeni_etiket, değişen): eğitimde ev ve tarla, nereye dokunulursa dokunulsun gösterilen yere kurulur (DNT-97)."""
+    eskiler = [bytes.fromhex(_KARE_KURALI % k) for k in EGITIM_KARELERI]
+    if any(t.count(e) != 1 for e in eskiler):
+        return t, 0
+    for eski, (x, y) in zip(eskiler, EGITIM_KARELERI):
+        t = t.replace(eski, bytes.fromhex(_KARE % (y, x)).ljust(len(eski), b"\x02"))
+    return t, 1
 
 
 # Oyunun kendi tam ekran düğmesi (dişli menüsü; GuiManager/toggleFullscreen@162-215: displayState NORMAL değilse NORMAL,
@@ -987,9 +1055,11 @@ def turkcelestir(veri: bytes, sozluk=None):
             t, ejderha = ejderha_secimini_ac(t)
             t, savunma = savunma_dugmesi(t)
             t, yarim = yarim_haritayi_koru(t)
-            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme or gizli or ejderha or savunma or yarim:
+            t, dizilim = tam_ekran_dizilimi(t)
+            t, kare = egitim_karesi(t)
+            if sayi or kaldirilan or komsu or kaynak or gorev or sayac or pencere or ekran or dugme or gizli or ejderha or savunma or yarim or dizilim or kare:
                 cikti.append(_baslik(kod, len(t)) + t)
-                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme + gizli + ejderha + savunma + yarim
+                degisen += sayi + kaldirilan + komsu + kaynak + gorev + sayac + pencere + ekran + dugme + gizli + ejderha + savunma + yarim + dizilim + kare
                 continue
         if kod in (swf_font.DEFINE_TEXT, swf_font.DEFINE_TEXT2):
             t = govde[bas:son]

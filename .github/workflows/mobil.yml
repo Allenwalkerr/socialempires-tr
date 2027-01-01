@@ -4,13 +4,15 @@ name: mobil
 # gerçekten çizildiği sınanır. Eski uygulamanın iş akışı android.yml'dir.
 
 on:
-  # Çalışma dalında PR açılmadan da sınanır (elle başlatma yalnızca ana daldaki iş akışında çalışır)
+  # Ana dalda da koşar: Gradle önbelleğini yalnızca ana dal yazar, PR'lar okur. Çalışma dalını PR koşusu sınar; ikisi
+  # birden açıkken her gönderim iki kez koşuyor, her hata iki posta atıyordu. PR'sız dal elle başlatılır.
   push:
-    branches: [claude/**]
+    branches: [master]
     paths: [mobil/**, .github/workflows/mobil.yml]
   pull_request:
     paths:
       - mobil/**
+      - android/emulator_bekcisi.sh
       - araclar/**
       - oyun/**
       - templates/**
@@ -27,6 +29,11 @@ on:
 
 permissions:
   contents: read
+
+# Aynı PR'a yeni gönderim gelince eskisinin koşusu durur: geçersiz commit sonradan düşüp posta atmasın (S-105)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   motor:
@@ -85,6 +92,13 @@ jobs:
           cp mobil/app/build/outputs/apk/debug/app-debug.apk sinama/mobil-sinama.apk
           cp mobil/app/build/outputs/apk/release/app-release.apk sinama/mobil-yayin.apk
           (cd dist && sha256sum *.apk > SHA256SUMS && ls -la)
+      # Ekranların üç cihaz boyundaki çizimi (EkranTesti); test düşse de bakılabilsin
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mobil-ekranlar
+          path: mobil/app/build/ekranlar
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mobil-apk

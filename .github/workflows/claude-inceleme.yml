@@ -32,16 +32,24 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANAHTAR_VAR: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
+      # Sır tanımlı değilse inceleme yapılamaz; her PR'da kırmızı iş ve posta yerine yapılmadığı açıkça yazılır.
+      - name: İnceleme yapılmadı
+        if: env.ANAHTAR_VAR != 'true'
+        run: echo "::notice::İnceleme YAPILMADI, CLAUDE_CODE_OAUTH_TOKEN sırrı tanımlı değil." | tee -a "$GITHUB_STEP_SUMMARY"
       # Eylemler commit'e sabitlendi (token alan üçüncü taraf eylemi etiket değişse de değişmesin);
       # Dependabot günceller.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: env.ANAHTAR_VAR == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
           # Depo token'ı diske yazılmaz; eylem kendi token'ını github_token'dan alır.
           persist-credentials: false
 
-      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+      - if: env.ANAHTAR_VAR == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}

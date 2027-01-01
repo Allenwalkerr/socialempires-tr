@@ -51,3 +51,9 @@ Dosyalar şunlardır:
 
 Bu üçünün oyunun kendi görseli olduğu bu depodan doğrulanamadı. Sahibi ya da bir sonraki denetim oyun varlıklarında
 karşılığını bulursa buraya yazılır. Görsel kuralı (`CLAUDE.md`) gereği yerlerine yeni çizim konmaz.
+
+### Android uygulamasının resimleri ve filmi (✔ araçla)
+
+`mobil/app/src/main/res/drawable-nodpi/` altındakiler oyunun SWF ve resim dosyalarından `araclar/mobil_gorselleri.py` ile
+çıkar; her birinin kaynağı aracın `RESIMLER`, `HAREKETLER` ve `TABLOLAR` listelerindedir. `raw/koy.mp4` ve `koy.webp`
+oyunun içinden çekilmiş bir köydür (`araclar/koy_cekimi.py`).

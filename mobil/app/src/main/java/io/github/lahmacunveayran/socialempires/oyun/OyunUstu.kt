@@ -1,44 +1,46 @@
 package io.github.lahmacunveayran.socialempires.oyun
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,13 +50,20 @@ import io.github.lahmacunveayran.socialempires.Ayarlar
 import io.github.lahmacunveayran.socialempires.Giris
 import io.github.lahmacunveayran.socialempires.KADEMELER
 import io.github.lahmacunveayran.socialempires.R
+import io.github.lahmacunveayran.socialempires.arayuz.Arthur
 import io.github.lahmacunveayran.socialempires.arayuz.Cubuk
 import io.github.lahmacunveayran.socialempires.arayuz.Dugme
-import io.github.lahmacunveayran.socialempires.arayuz.Manzara
+import io.github.lahmacunveayran.socialempires.arayuz.EgitimCevresi
+import io.github.lahmacunveayran.socialempires.arayuz.Kart
+import io.github.lahmacunveayran.socialempires.arayuz.Olcekli
 import io.github.lahmacunveayran.socialempires.arayuz.OyunResmi
 import io.github.lahmacunveayran.socialempires.arayuz.OyunYazisi
 import io.github.lahmacunveayran.socialempires.arayuz.Pencere
 import io.github.lahmacunveayran.socialempires.arayuz.Renk
+import io.github.lahmacunveayran.socialempires.arayuz.SURUCULER
+import io.github.lahmacunveayran.socialempires.arayuz.SayfaPenceresi
+import io.github.lahmacunveayran.socialempires.arayuz.Secim
+import io.github.lahmacunveayran.socialempires.arayuz.Tomar
 import io.github.lahmacunveayran.socialempires.arayuz.VARLIK
 import io.github.lahmacunveayran.socialempires.arayuz.Yazi
 import io.github.lahmacunveayran.socialempires.arayuz.dokuzParca
@@ -105,23 +114,27 @@ interface OyunIslemleri {
 }
 
 @Composable
-fun OyunUstu(durum: OyunDurumu, ayarlar: Ayarlar, islemler: OyunIslemleri) {
+fun OyunUstu(durum: OyunDurumu, ayarlar: Ayarlar, islemler: OyunIslemleri) = Olcekli {
     Box(Modifier.fillMaxSize()) {
-        AnimatedVisibility(!durum.yuklendi && durum.hata == null, exit = fadeOut()) { YuklemePerdesi(durum) }
+        AnimatedVisibility(!durum.yuklendi && durum.hata == null, exit = fadeOut(tween(700))) { YuklemePerdesi(durum) }
         if (durum.hizGoster && durum.yuklendi) {
             OyunYazisi("${durum.hiz.roundToInt()} kare/sn", Modifier.align(Alignment.BottomCenter).padding(4.dp), boy = 13.sp)
         }
         durum.sayfa?.let { MenuPenceresi(it, durum, ayarlar, islemler) }
         durum.hata?.let { hata ->
             Karartma { }
-            Pencere(Modifier.align(Alignment.Center).widthIn(max = 520.dp)) {
+            Pencere(Modifier.align(Alignment.Center).widthIn(max = 620.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     OyunYazisi("Oyun durdu", boy = 24.sp)
-                    Yazi("İmparatorluğun kayıtlı, bir şey kaybolmadı.", hiza = TextAlign.Center)
-                    Yazi(hata, boy = 12.sp, renk = Renk.soluk, satir = 5)
+                    Yazi("Oyun yaptıklarını anında kaydeder; yeniden açınca kaldığın yerden sürer.", hiza = TextAlign.Center)
+                    Yazi(hata, boy = 12.sp, renk = Renk.soluk, satir = 4)
+                    Dugme("Yeniden Aç", Modifier.fillMaxWidth(0.7f), boy = 20.sp, tikla = islemler::yenidenAc)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Dugme("Çık", ikincil = true, tikla = islemler::cik)
-                        Dugme("Yeniden Aç", tikla = islemler::yenidenAc)
+                        Dugme("Öteki sürücüyle aç", ikincil = true, boy = 15.sp) {
+                            ayarlar.vulkan = !ayarlar.vulkan
+                            islemler.yenidenAc()
+                        }
+                        Dugme("Çık", ikincil = true, boy = 15.sp, tikla = islemler::cik)
                     }
                 }
             }
@@ -142,6 +155,13 @@ private val NASIHATLER = listOf(
     "Arada bir Menü'den yedek almayı unutma.",
 )
 
+/** Yüklenirken dönen tablolar: oyunun kendi görev ve olay resimleri. */
+private val TABLOLAR = listOf(
+    R.drawable.tablo_ejderha, R.drawable.tablo_hazine, R.drawable.tablo_buyuculer, R.drawable.tablo_iblis,
+    R.drawable.tablo_gemi, R.drawable.tablo_viking, R.drawable.tablo_agac, R.drawable.tablo_gecitler,
+    R.drawable.tablo_kralice, R.drawable.tablo_yeti, R.drawable.tablo_pagoda, R.drawable.tablo_savunma,
+)
+
 @Composable
 private fun YuklemePerdesi(durum: OyunDurumu) {
     var saniye by remember { mutableIntStateOf(0) }
@@ -151,63 +171,78 @@ private fun YuklemePerdesi(durum: OyunDurumu) {
             saniye++
         }
     }
+    val ilk = remember { TABLOLAR.indices.random() }
+    val doluluk by animateFloatAsState(1f - 1f / (1f + saniye / 12f), tween(1000, easing = LinearEasing), label = "cubuk")
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { }) {
-        Manzara(true)
-        Pencere(Modifier.align(Alignment.Center).widthIn(max = 560.dp).fillMaxWidth(0.7f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                OyunResmi(VARLIK + "images_new/thumbrey.jpg",
-                    Modifier.size(84.dp).dokuzParca(R.drawable.bronz_cerceve, 11, 8.dp).padding(7.dp), ContentScale.Crop)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OyunYazisi(durum.giris?.imparatorluk?.ad ?: "", boy = 22.sp)
-                    // Süre bilinmez; çubuk yavaşlayarak ilerler ve harita kurulunca perde kalkar
-                    Cubuk(1f - 1f / (1f + saniye / 12f), Modifier.fillMaxWidth())
-                    Yazi(NASIHATLER[(saniye / 6) % NASIHATLER.size], renk = Renk.soluk)
-                }
+        EgitimCevresi()
+        Row(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
+            Column(Modifier.weight(0.7f).fillMaxHeight(), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                Box(Modifier.weight(1f, fill = false).fillMaxWidth(), Alignment.Center) { Box(Modifier.aspectRatio(1.72f, matchHeightConstraintsFirst = true)) {
+                    Pencere(Modifier.fillMaxSize().padding(top = 16.dp), PaddingValues(start = 17.dp, end = 21.dp, top = 17.dp, bottom = 19.dp)) {
+                        Crossfade((ilk + saniye / 7) % TABLOLAR.size, Modifier.fillMaxSize().clipToBounds(), tween(900), label = "tablo") { Tablo(TABLOLAR[it]) }
+                    }
+                    Tomar(durum.giris?.imparatorluk?.ad ?: "", Modifier.align(Alignment.TopCenter).widthIn(min = 240.dp))
+                } }
+                // Süre bilinmez; çubuk yavaşlayarak ilerler ve harita kurulunca perde kalkar
+                Cubuk(doluluk, Modifier.fillMaxWidth(0.9f), "Diyarına varılıyor…")
             }
+            Arthur(NASIHATLER[(saniye / 7) % NASIHATLER.size], Modifier.weight(0.3f).fillMaxHeight())
         }
     }
+}
+
+/** Tablonun içinde ağır ağır gezinen bakış. */
+@Composable
+private fun Tablo(resim: Int) {
+    val yol = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { yol.animateTo(1f, tween(9000, easing = LinearEasing)) }
+    Image(painterResource(resim), null, Modifier.fillMaxSize().graphicsLayer {
+        val o = 1.04f + 0.12f * yol.value
+        scaleX = o
+        scaleY = o
+        translationX = size.width * 0.03f * (1 - 2 * yol.value)
+    }, contentScale = ContentScale.Crop)
 }
 
 @Composable
 private fun MenuPenceresi(sayfa: Sayfa, durum: OyunDurumu, ayarlar: Ayarlar, islemler: OyunIslemleri) {
     Box(Modifier.fillMaxSize()) {
         Karartma { durum.sayfa = null }
-        Pencere(
-            Modifier.align(Alignment.Center).fillMaxHeight(0.94f).widthIn(max = 720.dp).fillMaxWidth(0.86f)
-                .clickable(remember { MutableInteractionSource() }, null) { },
-            PaddingValues(horizontal = 28.dp, vertical = 22.dp),
+        SayfaPenceresi(
+            sayfa.baslik, { durum.sayfa = null },
+            Modifier.align(Alignment.Center).fillMaxHeight(0.96f).widthIn(max = 820.dp).fillMaxWidth(0.88f),
+            if (sayfa == Sayfa.MENU || sayfa == Sayfa.HAZINE) null else durum::geri,
         ) {
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OyunYazisi(sayfa.baslik, Modifier.weight(1f), boy = 24.sp)
-                    Dugme(if (sayfa == Sayfa.MENU || sayfa == Sayfa.HAZINE) "Oyuna Dön" else "Geri", ikincil = true) { durum.geri() }
-                }
-                Spacer(Modifier.height(10.dp))
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-                    when (sayfa) {
-                        Sayfa.MENU -> Menu(durum, islemler)
-                        Sayfa.YOKKEN -> Yokken(durum.giris?.yokken)
-                        Sayfa.HABERLER -> Haberler()
-                        Sayfa.KURSU -> Kursu()
-                        Sayfa.TURNUVA -> Turnuva()
-                        Sayfa.AYARLAR -> AyarSayfasi(durum, ayarlar, islemler)
-                        Sayfa.HAZINE -> Hazine()
-                    }
-                }
+            when (sayfa) {
+                Sayfa.MENU -> Menu(durum, islemler)
+                Sayfa.YOKKEN -> Yokken(durum.giris?.yokken)
+                Sayfa.HABERLER -> Haberler()
+                Sayfa.KURSU -> Kursu()
+                Sayfa.TURNUVA -> Turnuva()
+                Sayfa.AYARLAR -> AyarSayfasi(durum, ayarlar, islemler)
+                Sayfa.HAZINE -> Hazine()
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Menu(durum: OyunDurumu, islemler: OyunIslemleri) {
-    val sayfalar = listOf(Sayfa.YOKKEN, Sayfa.HABERLER, Sayfa.KURSU, Sayfa.TURNUVA, Sayfa.HAZINE, Sayfa.AYARLAR)
-        .filter { it != Sayfa.YOKKEN || durum.giris?.yokken != null }
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(12.dp), maxItemsInEachRow = 2) {
-        sayfalar.forEach { s -> Dugme(s.baslik, Modifier.weight(1f)) { durum.ac(s) } }
-        Dugme("Yedek Al", Modifier.weight(1f), tikla = islemler::yedekAl)
-        Dugme("Ana Ekrana Dön", Modifier.weight(1f), ikincil = true, tikla = islemler::cik)
+    val kartlar = buildList<Triple<Int, String, () -> Unit>> {
+        if (durum.giris?.yokken != null) add(Triple(R.drawable.tablo_ordu, Sayfa.YOKKEN.baslik) { durum.ac(Sayfa.YOKKEN) })
+        add(Triple(R.drawable.tablo_muttefik, "Haberler") { durum.ac(Sayfa.HABERLER) })
+        add(Triple(R.drawable.tablo_savunma, "Şeref Kürsüsü") { durum.ac(Sayfa.KURSU) })
+        add(Triple(R.drawable.tablo_kupa, "Turnuva") { durum.ac(Sayfa.TURNUVA) })
+        add(Triple(R.drawable.tablo_hazine, "Hazine") { durum.ac(Sayfa.HAZINE) })
+        add(Triple(R.drawable.tablo_buyuculer, "Ayarlar") { durum.ac(Sayfa.AYARLAR) })
+        add(Triple(R.drawable.tablo_sandik, "Yedek Al", islemler::yedekAl))
+        add(Triple(R.drawable.tablo_gemi, "Ana Ekran", islemler::cik))
+    }
+    kartlar.chunked(4).forEach { sira ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+            sira.forEach { (tablo, ad, ac) -> Kart(tablo, ad, Modifier.weight(1f), ac) }
+            repeat(4 - sira.size) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }
 
@@ -308,18 +343,6 @@ private fun Hazine() {
     Satir(KALKAN) { Yazi("Turnuvalar ve fetihler: rakiplerini yenerek ganimet topla.") }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> Secim(baslik: String, aciklama: String?, secenekler: List<Pair<String, T>>, secili: T, sec: (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Yazi(baslik, kalin = true)
-        if (aciklama != null) Yazi(aciklama, boy = 13.sp, renk = Renk.soluk)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            secenekler.forEach { (ad, deger) -> Dugme(ad, ikincil = deger != secili, boy = 15.sp) { sec(deger) } }
-        }
-    }
-}
-
 @Composable
 private fun AyarSayfasi(durum: OyunDurumu, ayarlar: Ayarlar, islemler: OyunIslemleri) {
     var kademe by remember { mutableIntStateOf(if (ayarlar.otomatik) -1 else ayarlar.kademe) }
@@ -334,10 +357,11 @@ private fun AyarSayfasi(durum: OyunDurumu, ayarlar: Ayarlar, islemler: OyunIslem
         arayuz = it
         islemler.arayuz(it)
     }
-    var ses by remember { mutableFloatStateOf(ayarlar.ses.toFloat()) }
-    Yazi("Ses: %${ses.roundToInt()}", kalin = true)
-    Slider(ses, { ses = it; islemler.ses(it.roundToInt()) }, valueRange = 0f..100f, colors = SliderDefaults.colors(
-        thumbColor = Renk.muhur, activeTrackColor = Renk.muhur, inactiveTrackColor = Color(0xFFCDB27A)))
+    var ses by remember { mutableIntStateOf((ayarlar.ses / 25f).roundToInt() * 25) }
+    Secim("Ses", null, listOf("Kapalı" to 0, "%25" to 25, "%50" to 50, "%75" to 75, "%100" to 100), ses) {
+        ses = it
+        islemler.ses(it)
+    }
     val giris = durum.giris
     if (giris != null && giris.hizDegisir) {
         HizSecimi(giris, islemler)
@@ -349,7 +373,7 @@ private fun AyarSayfasi(durum: OyunDurumu, ayarlar: Ayarlar, islemler: OyunIslem
         durum.hizGoster = it
     }
     var vulkan by remember { mutableStateOf(ayarlar.vulkan) }
-    Secim("Çizim sürücüsü", "Görüntü bozuksa ötekini dene; oyun yeniden açılır.", listOf("OpenGL" to false, "Vulkan" to true), vulkan) {
+    Secim("Çizim sürücüsü", "Görüntü bozuksa ötekini dene; oyun yeniden açılır.", SURUCULER, vulkan) {
         if (it != vulkan) {
             vulkan = it
             ayarlar.vulkan = it

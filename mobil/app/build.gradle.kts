@@ -62,6 +62,10 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -91,7 +95,20 @@ chaquopy {
     }
 }
 
+// EkranTesti'nin Android taklidi. Robolectric onu test sırasında kendisi indirmesin: Gradle indirir, önbelleğinde tutar.
+val androidTaklidi: Configuration by configurations.creating { isTransitive = false }
+val androidTaklidiKlasoru = tasks.register<Sync>("androidTaklidi") {
+    from(androidTaklidi)
+    into(layout.buildDirectory.dir("android-taklidi"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(androidTaklidiKlasoru)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("android-taklidi").get().asFile.path)
+}
+
 dependencies {
+    androidTaklidi("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") // EkranTesti'deki sdk = 34
     implementation(platform("androidx.compose:compose-bom:2025.12.00"))
     implementation("androidx.activity:activity-compose:1.12.3")
     implementation("androidx.compose.foundation:foundation")
@@ -99,4 +116,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
+    // EkranTesti: ekranlar cihaz olmadan, telefon ve tablet boyunda çizilir
+    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation(platform("androidx.compose:compose-bom:2025.12.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

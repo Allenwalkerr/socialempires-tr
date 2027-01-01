@@ -158,6 +158,12 @@ class UygulamaJetonu(unittest.TestCase):
         self.istemci.set_cookie(server.UYGULAMA_CEREZI, "gizli123", domain="localhost")
         self.assertEqual(self.istemci.get("/").status_code, 200)
 
+    def test_hazir_yaniti_jetonu_kanitlar(self):
+        """Beklenen değer RFC 4231'in 2. örneği; uygulama yanıt bu değilse sunucuya jetonunu vermez."""
+        os.environ["SE_UYGULAMA_JETONU"] = "Jefe"
+        yanit = self.istemci.get("/saglik/hazir", query_string={"s": "what do ya want for nothing?"})
+        self.assertEqual(yanit.get_data(as_text=True), "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
+
     def test_jeton_yoksa_masaustu_eskisi_gibi(self):
         os.environ.pop("SE_UYGULAMA_JETONU")
         self.assertEqual(self.istemci.get("/").status_code, 200)
@@ -176,6 +182,21 @@ class VarlikIndirme(unittest.TestCase):
             self.assertFalse(varliklar._indir(self.YOL, "/tmp/yok.png"))
         self.assertEqual(cagri, [self.YOL])  # ikinci istek beklemeden döner
         varliklar._basarisiz.pop(self.YOL, None)
+
+    def test_oyunu_acan_dosya_kesintide_yeniden_denenir(self):
+        """DAG-19: çalışma 53123606339'da tek bir ad çözümü hatası oyunu açtırmadı. Hata anlıksa aynı istekte iner;
+        uzunsa o istek düşer ama sonraki istek 10 dakika beklemeden yeniden dener."""
+        from unittest import mock
+        from oyun import kaynaklar, varliklar
+        for yol in ("flash/SELoader.swf", kaynaklar.ISTEMCI_YOLU):
+            with self.subTest(yol), mock.patch.object(varliklar.time, "sleep"), \
+                    mock.patch.dict(varliklar._basarisiz, clear=True):
+                with mock.patch.object(varliklar, "_indir_dene", side_effect=[False, False, True]):
+                    self.assertTrue(varliklar._indir(yol, "/tmp/yok.swf"))
+                with mock.patch.object(varliklar, "_indir_dene", return_value=False):
+                    self.assertFalse(varliklar._indir(yol, "/tmp/yok.swf"))
+                with mock.patch.object(varliklar, "_indir_dene", return_value=True):
+                    self.assertTrue(varliklar._indir(yol, "/tmp/yok.swf"))
 
     def test_agacta_olmayan_ad_indirilmez(self):
         """Denetim DGV-05: uydurma adla dışarıya indirme yaptırılamaz; başarısızlar sözlüğü de büyümez."""

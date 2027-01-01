@@ -11,6 +11,8 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.concurrent.thread
 
 /** Oyunun Python sunucusu (oyun/sunucu.py), uygulamanın içinde ve yalnızca bu uygulamaya açık. */
@@ -21,7 +23,7 @@ object Sunucu {
     private const val HAZIR_SURESI_MS = 240_000L
 
     /** Yalnızca bu süreç bilir; aynı cihazdaki öteki uygulamalar kayıtlara ulaşamaz (sunucu.py `_uygulama_jetonu`). */
-    val jeton: String = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+    val jeton: String = rastgele()
 
     sealed interface Durum {
         data object Aciliyor : Durum
@@ -66,12 +68,23 @@ object Sunucu {
         }
     }
 
+    private fun rastgele() = ByteArray(24).also { SecureRandom().nextBytes(it) }.onaltilik()
+
+    /** Sunucunun `soru`ya vermesi gereken yanıt; yalnızca jetonu bilen hesaplar (oyun/sunucu.py saglik_hazir). */
+    internal fun beklenenYanit(jeton: String, soru: String): String =
+        Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(jeton.toByteArray(), "HmacSHA256")) }
+            .doFinal(soru.toByteArray()).onaltilik()
+
+    private fun ByteArray.onaltilik() = joinToString("") { "%02x".format(it) }
+
     private fun hazirMi(): Boolean = try {
-        val baglanti = URL("$ADRES/saglik/hazir").openConnection() as HttpURLConnection
+        val soru = rastgele()
+        val baglanti = URL("$ADRES/saglik/hazir?s=$soru").openConnection() as HttpURLConnection
         baglanti.connectTimeout = 1000
         baglanti.readTimeout = 2000
         try {
-            baglanti.responseCode == 200
+            baglanti.responseCode == 200 &&
+                baglanti.inputStream.use { it.bufferedReader().readText() } == beklenenYanit(jeton, soru)
         } finally {
             baglanti.disconnect()
         }

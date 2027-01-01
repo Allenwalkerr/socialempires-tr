@@ -88,6 +88,10 @@ Oyunun tamamı tek bir uygulamada; bilgisayar gerekmez. Sürümler sayfasındaki
 CI çıktısındadır). Ayrıntılar ve kayıtları taşıma:
 [ANDROID.md](ANDROID.md).
 
+Yeni uygulamanın (`mobil/`) deneme APK'ları her derlemede başka bir anahtarla imzalanır: yenisini kurmak için eskisini
+kaldırmak gerekir ve **kaldırınca köyleriniz silinir**. Önce oyunun menüsünden "Yedek Al"ı, kurduktan sonra ana ekrandan
+"Yedek Yükle"yi kullanın.
+
 ## Kurulum (Windows, kaynak koddan)
 
 1. **Python 3.12+** kurulu olsun.

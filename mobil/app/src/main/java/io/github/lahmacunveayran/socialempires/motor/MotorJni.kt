@@ -13,7 +13,7 @@ internal object MotorJni {
         vulkan: Boolean, kalite: String, ses: Float,
     ): Long
     @JvmStatic external fun birak(kol: Long)
-    @JvmStatic external fun yuzey(kol: Long, yuzey: Surface, en: Int, boy: Int, olcek: Double)
+    @JvmStatic external fun yuzey(kol: Long, yuzey: Surface, en: Int, boy: Int, olcek: Double, tam: Boolean)
     @JvmStatic external fun yuzeyYok(kol: Long)
     @JvmStatic external fun dokunus(kol: Long, tur: Int, x: Double, y: Double)
     @JvmStatic external fun tekerlek(kol: Long, x: Double, y: Double, adim: Double)
@@ -22,7 +22,6 @@ internal object MotorJni {
     @JvmStatic external fun duraklat(kol: Long, dur: Boolean)
     @JvmStatic external fun kalite(kol: Long, ad: String)
     @JvmStatic external fun ses(kol: Long, duzey: Float)
-    @JvmStatic external fun tamEkran(kol: Long, acik: Boolean)
     @JvmStatic external fun geriCagri(kol: Long, ad: String, degerler: String)
 }
 

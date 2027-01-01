@@ -18,6 +18,25 @@ gunluk() {
   timeout 30 adb logcat -d -s python.stdout:V python.stderr:V SocialEmpires:V AndroidRuntime:E | tail -80
 }
 
+# Emülatörle adb bağlantısı bazen kendiliğinden birkaç saniye kopuyor; WebView'u süren bağlantı geri gelmiyor ve sınama
+# oyundan bağımsız düşüyor (S-108). Bağlantı baştan sona izlenir: koptuğu görülmüşse işaret bırakılır, iş akışı yalnızca o
+# zaman bir kez baştan dener. Uygulamanın ya da WebView'un çökmesi bağlantıyı koparmaz, yani yinelenmez.
+rm -f emulator-koptu
+adb track-devices </dev/null > baglanti.txt 2>/dev/null &
+IZLEYEN=$!
+bitir() {
+  kod=$?
+  sleep 2 # kopmanın bildirimi sınamanın düşüşünden sonra gelebilir
+  kill "$IZLEYEN" 2>/dev/null
+  # Biçim: dört haneli uzunluk, sonra "ad<TAB>durum"; 0000 = hiç cihaz yok
+  if [ "$kod" != 0 ] && grep -qaE 'offline|0000' baglanti.txt; then
+    echo "Emülatör bağlantısı sınama sırasında koptu"; touch emulator-koptu
+  fi
+  bash "$(dirname "$0")/emulator_bekcisi.sh"
+  exit "$kod"
+}
+trap bitir EXIT
+
 # Tablet boyutu: emülatörün varsayılan 640×320 ekranı oyunun 760×600 sahnesinden küçük, gerçek kullanımı göstermiyor
 timeout 20 adb shell wm size 1280x800 && timeout 20 adb shell wm density 160
 adim "APK kuruluyor"
@@ -57,7 +76,7 @@ timeout 1200 node "$(dirname "$0")/sinama_oyun.js" "$PAKET" "$OYUN_EKRANI"
 [ $? = 0 ] || {
   echo "Oyun WebView'da yüklenmedi"
   if [ "$(timeout 10 adb get-state 2>/dev/null)" != device ]; then
-    echo "Emülatör kapandı (grafik katmanı çökmüş olabilir); cihaz günlüğü alınamıyor"; exit 1
+    echo "Emülatöre ulaşılamıyor; cihaz günlüğü alınamıyor"; exit 1
   fi
   echo "--- Uygulama yaşam döngüsü ve öndeki pencere ---"
   timeout 30 adb logcat -d -s SocialEmpires:V | tail -40

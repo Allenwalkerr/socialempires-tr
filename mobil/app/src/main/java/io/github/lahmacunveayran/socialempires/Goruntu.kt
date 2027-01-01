@@ -16,13 +16,17 @@ fun tekRenk(noktalar: IntArray): Boolean = noktalar.isNotEmpty() && noktalar.all
 
 /**
  * Görüntü kademesini cihaza göre bulur. Oyun kendi hızının [YETERLI] katının altında kalırsa bir kademe iner; inmek
- * hızı artırmadıysa sorun çizimde değildir, geri çıkar ve durur (görüntü boşuna bozulmasın).
+ * hızı artırmadıysa sorun çizimde değildir, geri çıkar ve durur (görüntü boşuna bozulmasın). Uzun süre tam hızda giderse
+ * bir kademe iyisini dener; o kademe yavaş çıkarsa iner ve bu oturumda bir daha denemez.
  */
 class OtomatikKademe(var kademe: Int, private val bitti: Boolean = false) {
     private var yavas = 0
     private var atla = ISINMA
     private var oncekiHiz = 0.0
     private var durdu = bitti
+    private var rahat = 0
+    private var yukseldi = false
+    private var tavan = 0
 
     /** Yeni kademe ya da null (değişmez). Ölçümler iki saniyede bir gelir. */
     fun olcum(hiz: Double, hedef: Double): Int? {
@@ -41,10 +45,20 @@ class OtomatikKademe(var kademe: Int, private val bitti: Boolean = false) {
             }
         }
         yavas = if (hiz < hedef * YETERLI) yavas + 1 else 0
+        rahat = if (hiz >= hedef * TAM) rahat + 1 else 0
+        if (rahat >= UZUN && kademe > tavan) {
+            rahat = 0
+            atla = 1
+            yukseldi = true
+            kademe--
+            return kademe
+        }
         if (yavas < ARDISIK || kademe >= KADEMELER.lastIndex) return null
         yavas = 0
         atla = 1
-        oncekiHiz = hiz
+        if (yukseldi) tavan = kademe + 1 // denenen iyi kademe yetmedi; eski yerine döner, faydası zaten biliniyor
+        else oncekiHiz = hiz
+        yukseldi = false
         kademe++
         return kademe
     }
@@ -52,6 +66,8 @@ class OtomatikKademe(var kademe: Int, private val bitti: Boolean = false) {
     private companion object {
         const val YETERLI = 0.75
         const val ARTIS = 1.08
+        const val TAM = 0.95
+        const val UZUN = 30 // bir dakika
         const val ARDISIK = 4
         const val ISINMA = 5 // açılıştaki yüklemeler ölçüm sayılmaz
     }

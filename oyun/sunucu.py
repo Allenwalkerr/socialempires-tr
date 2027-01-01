@@ -203,6 +203,11 @@ def saglik():
 
 @app.route("/saglik/hazir")
 def saglik_hazir():
+    """Uygulama rastgele bir `s` sorar; yanıt jetonla imzalanır. Kapıyı önceden tutmuş başka bir uygulama jetonu
+    bilmediği için doğru yanıtı veremez, jeton da ona gönderilmez (mobil/ Sunucu.kt hazirMi)."""
+    jeton = os.environ.get("SE_UYGULAMA_JETONU")
+    if jeton and request.args.get("s"):
+        return hmac.new(jeton.encode(), request.args["s"].encode(), "sha256").hexdigest()
     return ("hazir", 200)
 
 

@@ -58,8 +58,8 @@ def uygulama_gir():
 
 @app.route("/uygulama/egitim")
 def uygulama_egitim():
-    """Eğitimin kaçıncı adımda olduğu (15: bitti, TutorialMain/endTutorial @97). Karartması, delikleri ve okları 760×600'e göre çizildiği için uygulama o ana dek oyunu
-    kendi boyunda tutar (oyunun kendi tam ekran düğmesi de eğitimde çalışmaz: GuiManager/toggleFullscreen @19)."""
+    """Eğitimin kaçıncı adımda olduğu. 0 değilse oyun eğitimi yeniden başlatmaz, uygulama da doğrudan tam ekran açar.
+    Eğitimin gerçek sonunu (31. adım) oyun kendisi haber verir: oyun/swf_yama.py _EGITIM_BITTI."""
     if not session.get("USERID"):
         return {"hata": "Oturum yok."}, 403
     return {"adim": _egitim_adimi(session["USERID"])}

@@ -1,6 +1,7 @@
 package io.github.lahmacunveayran.socialempires
 
 import android.Manifest
+import android.app.ActivityOptions
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -17,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.lahmacunveayran.socialempires.arayuz.AnaEkran
+import io.github.lahmacunveayran.socialempires.arayuz.Olcekli
+import io.github.lahmacunveayran.socialempires.arayuz.Soru
 import io.github.lahmacunveayran.socialempires.arayuz.YanSayfa
 import io.github.lahmacunveayran.socialempires.oyun.OyunEtkinligi
 import kotlinx.coroutines.Dispatchers
@@ -30,11 +33,19 @@ class AnaEtkinlik : ComponentActivity() {
     private var yanSayfa by mutableStateOf<YanSayfa?>(null)
     private var tazele by mutableIntStateOf(0)
 
+    private var secilenYedek by mutableStateOf<Uri?>(null)
+
     private val bildirimIzni = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    private val yedekSec = registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(::yedekYukle) }
+    private val yedekSec = registerForActivityResult(ActivityResultContracts.OpenDocument()) { secilenYedek = it }
 
     override fun onCreate(kayitli: Bundle?) {
         super.onCreate(kayitli)
+        // Kurulumdan "Aç" ile başlatılan uygulamada simge, süren oyunun üstüne ikinci bir ana ekran açar (Android'in
+        // bilinen davranışı: iki başlatmanın niyeti farklı). Yenisi kapanır, oyun kaldığı yerden görünür.
+        if (!isTaskRoot && intent.hasCategory(Intent.CATEGORY_LAUNCHER) && intent.action == Intent.ACTION_MAIN) {
+            finish()
+            return
+        }
         tamEkran()
         setContent {
             val durum by Sunucu.durum.collectAsStateWithLifecycle()
@@ -46,6 +57,13 @@ class AnaEtkinlik : ComponentActivity() {
                 yenidenDene = { Sunucu.baslat(this) },
                 yanSayfa = yanSayfa, yanAc = { yanSayfa = it }, degisti = { tazele++ },
             )
+            secilenYedek?.let { adres ->
+                Olcekli { Soru("Yedek yüklensin mi?", "Yedekteki imparatorluk bu cihazda da varsa şimdiki hâlinin yerine geçer.",
+                    "Yükle", { secilenYedek = null }) {
+                    secilenYedek = null
+                    yedekYukle(adres)
+                } }
+            }
         }
         if (Sinama.acik(this)) {
             Sinama.anaEkran(this, { yanSayfa = it }) { oyunaGir { Api.yeni() } }
@@ -56,6 +74,7 @@ class AnaEtkinlik : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        mesgul = false
         tazele++ // oyundan dönünce seviye ve XP yenilensin
     }
 
@@ -70,11 +89,11 @@ class AnaEtkinlik : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 OyunEtkinligi.giris = al()
-                startActivity(Intent(this@AnaEtkinlik, OyunEtkinligi::class.java))
+                startActivity(Intent(this@AnaEtkinlik, OyunEtkinligi::class.java), ActivityOptions.makeCustomAnimation(
+                    this@AnaEtkinlik, android.R.anim.fade_in, android.R.anim.fade_out).toBundle())
             } catch (hata: IOException) {
                 Log.w(ETIKET, "Oyuna girilemedi", hata)
                 bildir(hata.message ?: "Oyuna girilemedi.")
-            } finally {
                 mesgul = false
             }
         }

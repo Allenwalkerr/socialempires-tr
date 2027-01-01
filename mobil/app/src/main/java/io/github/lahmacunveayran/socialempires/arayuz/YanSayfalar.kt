@@ -7,6 +7,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,13 +34,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lahmacunveayran.socialempires.Api
+import io.github.lahmacunveayran.socialempires.ArayuzBoyu
+import io.github.lahmacunveayran.socialempires.Ayarlar
 import io.github.lahmacunveayran.socialempires.R
 import io.github.lahmacunveayran.socialempires.nesneler
 import kotlinx.coroutines.delay
@@ -47,31 +53,70 @@ import org.json.JSONObject
 import java.io.IOException
 
 /** Ana ekranın üstüne açılan pencereler. */
-enum class YanSayfa(val baslik: String) { CEVRIMDISI("İnternetsiz Oyna"), TASIMA("Wi-Fi ile Taşı") }
+enum class YanSayfa(val baslik: String) { CEVRIMDISI("İnternetsiz Oyna"), TASIMA("Wi-Fi ile Taşı"), AYARLAR("Ayarlar") }
 
 @Composable
 fun YanPencere(sayfa: YanSayfa, degisti: () -> Unit, kapat: () -> Unit) {
     BackHandler(onBack = kapat)
     Box(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember { MutableInteractionSource() }, null, onClick = kapat))
-        Pencere(
-            Modifier.align(Alignment.Center).fillMaxHeight(0.94f).widthIn(max = 720.dp).fillMaxWidth(0.86f)
-                .clickable(remember { MutableInteractionSource() }, null) { },
-            PaddingValues(horizontal = 28.dp, vertical = 22.dp),
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OyunYazisi(sayfa.baslik, Modifier.weight(1f), boy = 24.sp)
-                    Dugme("Geri", ikincil = true, tikla = kapat)
-                }
-                Spacer(Modifier.height(10.dp))
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-                    when (sayfa) {
-                        YanSayfa.CEVRIMDISI -> Cevrimdisi()
-                        YanSayfa.TASIMA -> Tasima(degisti)
-                    }
+        SayfaPenceresi(sayfa.baslik, kapat, Modifier.align(Alignment.Center).fillMaxHeight(0.96f).widthIn(max = 760.dp).fillMaxWidth(0.88f)) {
+            when (sayfa) {
+                YanSayfa.CEVRIMDISI -> Cevrimdisi()
+                YanSayfa.TASIMA -> Tasima(degisti)
+                YanSayfa.AYARLAR -> CihazAyarlari()
+            }
+        }
+    }
+}
+
+/** Geri alınamayacak işlerden önce sorulan soru. */
+@Composable
+fun Soru(baslik: String, yazi: String, evet: String, vazgec: () -> Unit, tamam: () -> Unit) {
+    BackHandler(onBack = vazgec)
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember { MutableInteractionSource() }, null, onClick = vazgec)) {
+        Pencere(Modifier.align(Alignment.Center).widthIn(max = 520.dp).clickable(remember { MutableInteractionSource() }, null) { }) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                OyunYazisi(baslik, boy = 22.sp)
+                Yazi(yazi, hiza = TextAlign.Center)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Dugme("Vazgeç", ikincil = true, tikla = vazgec)
+                    Dugme(evet, tikla = tamam)
                 }
             }
+        }
+    }
+}
+
+/** Oyun hiç açılamıyorsa da değiştirilebilsin diye ana ekranda. Ötekiler (ses, hız...) oyunun menüsündedir. */
+@Composable
+private fun CihazAyarlari() {
+    val baglam = LocalContext.current
+    val ayarlar = remember { Ayarlar(baglam) }
+    var arayuz by remember { mutableStateOf(ArayuzBoyu.entries[ayarlar.arayuz]) }
+    Secim("Düğme ve yazı boyu", "Küçüldükçe haritanın daha çoğu görünür.", ArayuzBoyu.entries.map { it.ad to it }, arayuz) {
+        arayuz = it
+        ayarlar.arayuz = it.ordinal
+    }
+    var vulkan by remember { mutableStateOf(ayarlar.vulkan) }
+    Secim("Çizim sürücüsü", "Oyun açılmıyor ya da görüntü bozuksa ötekini dene.", SURUCULER, vulkan) {
+        vulkan = it
+        ayarlar.vulkan = it
+    }
+    Yazi("Uygulamayı kaldırmadan önce oyunun menüsünden yedek al: kaldırınca bu cihazdaki kayıtlar da silinir.",
+        boy = 13.sp, renk = Renk.muhur, kalin = true)
+}
+
+val SURUCULER = listOf("Vulkan" to true, "OpenGL" to false)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> Secim(baslik: String, aciklama: String?, secenekler: List<Pair<String, T>>, secili: T, sec: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Yazi(baslik, kalin = true)
+        if (aciklama != null) Yazi(aciklama, boy = 13.sp, renk = Renk.soluk)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            secenekler.forEach { (ad, deger) -> Dugme(ad, ikincil = deger != secili, boy = 15.sp) { sec(deger) } }
         }
     }
 }

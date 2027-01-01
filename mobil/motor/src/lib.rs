@@ -4,6 +4,7 @@
 //! alır. Android arayüzü hiçbir zaman oyunu beklemez; tek istisna yüzey kapanırken çizimin durmasıdır (`YuzeyYok`).
 
 mod kopru;
+mod sahne;
 mod ses;
 
 use std::any::Any;
@@ -21,7 +22,7 @@ use ruffle_common::duration::FloatDuration;
 use ruffle_core::backend::navigator::SocketMode;
 use ruffle_core::config::Letterbox;
 use ruffle_core::events::{MouseButton, MouseWheelDelta, PlayerEvent, TextControlCode};
-use ruffle_core::{Player, PlayerBuilder, ViewportDimensions};
+use ruffle_core::{Player, PlayerBuilder};
 use ruffle_frontend_utils::backends::navigator::ExternalNavigatorBackend;
 use ruffle_frontend_utils::backends::storage::DiskStorageBackend;
 use ruffle_frontend_utils::content::{ContentDescriptor, PlayingContent};
@@ -33,6 +34,7 @@ use url::Url;
 use wgpu::rwh::{AndroidDisplayHandle, HasWindowHandle, RawDisplayHandle};
 
 use kopru::{Arayuz, Baglantilar, Kopru, Sirala, jsondan};
+use sahne::Sahne;
 use ses::Ses;
 
 type Cizici = WgpuRenderBackend<SwapChainTarget>;
@@ -42,7 +44,7 @@ const BETIK_SINIRI: Duration = Duration::from_secs(60);
 const OLCUM_ARALIGI: Duration = Duration::from_secs(2);
 
 pub enum Komut {
-    Yuzey { pencere: NativeWindow, en: u32, boy: u32, olcek: f64 },
+    Yuzey { pencere: NativeWindow, en: u32, boy: u32, olcek: f64, tam: bool },
     YuzeyYok(SyncSender<()>),
     Dokunus { tur: i32, x: f64, y: f64 },
     Tekerlek { x: f64, y: f64, adim: f64 },
@@ -52,7 +54,6 @@ pub enum Komut {
     Duraklat(bool),
     Kalite(String),
     Ses(f32),
-    TamEkran(bool),
     GeriCagri { ad: String, degerler: String },
     Baglanti(String),
     Gorev(async_task::Runnable),
@@ -77,6 +78,7 @@ struct Motor {
     /// Çizicinin bağlı olduğu pencere. Yüzey kapanınca da tutulur; yenisi gelince ya da motor kapanınca bırakılır.
     yuzey: Option<NativeWindow>,
     yuzey_acik: bool,
+    sahne: Sahne,
     duraklatildi: bool,
 }
 
@@ -128,16 +130,15 @@ impl Motor {
         Err(hatalar)
     }
 
-    fn yuzey_geldi(&mut self, pencere: NativeWindow, en: u32, boy: u32, olcek: f64) -> Result<(), String> {
+    fn yuzey_geldi(&mut self, pencere: NativeWindow, en: u32, boy: u32, olcek: f64, tam: bool) -> Result<(), String> {
         if en == 0 || boy == 0 {
             return Ok(());
         }
-        let olcu = ViewportDimensions { width: en, height: boy, scale_factor: olcek };
         if let Some(oyuncu) = &self.oyuncu {
             let mut oyuncu = kilitle(oyuncu);
             // Aynı pencerenin yalnızca boyu değiştiyse yüzey yeniden kurulmaz: bir pencereye ikinci yüzey bağlanamaz
             if self.yuzey.as_ref().is_some_and(|eski| eski.ptr() == pencere.ptr()) {
-                oyuncu.set_viewport_dimensions(olcu);
+                self.sahne.ayarla(&mut oyuncu, en, boy, olcek, tam);
                 oyuncu.set_is_playing(!self.duraklatildi);
                 self.yuzey_acik = true;
                 return Ok(());
@@ -145,7 +146,7 @@ impl Motor {
             let cizici = <dyn Any>::downcast_mut::<Cizici>(oyuncu.renderer_mut()).ok_or("beklenmeyen çizici")?;
             // SAFETY: yukarıdaki gibi; eski yüzey bu çağrıda bırakılır, eski pencere ondan sonra
             unsafe { cizici.recreate_surface_unsafe(hedef(&pencere)?, (en, boy)) }.map_err(|h| h.to_string())?;
-            oyuncu.set_viewport_dimensions(olcu);
+            self.sahne.ayarla(&mut oyuncu, en, boy, olcek, tam);
             oyuncu.set_is_playing(!self.duraklatildi);
             drop(oyuncu);
             self.yuzey = Some(pencere);
@@ -189,6 +190,8 @@ impl Motor {
             .build();
         {
             let mut o = kilitle(&oyuncu);
+            sahne::zemin(&mut o);
+            self.sahne.ayarla(&mut o, en, boy, olcek, tam);
             o.set_volume(self.ayar.ses);
             o.fetch_root_movie(adres.to_string(), std::mem::take(&mut self.ayar.parametreler), Box::new(|_| {}));
             o.set_is_playing(!self.duraklatildi);
@@ -208,7 +211,7 @@ impl Motor {
 
     fn uygula(&mut self, komut: Komut) -> Result<bool, String> {
         match komut {
-            Komut::Yuzey { pencere, en, boy, olcek } => self.yuzey_geldi(pencere, en, boy, olcek)?,
+            Komut::Yuzey { pencere, en, boy, olcek, tam } => self.yuzey_geldi(pencere, en, boy, olcek, tam)?,
             Komut::YuzeyYok(bitti) => {
                 if let Some(oyuncu) = &self.oyuncu {
                     kilitle(oyuncu).set_is_playing(false);
@@ -252,11 +255,6 @@ impl Motor {
                 self.ayar.ses = duzey;
                 if let Some(oyuncu) = &self.oyuncu {
                     kilitle(oyuncu).set_volume(duzey);
-                }
-            }
-            Komut::TamEkran(acik) => {
-                if let Some(oyuncu) = &self.oyuncu {
-                    kilitle(oyuncu).set_fullscreen(acik);
                 }
             }
             Komut::GeriCagri { ad, degerler } => {
@@ -407,6 +405,11 @@ fn calistir(mut motor: Motor, al: Receiver<Komut>) {
                 .or_else(|| cokme.downcast_ref::<&str>().map(|s| s.to_string()))
                 .unwrap_or_else(|| "bilinmeyen hata".into());
             kopru.durum("hata", &ileti);
+            // Çöken oyun da bellekte kalmasın (yüzlerce MB); yarım kalmış nesneyi bırakmak yine çökebilir
+            let _ = catch_unwind(AssertUnwindSafe(|| {
+                motor.oyuncu = None;
+                kopru::bekleyenleri_birak();
+            }));
         }
     }
 }
@@ -458,7 +461,8 @@ disa! {
             let (gonder, al) = channel();
             let sira = gonder.clone();
             let is = move || {
-                let motor = Motor { ayar, kopru, gonder: sira, oyuncu: None, yuzey: None, yuzey_acik: false, duraklatildi: false };
+                let motor = Motor { ayar, kopru, gonder: sira, oyuncu: None, yuzey: None, yuzey_acik: false, sahne: Sahne::default(),
+                    duraklatildi: false };
                 calistir(motor, al);
             };
             std::thread::Builder::new()
@@ -484,12 +488,12 @@ disa! {
     }
 
     fn Java_io_github_lahmacunveayran_socialempires_motor_MotorJni_yuzey(
-        kol: jlong, yuzey: JObject<'l>, en: jint, boy: jint, olcek: jdouble
+        kol: jlong, yuzey: JObject<'l>, en: jint, boy: jint, olcek: jdouble, tam: jboolean
     ) |env| {
         // SAFETY: yuzey geçerli bir android.view.Surface
         let pencere = unsafe { NativeWindow::from_surface(env.get_raw(), yuzey.as_raw()) };
         if let Some(pencere) = pencere {
-            let komut = Komut::Yuzey { pencere, en: en.max(0) as u32, boy: boy.max(0) as u32, olcek };
+            let komut = Komut::Yuzey { pencere, en: en.max(0) as u32, boy: boy.max(0) as u32, olcek, tam: tam != 0 };
             unsafe { gonder(kol, komut) };
         }
     }
@@ -529,10 +533,6 @@ disa! {
 
     fn Java_io_github_lahmacunveayran_socialempires_motor_MotorJni_ses(kol: jlong, duzey: jfloat) |env| {
         unsafe { gonder(kol, Komut::Ses(duzey.clamp(0.0, 1.0))) }
-    }
-
-    fn Java_io_github_lahmacunveayran_socialempires_motor_MotorJni_tamEkran(kol: jlong, acik: jboolean) |env| {
-        unsafe { gonder(kol, Komut::TamEkran(acik != 0)) }
     }
 
     fn Java_io_github_lahmacunveayran_socialempires_motor_MotorJni_geriCagri(

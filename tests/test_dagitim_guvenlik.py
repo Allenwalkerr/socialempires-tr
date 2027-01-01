@@ -10,7 +10,11 @@ import hashlib
 import importlib.util
 import os
 import re
+import subprocess
+import tempfile
+import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from ortak import KOK
@@ -69,6 +73,61 @@ class IsAkislari(unittest.TestCase):
         self.assertEqual(metin.count("secrets.ANDROID_IMZA"), sum(a.count("secrets.ANDROID_IMZA") for a in sir_adimlari))
         # PR'da imzasız sürüm derlemesi var
         self.assertIn("if: github.event_name == 'pull_request'", metin)
+
+    def test_sirri_olmayan_inceleme_kirmizi_vermez_ve_gizlemez(self):
+        """S-105: sır yokken her PR'da düşen iş posta yağdırıyordu. Yapılmadığı yazılır, eylem sırla birlikte çalışır."""
+        metin = akislar()["claude-inceleme.yml"]
+        self.assertIn("ANAHTAR_VAR: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}", metin)
+        self.assertRegex(metin, r"if: env\.ANAHTAR_VAR != 'true'\n\s+run: echo \"::notice::İnceleme YAPILMADI")
+        eylem = next(a for a in adimlar(metin) if "claude-code-action@" in a)
+        self.assertIn("if: env.ANAHTAR_VAR == 'true'", eylem)
+
+    def test_emulator_sinamasi_yalnizca_baglanti_kopunca_yinelenir(self):
+        """S-108: sinama.sh sahte adb ile düşürülür. Çıktı biçimi adb'nin track-devices protokolü (SERVICES.TXT)."""
+        saglam = "0015emulator-5554\\tdevice\\n"
+        for ad, izleme, beklenen in (("sağlam", saglam, False), ("koptu", saglam + "0016emulator-5554\\toffline\\n" + saglam, True),
+                                     ("yok oldu", saglam + "0000", True)):
+            with tempfile.TemporaryDirectory() as d:
+                sahte = Path(d, "adb")
+                sahte.write_text(f'#!/bin/sh\n[ "$1" = track-devices ] && printf "{izleme}" && exec sleep 20\nexit 1\n')
+                sahte.chmod(0o755)
+                s = subprocess.run(["bash", os.path.join(KOK, "android", "sinama.sh"), "yok.apk"], cwd=d, timeout=15,
+                                   capture_output=True, env={**os.environ, "PATH": f"{d}:{os.environ['PATH']}"})
+                self.assertEqual(s.returncode, 1)
+                self.assertEqual(Path(d, "emulator-koptu").exists(), beklenen, ad)
+        metin = akislar()["android.yml"]
+        self.assertIn("if [ ! -f emulator-koptu ]; then", metin)
+        self.assertEqual(metin.count("continue-on-error"), 1)
+
+    def test_takilan_emulator_oldurulur(self):
+        """S-107: bekçi çağrıldığı an açık olan emülatörü öldürür, sonradan açılana dokunmaz, çağıranı bekletmez."""
+        bekci = os.path.join(KOK, "android", "emulator_bekcisi.sh")
+        def sahte():
+            return subprocess.Popen(["bash", "-c", "exec -a qemu-system-deneme sleep 30"])
+        eski = sahte()
+        yeni = None
+        try:
+            time.sleep(0.3)  # exec adı yerleşsin
+            bas = time.monotonic()
+            subprocess.run(["bash", bekci], env={**os.environ, "GITHUB_ACTIONS": "true", "EMULATOR_BEKLE": "2"},
+                           check=True, capture_output=True, timeout=10)
+            self.assertLess(time.monotonic() - bas, 1.5)
+            yeni = sahte()
+            self.assertEqual(eski.wait(timeout=10), -9)
+            self.assertIsNone(yeni.poll())
+        finally:
+            for s in (eski, yeni):
+                if s:
+                    s.kill()
+                    s.wait()
+        for betik in ("android/sinama.sh", "mobil/sinama.sh"):
+            self.assertRegex(oku(betik), r"(?s)emulator_bekcisi\.sh.*EXIT")
+
+    def test_ayni_gonderim_iki_kez_kosmaz(self):
+        """PR'da koşan akış, çalışma dalına gönderimde ayrıca koşmaz (S-105)."""
+        for ad, metin in akislar().items():
+            if "pull_request:" in metin:
+                self.assertNotIn("claude/**", metin, ad)
 
     def test_pull_request_tetikli_hicbir_is_baska_sir_kullanmaz(self):
         for ad, metin in akislar().items():
@@ -195,7 +254,6 @@ class GomuluPythonOzeti(unittest.TestCase):
             self.paket.python_zip_dogrula("0.0.1", b"x")
 
     def test_yerel_zip_de_denetlenir(self):
-        import tempfile
         with tempfile.NamedTemporaryFile(suffix=".zip") as f:
             f.write(b"sahte")
             f.flush()

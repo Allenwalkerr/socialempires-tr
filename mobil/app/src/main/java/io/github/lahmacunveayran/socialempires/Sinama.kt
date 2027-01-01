@@ -10,6 +10,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.PixelCopy
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.lahmacunveayran.socialempires.arayuz.YanSayfa
 import io.github.lahmacunveayran.socialempires.oyun.OyunDurumu
@@ -31,7 +32,8 @@ import kotlin.coroutines.resume
 object Sinama {
     private var istendi = false
     private var ikinciTur = false
-    private var acKapa = 4
+    private var acKapa = 5
+    private const val YUKLENIRKEN = 3
 
     fun acik(etkinlik: Activity): Boolean {
         if (BuildConfig.DEBUG && etkinlik.intent.getBooleanExtra("sinama", false)) {
@@ -90,6 +92,11 @@ object Sinama {
         }
         Log.i(ETIKET, "SINAMA dokunus adim=$adim")
         yuzeyiCek(e, yuzey, "6-dokunus")
+        // Eğitim oyun açıkken biter ve ekran o anda büyür: ilk sürümde tam burada bozuluyordu (DNT-95)
+        (e as OyunEtkinligi).oyunCagrisi("TUTORIAL_COMPLETED", "[]")
+        delay(8000)
+        yuzeyiCek(e, yuzey, "6-gecis") // pencere kopyası oyun yüzeyini içermez, bembeyaz çıkıyordu
+        Log.i(ETIKET, "SINAMA gecis yuzey=${yuzey.width}x${yuzey.height} pencere=${e.window.decorView.width}x${e.window.decorView.height}")
         ikinciTur = true
         OyunEtkinligi.giris = Api.gir(OyunEtkinligi.giris!!.imparatorluk.uid)
         e.recreate()
@@ -97,6 +104,12 @@ object Sinama {
 
     /** Eğitim bittikten sonraki hali: tam ekran, sürüklenen harita. */
     private suspend fun ikinci(e: ComponentActivity, yuzey: OyunYuzeyi, durum: OyunDurumu) {
+        if (acKapa == YUKLENIRKEN) { // oyuncu yükleme bitmeden çıkarsa
+            acKapa--
+            delay(2500)
+            Log.i(ETIKET, "SINAMA yuklenirken kapat-ac yuklendi=${durum.yuklendi}")
+            return e.recreate()
+        }
         while (!durum.yuklendi && durum.hata == null) delay(500)
         // Çizim sürerken kapatıp açma: yüzeyin motordan önce yok olması zamanlamaya bağlıdır, tek deneme yetmez
         if (acKapa-- > 0) {
@@ -110,6 +123,12 @@ object Sinama {
         delay(4000)
         yuzeyiCek(e, yuzey, "8-surukleme")
         Log.i(ETIKET, "SINAMA bitti ${durum.hata ?: ""}")
+        // mobil/sinama.sh ana ekrana çıkıp döner
+        e.lifecycle.currentStateFlow.first { !it.isAtLeast(Lifecycle.State.STARTED) }
+        e.lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+        delay(5000)
+        yuzeyiCek(e, yuzey, "9-donus")
+        Log.i(ETIKET, "SINAMA donus tamam ${durum.hata ?: ""}")
     }
 
     private suspend fun dokun(y: OyunYuzeyi, x1: Float, y1: Float, x2: Float = x1, y2: Float = y1) {
@@ -152,6 +171,20 @@ object Sinama {
         File(e.filesDir, "sinama").apply { mkdirs() }.resolve("$ad.png").outputStream().use {
             resim.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
-        Log.i(ETIKET, "SINAMA ekran $ad sonuc=$sonuc renk=${renkler.size} ${resim.width}x${resim.height}")
+        Log.i(ETIKET, "SINAMA ekran $ad sonuc=$sonuc renk=${renkler.size} kenar=${enBosKenar(resim)} ${resim.width}x${resim.height}")
+    }
+
+    /**
+     * Ekranın kenarındaki 20 parçadan en az renklisindeki renk sayısı. Çimen dokuludur; düz renk parça, oyunun orayı
+     * çizmediğini gösterir (DNT-98: kaydırılana kadar boş kalan kenarlar).
+     */
+    private fun enBosKenar(r: Bitmap): Int {
+        val en = r.width / 6
+        val boy = r.height / 6
+        return (0 until 36).filter { it / 6 in listOf(0, 5) || it % 6 in listOf(0, 5) }.minOf { k ->
+            val noktalar = IntArray(en * boy)
+            r.getPixels(noktalar, 0, en, k % 6 * en, k / 6 * boy, en, boy)
+            noktalar.toHashSet().size
+        }
     }
 }
