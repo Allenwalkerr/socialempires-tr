@@ -4,7 +4,7 @@ extends Tuval
 
 const KART := Vector2(128, 181)
 
-var tur := "" # "dukkan", "depo", "soru"
+var tur := "" # "dukkan", "depo", "soru", "kartlar"
 var veri := {}
 var kategori := 0
 var alt := 0
@@ -17,6 +17,9 @@ var _basilan := Vector2.ZERO
 var _surukledi := 0.0
 var _basili := false
 var _liste := []
+var _ad := "" # sunucudan gelen pencere
+var _deger := []
+var _bekliyor := false
 
 
 func _init() -> void:
@@ -29,7 +32,7 @@ func _init() -> void:
 
 
 func ac(t: String) -> void:
-	if tur == "soru":
+	if tur == "soru" or tur == "kartlar":
 		veri = {}
 	tur = t
 	visible = true
@@ -43,6 +46,97 @@ func ac(t: String) -> void:
 		return
 	veri = v
 	_suz()
+
+
+## İçeriğini sunucunun hazırladığı pencere (oyun/pencereler.py). deger: pencerenin istediği sayılar.
+func sunucudan(ad: String, deger := []) -> void:
+	var ayni: bool = tur == "kartlar" and visible and _ad == ad
+	_ad = ad
+	_deger = deger
+	if not ayni:
+		tur = "kartlar"
+		veri = {}
+		_liste = []
+		visible = true
+		_kay = 0.0
+		_hiz = 0.0
+		tazele()
+	var v: Variant = await koy.sunucu.json("/godot/pencere/%s?kasaba=%d&d=%s" % [ad, int(koy.veri.kasaba), ",".join(deger.map(func(x: Variant) -> String: return str(int(x))))])
+	if _ad != ad or tur != "kartlar" or not visible: # bu arada kapandı ya da başkası açıldı
+		return
+	if v == null:
+		kapat()
+		koy.arayuz.bildir("Açılamadı, yeniden dene.", 2.5)
+		return
+	veri = v
+	_liste = v.kart
+	_kay = clampf(_kay, 0.0, _en_cok())
+	tazele()
+
+
+func _kart_dugmesi(d: Dictionary) -> void:
+	if not d.acik or _bekliyor:
+		return
+	if not d.bedel.is_empty() and not koy.yeter(int(d.bedel[1]), d.bedel[0]):
+		koy.arayuz.bildir("Yeterli %s yok." % koy.veri.yazi.get(d.bedel[0], "kaynak"), 2.5)
+		return
+	if not d.komut.is_empty():
+		_bekliyor = true
+		koy.sunucu.komutlar(d.komut)
+		await koy.sunucu.uygulandi
+		_bekliyor = false
+	if d.ac == "-":
+		kapat()
+	elif d.ac != "":
+		var p: PackedStringArray = d.ac.split("?")
+		sunucudan(p[0], Array(p[1].split(",")) if p.size() > 1 else [])
+	elif not d.komut.is_empty() and visible and tur == "kartlar":
+		sunucudan(_ad, _deger)
+
+
+## Genel kart: resim solda, yazılar sağda, altta ilerleme ya da küçük resimler ve düğmeler.
+const GENEL := Vector2(430, 168)
+
+func _genel_kart(r: Rect2, u: Dictionary) -> void:
+	var o := r.size.x / GENEL.x
+	zemin("kart", r, Vector4(14, 30, 14, 14), o, _ic) # üst şerit ad içindir
+	var sol := 14.0
+	if u.resim != "":
+		sigdir(u.resim, Rect2(r.position + Vector2(12, 31) * o, Vector2(108, 88) * o), Color.WHITE, _ic)
+		sol = 126.0
+	var en := GENEL.x - sol - 14.0
+	yaz(u.ad, Rect2(r.position + Vector2(10, 3) * o, Vector2(GENEL.x - 24, 23) * o), 17 * o, KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, _ic)
+	var alt := 116.0
+	if not u.ufak.is_empty():
+		alt -= 40.0
+		var adim := minf(58.0, en / u.ufak.size())
+		for i: int in u.ufak.size():
+			var x := sol + i * adim
+			sigdir(u.ufak[i][0], Rect2(r.position + Vector2(x, alt + 2) * o, Vector2(36, 36) * o), Color(0.35, 0.35, 0.35, 0.6) if u.ufak[i][2] else Color.WHITE, _ic)
+			if u.ufak[i][1] != "":
+				var tek: bool = u.ufak.size() == 1
+				yaz(u.ufak[i][1], Rect2(r.position + Vector2(x + 38, alt + (4 if tek else 20)) * o, Vector2(120 if tek else 22, 32 if tek else 18) * o), (18 if tek else 13) * o,
+					KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, _ic)
+	yaz(u.yazi, Rect2(r.position + Vector2(sol, 29) * o, Vector2(en, alt - 30) * o), 15 * o, KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 5, _ic)
+	var x2 := 14.0
+	if not u.oran.is_empty():
+		var c := Rect2(r.position + Vector2(14, 126) * o, Vector2(150, 24) * o)
+		_ic.draw_rect(c, Color(0.29, 0.15, 0.05, 0.25))
+		_ic.draw_rect(Rect2(c.position, Vector2(c.size.x * clampf(float(u.oran[0]) / maxf(1.0, float(u.oran[1])), 0.0, 1.0), c.size.y)), Color(0.45, 0.62, 0.12))
+		yaz("%s / %s" % [Arayuz.binlik(int(u.oran[0])), Arayuz.binlik(int(u.oran[1]))], c, 15 * o, KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, _ic)
+		x2 = 172.0
+	var n: int = u.dugme.size()
+	var de := minf(190.0, (GENEL.x - x2 - 12.0) / maxi(1, n))
+	for i in n:
+		var d: Dictionary = u.dugme[i]
+		var k := Rect2(r.position + Vector2(GENEL.x - 10.0 - de * (n - i), 118) * o, Vector2(de - 6.0, 42) * o)
+		var yazi_: String = d.yazi
+		if not d.bedel.is_empty():
+			yazi_ += " " + Arayuz.binlik(int(d.bedel[1]))
+		dugme_ciz(yazi_, k, _ic, d.acik)
+		if not d.bedel.is_empty():
+			sigdir(d.bedel[0], Rect2(k.position + Vector2(k.size.x - 34 * o, -8 * o), Vector2(34, 26) * o), Color.WHITE, _ic)
+		_ic_alan.append([k.grow(3 * o), _kart_dugmesi.bind(d)])
 
 
 ## Başlık, yazı, resim ve düğmeler. secenek: [[yazı, ne yapar, [kaynak türü, bedel] ya da []]...]
@@ -93,7 +187,7 @@ func tazele() -> void:
 
 
 func _suz() -> void:
-	if tur == "soru": # yanıt beklenirken başka pencere açıldı
+	if tur == "soru" or tur == "kartlar": # yanıt beklenirken başka pencere açıldı
 		return
 	_kay = 0.0
 	_hiz = 0.0
@@ -135,6 +229,10 @@ func _draw() -> void:
 	var g := Rect2(r.position + Vector2(40, 108) * kat, r.size - Vector2(80, 146) * kat)
 	if veri.is_empty():
 		yaz("Açılıyor…", g, 24 * kat)
+	elif tur == "kartlar":
+		yaz(veri.baslik, ust, 30 * kat)
+		if veri.metin != "":
+			yaz(veri.metin, Rect2(g.position - Vector2(0, 40 * kat), Vector2(g.size.x, 34 * kat)) if not _liste.is_empty() else g, 19 * kat)
 	elif tur == "depo":
 		yaz("Depo", ust, 30 * kat)
 		if _liste.is_empty():
@@ -174,6 +272,10 @@ func _alt_sec(a: int) -> void:
 
 func _olcu() -> Array: # [sütun, kart boyu, adım]
 	var k := KART * 1.28 * kat
+	if tur == "kartlar":
+		var s := maxi(1, int(_ic.size.x / (GENEL.x * 1.05 * kat)))
+		var en := _ic.size.x / s - 12 * kat
+		return [s, Vector2(en, en * GENEL.y / GENEL.x), Vector2(_ic.size.x / s, en * GENEL.y / GENEL.x + 12 * kat)]
 	var n := maxi(1, int((_ic.size.x + 10 * kat) / (k.x + 10 * kat)))
 	return [n, k, Vector2(_ic.size.x / n, k.y + 12 * kat)]
 
@@ -192,7 +294,10 @@ func _ic_ciz() -> void:
 		var p := Vector2(i % o[0] * o[2].x + (o[2].x - o[1].x) / 2.0, i / o[0] * o[2].y - _kay)
 		if p.y > _ic.size.y or p.y + o[1].y < 0.0:
 			continue
-		_kart(Rect2(p, o[1]), _liste[i])
+		if tur == "kartlar":
+			_genel_kart(Rect2(p, o[1]), _liste[i])
+		else:
+			_kart(Rect2(p, o[1]), _liste[i])
 
 
 func _kart(r: Rect2, u: Variant) -> void:

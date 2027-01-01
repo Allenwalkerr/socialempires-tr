@@ -133,6 +133,18 @@ func _ready() -> void:
 		await _bas(koy.arayuz._dugmeler["BotonKapi"][1].position + Vector2(40, -10))
 		await _foto(A[1] + "2.png")
 		print("acik ", y.acik, " kare ", y.hal, " yol ", koy.izgara.is_point_solid(Vector2i(y.tx, y.ty)))
+	elif A[0] == "pencere": # dene pencere <önek> <ad> [düğme sırası]: sunucudan gelen pencereyi açar, istenirse kartın düğmesine basar
+		koy.pencere_ac(A[2])
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "1.png")
+		print("pencere ", koy.arayuz.pencere._liste.size(), " ", koy.kaynak)
+		if A.size() > 3:
+			var K: Array = koy.arayuz.pencere._liste.filter(func(u: Dictionary) -> bool: return not u.dugme.is_empty())
+			print(K[int(A[3])].ad, " ", K[int(A[3])].dugme)
+			koy.arayuz.pencere._kart_dugmesi(K[int(A[3])].dugme[0])
+			await get_tree().create_timer(2.5).timeout
+			await _foto(A[1] + "2.png")
+			print("pencere ", koy.arayuz.pencere._liste.size(), " ", koy.kaynak)
 	elif A[0] == "arazi": # dene arazi <önek>: ilk açılabilir araziyi açar
 		var no: int = koy.ACILABILIR.filter(func(q: int) -> bool: return not koy.veri.zemin.has(float(q)))[0] - 1
 		koy._arazi_sor(Vector2i(no % 5 * 20 + 9, no / 5 * 20 + 9))

@@ -46,6 +46,7 @@ var savas := Savas.new()
 var grup: Array[Birlik] = [] # birlikte yürütülen askerler; secili ilkidir
 var _son_dokunus := 0
 var _yakalama := 0.0
+var _onceki: Figur # üretim penceresi açılmış olan: ikinci dokunuşta yapı seçilir
 var _seviye_bekliyor := false
 var _kare := 0
 var _fps_zamani := 0.0
@@ -117,12 +118,15 @@ func yukle() -> void:
 	hazir = true
 	await get_tree().process_frame
 	arayuz.nufus(v.nufus)
+	arayuz.gorev_sayisi(int(v.odul_bekleyen))
 	acilis.toplam = Time.get_ticks_msec() - t0
 	var eksik := cizimler.keys().filter(func(ad: String) -> bool: return cizimler[ad] == null)
 	print("KOY hazir figur=%d cizim=%d eksik=%s sure=%d ms" % [figurler.size(), cizimler.size(), ",".join(eksik), acilis.toplam]) # mobil/sinama.sh okur
 	arayuz.bildir("")
 	savas.kur(self)
 	savas.saldirilari_baslat()
+	if v.gunluk_odul:
+		pencere_ac("gunluk")
 
 
 ## Oyun sürerken gereken çizimler arkadan gelir.
@@ -403,6 +407,7 @@ func _parmak(no: int, nokta: Vector2, basili: bool) -> void:
 			_hiz = Vector2.ZERO
 	else:
 		_hiz = Vector2.ZERO
+		olay("buyut")
 
 
 func _surukle(no: int, nokta: Vector2) -> void:
@@ -480,12 +485,19 @@ func sec(ekran: Vector2) -> void:
 	if f is Birlik and f.taraf == 0:
 		if hizli and f == emir: # aynı askere iki kez dokununca ekrandaki aynı tür askerler birlikte seçilir
 			_grubu_sec(func(b: Birlik) -> bool: return b.no == f.no, f)
+			olay("cift_dokun")
 			return
 		grup = [f]
 	secili = f
 	if secili is Yapi and (secili as Yapi).simge:
 		topla(secili)
 		secili = null
+	elif secili is Yapi and veri.degisken.has(float(secili.no)) and (secili as Yapi).hazir <= 0.0 and not (secili as Yapi).icinde.is_empty() and f != _onceki:
+		var d := secili as Yapi
+		pencere_ac("uretim", [d.tx, d.ty]) # boşta duran değirmen, ocak: kapatınca yapı seçilebilir
+		_onceki = d
+		return
+	_onceki = null
 	if secili == null:
 		if f == null and emir == null:
 			_arazi_sor(kare_bul(_dunyada(ekran)))
@@ -496,6 +508,7 @@ func sec(ekran: Vector2) -> void:
 
 ## Ekrandaki askerleri birlikte seçer.
 func orduyu_sec() -> void:
+	olay("toplu_sec")
 	_secimi_kaldir()
 	_grubu_sec(func(b: Birlik) -> bool: return b.davranis == Savas.SALDIRGAN, null)
 	if grup.is_empty():
@@ -559,6 +572,9 @@ func islem(ad: String) -> void:
 	if ad == "IconAssaultObjectivMC":
 		orduyu_sec()
 		return
+	if Arayuz.SOL.has(ad):
+		pencere_ac("gorevler" if ad == "NewsButtonGraphic" else "menu")
+		return
 	if ad == "StoreButtonGraphic" or ad == "GiftButtonGraphic":
 		_parmaklar.clear()
 		_hiz = Vector2.ZERO
@@ -612,6 +628,24 @@ func islem(ad: String) -> void:
 
 
 ## IsoBuilding/upgrade: seviye, sonra bedel denetlenir; eski bina kalkar, yenisi aynı yere bedeliyle alınır.
+func pencere_ac(ad: String, deger := []) -> void:
+	_parmaklar.clear()
+	_hiz = Vector2.ZERO
+	_secimi_kaldir()
+	arayuz.pencere.sunucudan(ad, deger)
+	if PENCERE_OLAYI.has(ad):
+		olay("pencere", [PENCERE_OLAYI[ad]])
+
+
+## Komutu olmayan görev olayı (oyun/hedefler.py KOY_OLAYLARI); etkin görevlerden biri beklemiyorsa yollanmaz.
+const PENCERE_OLAYI := {"koleksiyonlar": "popupCollections", "adalar": "PopupQuestsManager", "savas_gunlugu": "PopupAttackLog"}
+const OLAY_GOREVI := {"buyut": "zoom", "cift_dokun": "double_click", "toplu_sec": "use_selection_tool", "yakala": "captured_subcatfunc", "pencere": "popup_opened"}
+
+func olay(ad: String, deger := []) -> void:
+	if veri.gorev_turleri.any(func(t: String) -> bool: return t.begins_with(OLAY_GOREVI.get(ad, ad))):
+		sunucu.komut("olay", [ad] + deger)
+
+
 func _yukselt(y: Yapi) -> void:
 	var g: Array = y.yukseltme
 	if int(veri.seviye) < int(g[3]):
@@ -980,6 +1014,7 @@ func _hayvanlari_yakala() -> void:
 						if y.konak and _emret(b, null, yakin_bos(Vector2i(y.tx, y.ty))):
 							break
 				arayuz.bildir("%s senin oldu." % b.isim, 2.0)
+				olay("yakala", [b.no, int(b.islev)])
 				break
 
 
@@ -1143,6 +1178,8 @@ func topla(y: Yapi) -> void:
 	kaynak.w = int(kaynak.w) - y.odun
 	y.toplandi(simdi())
 	sunucu.komut("collect_new", [y.tx, y.ty, int(veri.kasaba), y.no, y.birim, 1, 0])
+	if veri.degisken.has(float(y.no)): # üretim süresi her seferinde yeniden seçilir (PopupCollect$/resetShit)
+		sunucu.komut("activate", [y.tx, y.ty, int(veri.kasaba), y.no, 0])
 
 
 func _yanit(v: Dictionary) -> void:
@@ -1154,6 +1191,12 @@ func _yanit(v: Dictionary) -> void:
 		fark[k] = int(v.kaynak[k]) - int(kaynak.get(k, 0))
 	kaynak = v.kaynak
 	arayuz.kaynaklar(kaynak, v.seviye, fark)
+	arayuz.gorev_sayisi(int(v.odul_bekleyen))
+	veri.gorev_turleri = v.gorev_turleri
+	if not v.biten_gorev.is_empty():
+		arayuz.bildir("Görev tamam: %s\nÖdülünü Görevler'den al." % v.biten_gorev[0], 4.0)
+	elif not v.parca.is_empty():
+		arayuz.bildir("Koleksiyon parçası buldun!", 3.0)
 	if v.seviye != veri.seviye:
 		_seviye_bekliyor = false
 	veri.seviye = v.seviye

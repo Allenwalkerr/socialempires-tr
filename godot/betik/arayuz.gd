@@ -6,7 +6,8 @@ const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC ka
 
 const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt", "BotonKapi": "Aç"} # oyunun yapı menüsü (menuTools)
 
-const SABIT := {"StoreButtonGraphic": "Dükkân", "GiftButtonGraphic": "Depo", "IconAssaultObjectivMC": "Ordu"} # bir şey seçili değilken
+const SOL := {"NewsButtonGraphic": "Görevler", "CollButtonGraphic": "Menü"}
+const SABIT := {"NewsButtonGraphic": "Görevler", "CollButtonGraphic": "Menü", "StoreButtonGraphic": "Dükkân", "GiftButtonGraphic": "Depo", "IconAssaultObjectivMC": "Ordu"} # bir şey seçili değilken
 
 var ana: Node2D
 var pencere: Pencere
@@ -122,6 +123,14 @@ func kaynaklar(v: Dictionary, seviye: Variant, fark := {}) -> void:
 			_ucur(k, int(fark[k]))
 
 
+## Ödülü alınmamış görev sayısı düğmenin altında yazar.
+func gorev_sayisi(n: int) -> void:
+	if _sabit.has("NewsButtonGraphic"):
+		var l: Label = _sabit["NewsButtonGraphic"][1]
+		l.text = "Görevler" + (" (%d)" % n if n > 0 else "")
+		l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if n > 0 else Color.WHITE)
+
+
 func nufus(n: Array) -> void:
 	if _nufus:
 		_nufus.text = "%d/%d" % [int(n[0]), int(n[1])]
@@ -194,7 +203,12 @@ func boyut(b: Vector2) -> void:
 		t.queue_redraw()
 	pencere.tazele()
 	var sag := 0
+	var sol := 0
 	for a: String in _sabit:
+		if SOL.has(a):
+			_dugmeyi_koy(_sabit[a], Vector2(pay.x + (70 + sol * 124) * kat, b.y - pay.w - 92 * kat), yazi)
+			sol += 1
+			continue
 		_dugmeyi_koy(_sabit[a], Vector2(b.x - pay.z - (70 + sag * 124) * kat, b.y - pay.w - 92 * kat), yazi)
 		sag += 1
 	var i := 0

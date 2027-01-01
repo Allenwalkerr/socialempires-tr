@@ -12,13 +12,14 @@ import threading
 
 from flask import request, send_file, send_from_directory
 
-from oyun import dogal, dukkan, savas
+from oyun import dogal, dukkan, gunluk_odul, hedefler, koleksiyon, savas
 from oyun.config import en_yuksek_seviye, get_client_game_config, seviye_araligi
 from oyun.ekonomi import timestamp_now
 from oyun.istemci import _oturumdaki_kayit, kaynak_bayraklari, kaynak_yenilendi
 from oyun.kayit import neighbors, save_lock, save_session
 from oyun.kaynaklar import ISTEMCI_YOLU
-from oyun.komutlar import command, yer_bildir
+from oyun.komutlar import Arg, add_collectable, command, yer_bildir
+from oyun.oyuncu import giris_gunu_say
 from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import INDIRILEN_DIR, varlik_yolu
 from oyun.yokken import DOGAL_KAYNAKLAR, uretim_suresi
@@ -33,6 +34,7 @@ ARAYUZ = {"IconCollect": (), "IconResourcesMC": (), "BotonMove_MC": (), "BotonFl
 ARAYUZ.update({"BarraVidaMC": (), "CanKirmizi": ("BarraVidaMC", "barraRoja")})  # can çubuğu
 ARAYUZ["BotonKapi"] = ("SE_Lib_fla.buttonAbrirCerrarMuralla_516",)  # sur kapısı: 1 aç, 2 kapat
 ARAYUZ.update({"FireMC": (), "BloodSpilled2MC": ()})  # canı azalan yapının yangını, vurulan birliğin kanı
+ARAYUZ.update({"NewsButtonGraphic": (), "CollButtonGraphic": (), "AchievementButtonGraphic": ()})  # görevler, menü, dünya düğmeleri
 ARAYUZ.update({"StoreButtonGraphic": (), "GiftButtonGraphic": (), "IconAssaultObjectivMC": ()})  # dükkân, depo, ordu düğmeleri
 # Pencerelerin zeminleri: istemcinin SWF'sindeki şekillerin numarası. Oyunda nerede durdukları adlarından bellidir.
 RESIMLER = {"pencere": ("StoreMC", 980), "kapat": ("closeButt", 77), "kart": ("GiftButtonMC", 3221), "dugme": ("buttonAnim", 450),
@@ -256,7 +258,7 @@ def koy_bilgisi(kayit, harita_no=0):
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
             "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
             "savas": saldiri, "binici": dukkan.BINICI, "arazi_bedeli": arazi_bedeli(kayit, harita, ayar), "asama": seviye_bilgisi(harita, ayar),
-            "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "gerekli": sorted(koyde & set(tanim)),
+            "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "degisken": sorted(degiskenler), "gerekli": sorted(koyde & set(tanim)),
             "kuyruk_no": max([int(k) for k in kuyruklar or {} if str(k).isdigit()], default=0),
             "nufus": dukkan.nufus(harita, kuyruklar, binalar), "azami_nufus": dukkan.EN_COK_NUFUS,
             "yazi": {k: " ".join(metinler[n].split()) for k, n in YAZILAR.items()}}
@@ -304,9 +306,13 @@ def godot_koy():
         return {"hata": "Önce imparatorluğa girilmeli."}, 401
     yer_bildir(uid, True)  # kendi köyü: öldürülen düşmanın ödülü verilir (komutlar.kill)
     with save_lock:
-        if _kaynaklari_yenile(kayit, 0):
-            save_session(uid)
-        return koy_bilgisi(kayit)
+        simdi = timestamp_now()
+        giris_gunu_say(kayit, simdi)
+        verildi, _ = gunluk_odul.isle(kayit)
+        kayit["playerInfo"]["last_logged_in"] = simdi
+        _kaynaklari_yenile(kayit, 0)
+        save_session(uid)
+        return {**koy_bilgisi(kayit), "gunluk_odul": verildi, **_gorev_bilgisi(kayit, 0)}
 
 
 def _kaynaklari_yenile(kayit, no):
@@ -321,6 +327,39 @@ def _kaynaklari_yenile(kayit, no):
     return n
 
 
+def _gorev_bilgisi(kayit, no):
+    ayar = get_client_game_config(OYUN_DILI)
+    return {"odul_bekleyen": hedefler.odul_bekleyen(kayit, kayit["maps"][no], ayar),
+            "gorev_turleri": sorted({h["types"] for h in hedefler.etkin(kayit, kayit["maps"][no], ayar) if not hedefler.bitti(kayit, h)})}
+
+
+def _olaylari_isle(uid, kayit, veri):
+    """Komutları uygular; uygulananları görevlere sayar, kesilen kaynaktan ve ölen düşmandan düşen koleksiyon parçasını verir."""
+    ayar, harita = get_client_game_config(OYUN_DILI), kayit["maps"][0]
+    binalar = {i["id"]: i for i in ayar["items"]}
+    yapi = {"items": [list(e) for e in harita["items"]]}  # olayın yeri komuttan önceki haritadan okunur
+    nakit = int(kayit["playerInfo"].get("cash") or 0)
+    uygulanan = command(uid, veri)
+    harita = kayit["maps"][0]
+    L = hedefler.komut_olaylari(yapi, uygulanan, binalar)
+    harcanan = nakit - int(kayit["playerInfo"].get("cash") or 0)
+    if harcanan > 0:
+        L.append(("harca", {"no": "c"}, harcanan))
+    biten = hedefler.say(kayit, harita, ayar, L, dukkan.nufus(harita, kayit["privateState"].get("barracksQueues"), binalar)[0])
+    parcalar = []
+    for ad, o, _ in L:
+        b = binalar.get(str(o.get("no")), {})
+        kaynak = koleksiyon.HASAT if ad == "topla" and str(o["islev"]) in (dogal.AGAC, dogal.TAS, dogal.ALTIN) \
+            else None if ad != "dusman" else koleksiyon.PATRON if b.get("subcat_functional") == koleksiyon.PATRON_ISLEV else koleksiyon.DUSMAN
+        d = None if kaynak is None else koleksiyon.dusen(kaynak, harita.get("race"))
+        if d:
+            add_collectable(kayit, Arg(list(d)))
+            parcalar.append(list(d))
+    if biten or parcalar or L:
+        save_session(uid)
+    return {"biten_gorev": biten, "parca": parcalar}
+
+
 @app.route("/godot/komut", methods=["POST"])
 def godot_komut():
     """İstemcinin command.php ile yolladığı komutların aynısı: {"first_number", "commands": [{"cmd", "args"}]}. Yanıt: yeni kaynaklar."""
@@ -331,6 +370,6 @@ def godot_komut():
     if not isinstance(veri, dict) or not isinstance(veri.get("commands"), list):
         return {"hata": "Komut paketi bozuk."}, 400
     with save_lock:
-        command(uid, veri)
+        olanlar = _olaylari_isle(uid, kayit, veri)
         koy = koy_bilgisi(kayit)
-        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi_bedeli", "asama")}
+        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi_bedeli", "asama")}}

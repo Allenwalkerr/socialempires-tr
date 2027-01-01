@@ -18,13 +18,14 @@ def koy(**k):
 
 class Kesme(unittest.TestCase):
     def test_carpan(self):  # IsoEngine/getResourceMultiplier
-        self.assertEqual([dogal.carpan(s) for s in (1, 10, 11, 15, 16, 20, 21, 25, 26, 90)], [1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
+        self.assertEqual([dogal.carpan("127", s) for s in (1, 10, 11, 15, 16, 20, 21, 25, 26, 90)], [1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
+        self.assertEqual([dogal.carpan(t, 90) for t in ("125", "126")], [1, 1])
 
     def test_sure_ve_miktar(self):  # IsoElement/tick @300-466: ağaç 1,08 sn, maden 2,16 sn; saniyede bir sayılır
         b = dogal.dogal_bilgi(5, BINALAR, koy())
         self.assertEqual(b, {"125": [2, 20, 4, 0, 1], "126": [3, 10, 5, 81, 1], "127": [3, 10, 2, 80, 1]})
         b = dogal.dogal_bilgi(12, BINALAR, koy(items=[[223, 5, 5, 0, 0, 0]]))
-        self.assertEqual((b["125"][:2], b["126"][:2]), ([1, 40], [3, 20]))  # kereste ocağı yalnız ağacı hızlandırır
+        self.assertEqual((b["125"][:2], b["126"][:2], b["127"][:2]), ([1, 20], [3, 10], [3, 20]))  # kereste ocağı yalnız ağacı hızlandırır
         b = dogal.dogal_bilgi(5, BINALAR, koy(items=[[222, 5, 5, 0, 0, 0]]))
         self.assertEqual((b["125"][0], b["126"][0], b["127"][0]), (2, 1, 1))
 

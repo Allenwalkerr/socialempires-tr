@@ -21,9 +21,9 @@ BUYUK_KARO, EN = 20, 100
 HAYVANLAR = {"h": ((505, "75", 7, 0), (504, "74", 7, 0), (571, "88", 6, 11)), "t": ((584, "90", 7, 0),)}  # no, işlev, NUM_*, en az seviye
 
 
-def carpan(seviye):
-    """IsoEngine/getResourceMultiplier: kesilen kaynak 10, 15, 20 ve 25. seviyeden sonra 2, 3, 4, 5 katıdır."""
-    return 1 + sum(seviye > s for s in (10, 15, 20, 25))
+def carpan(tur, seviye):
+    """IsoEngine/getResourceMultiplier: yalnız altın 10, 15, 20 ve 25. seviyeden sonra 2, 3, 4, 5 katıdır; ağaç ve taş hep 1."""
+    return 1 + sum(seviye > s for s in (10, 15, 20, 25)) if tur == ALTIN else 1
 
 
 def dogal_bilgi(seviye, binalar, harita):
@@ -32,7 +32,7 @@ def dogal_bilgi(seviye, binalar, harita):
     varlar = {int(e[0]) for e in harita["items"]}
     yeni = {tur: no for no, tur in YENILENEN.items()}
     return {tur: [1 if HIZLANDIRICI[tur] in varlar else math.ceil(float(binalar[str(nolar[0])]["activation"])),
-                  int(float(binalar[str(nolar[0])]["collect"])) * carpan(seviye), KAYNAK_KARESI[tur], yeni.get(tur, 0), carpan(seviye)]
+                  int(float(binalar[str(nolar[0])]["collect"])) * carpan(tur, seviye), KAYNAK_KARESI[tur], yeni.get(tur, 0), carpan(tur, seviye)]
             for tur, nolar in TURLER.items()}
 
 

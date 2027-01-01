@@ -10,7 +10,8 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 - #100, #101, #102 ve #103 birleşti; açık PR yok. B1'in son adımı sahibinde: imza anahtarını GitHub'a eklemek (`ANDROID.md`).
 - G1 bu dalda (`claude/nifty-turing-e7zrrw`): köy kayıttan açılıyor (GOD-01), çizimleri cihazdaki sunucu çeviriyor (GOD-02).
   Ana ekrandaki "Godot" düğmesiyle açılır; gezme, toplama, taşıma, çevirme, depoya kaldırma, yükseltme, dükkân, depo ve asker
-  eğitimi, birlik yürütme (GOD-11), köy savaşı (GOD-13), kaynak kesme, kapı, arazi açma ve seviye atlama (GOD-14) var.
+  eğitimi, birlik yürütme (GOD-11), köy savaşı (GOD-13), kaynak kesme, kapı, arazi açma ve seviye atlama (GOD-14), görevler, koleksiyonlar,
+  günlük ödül ve üretim seçimi (GOD-15) var.
 - Son yayımlanan APK'lar geçici anahtarla imzalı: yenisini kurmak için eskisi kaldırılır, önce köy yedeklenir.
 
 ## Sıradaki adım

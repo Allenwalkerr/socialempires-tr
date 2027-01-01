@@ -210,12 +210,13 @@ def paket_gecmisini_sil(USERID):
 
 
 def command(USERID, data):
+    """Paketi uygular; uygulanan komutların listesi döner (aynı paket yeniden geldiyse boş)."""
     paket = (data.get("first_number"), json.dumps(data.get("commands", []), sort_keys=True))
     if paket[0] is not None and _SON_PAKET.get(USERID) == paket:
         print(f" * Ayni komut paketi yeniden geldi (first_number={paket[0]}, tries={data.get('tries')}), uygulanmadi")
-        return
+        return []
     _SON_PAKET[USERID] = paket
-    gunluk = []
+    gunluk, uygulanan = [], []
     save = session(USERID)
     for komut_verisi in data.get("commands", []):
         if not isinstance(komut_verisi, dict):  # SNK-04: ["buy"] gibi bozuk öğe paketi düşürmesin
@@ -229,6 +230,7 @@ def command(USERID, data):
         once = copy.deepcopy(save) if isinstance(save, dict) else None
         try:
             do_command(USERID, cmd, args)
+            uygulanan.append(komut_verisi)
         except Yetersiz as neden:
             # KAR-18: bedel karşılanamıyor; komut uygulanmaz. İstemci normalde göndermez (kendisi denetler):
             # buraya düşmesi sunucu ile istemcinin bakiyesinin ayrıştığını gösterir, günlüğe yazılır.
@@ -249,6 +251,7 @@ def command(USERID, data):
     save_session(USERID)
     from oyun import yokken
     yokken.etkinlik_kaydet(USERID, timestamp_now())  # ONR-02: kaydın dışında (komut değişmezleri bozulmasın)
+    return uygulanan
 
 
 def do_command(USERID, cmd, args):
@@ -286,6 +289,7 @@ def _gunluge_yaz(USERID, komutlar):
        "rt_publish_achievement_unit", "gold_statue_conversion",
        # Quest$/start@81: argümansız, start_quest'in ardından; istemci başka bir şey değiştirmez
        "start_quest_new",
+       "olay",  # Godot köyü: komutu olmayan görev olayı (oyun/hedefler.py)
        # Yalnızca istemcideki geliştirici panelinden gelenler (reset_dragon: AdminPanel/resetPopupDragon,
        # o da hiçbir yerden çağrılmıyor):
        "fast_forward", "load_map", "save_map", "reset", "clear_tiles_area", "set_variables", "reset_dragon")

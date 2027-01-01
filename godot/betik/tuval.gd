@@ -30,8 +30,9 @@ func resim(ad: String) -> Texture2D:
 
 
 func _getir(ad: String) -> void:
-	var kucuk := ad.begins_with("kucuk/")
-	var y: Array = await koy.sunucu.iste("/godot/%s%s" % [ad if kucuk else "resim/" + ad, ".jpg" if kucuk else ".png"])
+	var yol := ad + ".jpg" if ad.begins_with("kucuk/") else ad if ad.begins_with("v/") else ad + ".png" if "/" in ad else "resim/%s.png" % ad
+	var kucuk := yol.ends_with(".jpg")
+	var y: Array = await koy.sunucu.iste("/godot/" + yol)
 	var im := Image.new()
 	if y[0] == 200 and (im.load_jpg_from_buffer(y[1]) if kucuk else im.load_png_from_buffer(y[1])) == OK:
 		im.generate_mipmaps()

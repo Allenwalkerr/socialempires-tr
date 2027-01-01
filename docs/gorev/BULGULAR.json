@@ -733,7 +733,20 @@
       "test": "tests/test_dogal.py (14 bozmanın 14'ü yakalandı)",
       "pr": null,
       "onay": null,
-      "notlar": "Godot tarafındaki davranışların (kesme, kapı, yakalama) otomatik testi yok, elle denendi. Eksik: koleksiyon parçası düşmesi, seviye atlayınca gelen ork ejderi. Android'de görülmedi."
+      "notlar": "Godot tarafındaki davranışların (kesme, kapı, yakalama) otomatik testi yok, elle denendi. Düzeltme (GOD-15): kaynak çarpanı ağaç ve taşa da uygulanmıştı; istemcide yalnız altın madenine uygulanır. Eksik: seviye atlayınca gelen ork ejderi. Android'de görülmedi."
+    },
+    {
+      "id": "GOD-15",
+      "baslik": "Godot köyünde pencereler: görevler, koleksiyonlar ve parça düşmesi, günlük ödül, üretim süresi seçimi",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Kurallar 1.4.07 bayt kodundan: GoalsManager (MAX_ACTIVE_GOALS 15) ve Goal* sınıflarının olay koşulları, CollectableManager$/getLoot ve getRealPrice, PopupCollect, IsoEngine/getResourceMultiplier (yalnız altın). Pencerelerin içeriğini sunucu hazırlar (oyun/pencereler.py), Godot hepsini aynı kartlarla çizer. Masaüstü Godot'ta denendi: görev ödülü alındı (altın +10), koleksiyon takas edildi.",
+      "test": "tests/test_hedefler.py (21 bozmanın 21'i yakalandı; biri test güçlendirilince)",
+      "pr": null,
+      "onay": null,
+      "notlar": "İstemciden bilerek ayrılan yer: görev ilerlemesi kayıtta kalır (istemcide her açılışta sıfırlanırdı). Üretim penceresi haritadan açılırken ve Android'de görülmedi."
     }
   ]
 }
