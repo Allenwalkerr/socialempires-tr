@@ -12,14 +12,16 @@ Durum işaretleri: ✔ çalıştırıldı, ◐ dolaylı, ? doğrulanmadı.
 - ✔ `jest` denetimi 1280x800, 2560x1600, 1920x1200 ve çentikli 2400x1080'de hatasız.
 - Bilinen: en uzak ölçekte harita kenarının dışı düz yeşildir; gövdesi hareket eden çok büyük birlikler (ejderha) tek kareye göre sıralanır.
 - ✔ APK derlendi, imzalandı, Android 11 emülatörüne kuruldu ve açıldı.
-- **Açık hata:** emülatörde efektler açıkken köy kıpkırmızı. Tahmin: sürücü, gölgelendiricideki `vec3`+`float` dizilişini
-  kaydırıyor. `dunya.gdshader` ve `ana.gd` dörtlü gruplara çevrildi; **? bu son hâl henüz hiç çalıştırılmadı.**
+- ✔ Kırmızı köyün nedeni bulundu: Android 11 emülatöründe `fragment()` malzemenin sayı bloğu yerine tuval matrisini okuyor.
+  Önceki tahmin (`vec3`+`float` dizilişi) yanlıştı; dörtlü gruplar kırmızıyı efektleri kapatarak gizlemişti (gece de gündüz
+  gibiydi). Sayılar artık genel ayar, `vertex()`'te okunuyor. Emülatörde görüldü: bulut, sabah, gün batımı, gece, pencereler.
+- **Açık:** emülatörde gece meşalelerin yere düşen ışığı masaüstündekinden zayıf ya da yok; nedeni bulunmadı.
 - ? Gerçek tablette denenmedi, FPS ölçülmedi.
 
 ## Sıradaki adım
 
 1. Masaüstünde dört vaktin resmini çek, öncekilerle aynı mı bak (`resim` kipi).
-2. x86_64 APK ile emülatörde kırmızılık gitti mi bak; gitmediyse tek tek değişken eleyerek bul.
+2. Birleşik x86_64 APK ile emülatörde dört vakti, yere düşen ışığı, iki parmağı, ana ekrana çıkıp dönmeyi dene.
    Yerelde KVM yok: `ANDROID_I_WANT_MY_TCG=yes emulator -accel off`, IPv6 olmadığı için `ADB_SERVER_SOCKET=localabstract:adbgd`,
    sonra `adb connect 127.0.0.1:5555`. Açılış 3 dk, uygulamanın köyü çizmesi 2-4 dk sürer.
 3. arm64+armv7 APK'yı yeniden derle; APK, kurulum adımları, film ve yan yana resmi sahibine ver.

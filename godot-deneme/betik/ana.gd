@@ -25,7 +25,6 @@ var birlikler: Array[Birlik] = []
 var sira_bozuk := true
 var siralama_sayisi := 0
 var isiklar: Array[Dictionary] = []
-var hale_malzemesi: ShaderMaterial
 var isik_dunyasi: SubViewport
 var dunya: Node2D
 var ust: Node2D
@@ -200,7 +199,6 @@ func _yapilari_kur() -> void:
 func _isiklari_kur() -> void:
 	var g := ShaderMaterial.new()
 	g.shader = load("res://golge/hale.gdshader")
-	hale_malzemesi = g.duplicate()
 	var beyaz := ImageTexture.create_from_image(Image.create_from_data(1, 1, false, Image.FORMAT_RGB8, PackedByteArray([255, 255, 255])))
 	for sira_no in koy.nesne.size():
 		var n: Dictionary = koy.nesne[sira_no]
@@ -220,7 +218,7 @@ func _isiklari_kur() -> void:
 			# parıltı: ışığın kendisinin çevresindeki hafif hale
 			var h := Sprite2D.new()
 			h.texture = beyaz
-			h.material = hale_malzemesi
+			h.material = g
 			h.position = Vector2(i[0], i[1])
 			h.scale = Vector2.ONE * ((170.0 if ates else 58.0) * (0.5 + 0.5 * float(i[2])))
 			h.modulate = Color(1.0, 0.55, 0.18, 0.55) if ates else Color(1.0, 0.72, 0.36, 0.34)
@@ -255,8 +253,6 @@ func _process(delta: float) -> void:
 			kareyi_koy(h.cizim, koy.cerceve[h.ad][k])
 	_birlikleri_sirala()
 	if efekt > 0.0:
-		for m in malzemeler:
-			m.set_shader_parameter("hava", Vector4(durum[4], zaman * 0.0050, zaman * 0.0026, 0.0))
 		var gece: bool = durum[3] > 0.01
 		for i in isiklar:
 			if i.ates and gece and gorunen.has_point(i.isik.position):
@@ -314,8 +310,6 @@ func _gorunumu_kur() -> void:
 func _boyut() -> void:
 	var b := get_viewport_rect().size
 	isik_dunyasi.size = Vector2i(b / 4.0).max(Vector2i(8, 8))
-	for m in malzemeler:
-		m.set_shader_parameter("ekran", Vector4(b.x, b.y, efekt, 0.0))
 	arayuz.boyut(b)
 
 
@@ -456,7 +450,7 @@ func _seciliyi_izle() -> void:
 		if i == 0:
 			kutu = get_canvas_transform() * s.get_global_transform() * Rect2(s.offset, s.region_rect.size)
 	# kenar uzaktan da ekranda görünür kalınlıkta; sayfadaki 8 piksellik payı aşmaz
-	secili.kenarlar[0].material.set_shader_parameter("kalin", clampf(3.5 * arayuz.kat * 2.0 / olcek, 3.0, 7.5))
+	secili.kenarlar[0].material.set_shader_parameter("kalinlik", Vector4(clampf(3.5 * arayuz.kat * 2.0 / olcek, 3.0, 7.5), 0.0, 0.0, 0.0))
 	arayuz.etiketi_koy(Vector2(kutu.get_center().x, kutu.position.y), kutu)
 
 
@@ -502,14 +496,12 @@ func efektleri_ac(acik: bool, sure := 0.5) -> void:
 func _efektleri_uygula() -> void:
 	var o: Color = durum[0]
 	var g: Color = durum[1]
-	var b := get_viewport_rect().size
-	for m in malzemeler:
-		m.set_shader_parameter("ortam", Vector4(o.r, o.g, o.b, durum[2]))
-		m.set_shader_parameter("golge_rengi", Vector4(g.r, g.g, g.b, durum[3]))
-		m.set_shader_parameter("ekran", Vector4(b.x, b.y, efekt, 0.0))
-	hale_malzemesi.set_shader_parameter("guc", durum[5] * efekt)
+	RenderingServer.global_shader_parameter_set("koy_ortam", Vector4(o.r, o.g, o.b, durum[2]))
+	RenderingServer.global_shader_parameter_set("koy_golge", Vector4(g.r, g.g, g.b, durum[3]))
+	RenderingServer.global_shader_parameter_set("koy_ayar", Vector4(durum[4], efekt, 0.0, 0.0))
 	for i in isiklar:
 		i.hale.visible = durum[5] * efekt > 0.01
+		i.hale.self_modulate.a = durum[5] * efekt
 	isik_dunyasi.render_target_update_mode = SubViewport.UPDATE_ALWAYS if durum[3] * efekt > 0.01 else SubViewport.UPDATE_DISABLED
 	var z := Color(0.4, 0.6117647, 0.17254902)
 	RenderingServer.set_default_clear_color(z.lerp(z * o * Color(g.r, g.g, g.b).lerp(Color.WHITE, 0.75), efekt))
