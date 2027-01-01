@@ -77,6 +77,9 @@ fi
 if [ "$SURUCU" = vulkan ]; then
   koy_gunlugu() { timeout 30 adb logcat -d -s godot:V; }
   adim "Godot köyü"
+  # Android'in soruları (bildirim izni, tam ekran açıklaması) düğmenin üstüne gelmesin
+  timeout 20 adb shell pm grant "$PAKET" android.permission.POST_NOTIFICATIONS
+  timeout 20 adb shell settings put secure immersive_mode_confirmations confirmed
   timeout 20 adb shell am force-stop "$PAKET"; timeout 20 adb logcat -c
   timeout 60 adb shell am start -W -n "$PAKET/.AnaEtkinlik" || exit 1
   bekle 240 "Sunucu hazir" || dus "sunucu açılmadı"
