@@ -20,6 +20,7 @@ import os
 import threading
 from datetime import datetime, timedelta
 
+from oyun.dosya import atomik_yaz
 from oyun.yollar import SAVES_DIR
 
 BASLANGIC = 1500.0
@@ -75,10 +76,7 @@ def _oku():
 
 def _yaz(veri):
     os.makedirs(SAVES_DIR, exist_ok=True)
-    gecici = _dosya() + ".tmp"
-    with open(gecici, "w", encoding="utf-8") as f:
-        json.dump(veri, f, ensure_ascii=False)
-    os.replace(gecici, _dosya())
+    atomik_yaz(_dosya(), json.dumps(veri, ensure_ascii=False))
 
 
 def _bot_puani(hafta_id, uid, reyting):

@@ -5,13 +5,13 @@ import json
 import os
 import random
 import re
-import shutil
 import threading
 import uuid
 
 from werkzeug.utils import safe_join, secure_filename
 
 from oyun import denge
+from oyun.dosya import atomik_kopyala, atomik_yaz
 from oyun.ekonomi import timestamp_now
 from oyun.kayit_semasi import eksikleri_tamamla, guvence_hatalari
 from oyun.surum import ESKI_ISTEMCI_SURUMLERI, migrate_loaded_save, version_code
@@ -137,7 +137,7 @@ def _baki_geri_koy(yol, baktan):
     *.save.json'a baktığı için imparatorluk listeden düşerdi (#45 incelemesi). .bak canlı adına kopyalanır."""
     if baktan and not os.path.exists(yol) and os.path.exists(yol + ".bak"):
         try:
-            shutil.copyfile(yol + ".bak", yol)
+            atomik_kopyala(yol + ".bak", yol)
         except OSError as hata:
             print(f" ! .bak geri konamadi ({hata})")
 
@@ -196,9 +196,7 @@ def goc_oncesi_yedek(save: dict):
         return hedef
     try:
         os.makedirs(BACKUP_DIR, exist_ok=True)
-        with open(hedef + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(save, f, ensure_ascii=False, separators=(",", ":"))
-        os.replace(hedef + ".tmp", hedef)
+        atomik_yaz(hedef, json.dumps(save, ensure_ascii=False, separators=(",", ":")))
     except OSError as hata:
         print(f" ! Goc oncesi yedek alinamadi ({hedef}): {hata}")
         return None
@@ -482,32 +480,21 @@ def save_session(USERID: str):
     if not yol:
         print(" ! Gecersiz kayit yolu")
         return
-    gecici = yol + ".tmp"
     print(f" * Saving village at {file}... ", end='')
 
     with save_lock:
         village = session(USERID)
         try:
-            with open(gecici, "w", encoding="utf-8") as f:
-                # Girintisiz: dosya ~5 kat küçük; bot dünyası her dakika yazdığından tablette pil/depolama için önemli
-                json.dump(village, f, ensure_ascii=False, separators=(",", ":"))
-                f.flush()
-                os.fsync(f.fileno())
-
+            # Girintisiz: dosya ~5 kat küçük; bot dünyası her dakika yazdığından tablette pil/depolama için önemli
+            yeni = json.dumps(village, ensure_ascii=False, separators=(",", ":"))
             if os.path.exists(yol):
                 try:
                     # Kopya (taşıma değil): iki adım arasında süreç ölürse canlı kayıt yine yerinde kalır
-                    shutil.copyfile(yol, yol + ".bak")
+                    atomik_kopyala(yol, yol + ".bak")
                 except OSError:
                     pass  # yedek alınamasa da asıl kayıt yazılsın
-
-            os.replace(gecici, yol)
+            atomik_yaz(yol, yeni)
         except OSError as hata:
             print(f"HATA: {hata}")
-            try:
-                if os.path.exists(gecici):
-                    os.remove(gecici)
-            except OSError:
-                pass
             raise
     print("Done.")

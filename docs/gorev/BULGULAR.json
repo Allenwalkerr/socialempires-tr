@@ -3555,6 +3555,19 @@
       "pr": "#101",
       "onay": null,
       "notlar": "Kabul ölçütü, sahibi anahtarı ekleyip iki koşunun özeti aynı çıkınca ölçülmüş olur. Anahtar depoya girmez."
+    },
+    {
+      "id": "KYG-",
+      "baslik": "Kayıt yazımı tek yerde, atomik ve kalıcı (B2)",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "duzeltildi",
+      "isaret": "✔",
+      "kanit": "save_session klasör fsync'i yapmıyor, .bak doğrudan üstüne yazılıyordu; elo, turnuva, yokken ve ayarlar hiç fsync yapmıyordu; yarım kalan günlük yedek var sayılıp o gün yeniden alınmıyordu. Hepsi oyun/dosya.py atomik_yaz'a bağlandı. Ölçüm 1.1.2027: yazan süreç rastgele anda 1.000 kez öldürüldü, 0 bozuk kayıt, yazıldı denen hiçbir kayıt kaybolmadı; ayrıca her disk adımında tek tek öldürüldü.",
+      "test": "tests/test_dosya.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Süreci öldürmek elektrik kesintisini sınamaz; onun için yalnızca adımların sırası denetlenir. Klasör fsync'inin süresi tablette ölçülmedi; derleme makinesinde fark ölçülemeyecek kadar küçük (0,49 / 0,41 ms, 200 KB)."
     }
   ]
 }

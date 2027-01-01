@@ -31,6 +31,7 @@ from datetime import datetime
 
 from oyun import yollar  # gunluk ozet() içinde: oyun.diyar → oyun.sunucu döngüsü (S-46, #62 sinama)
 from oyun.config import get_item_from_id
+from oyun.dosya import atomik_yaz
 from oyun.takvim import TURKIYE
 
 ESIK = 15 * 60
@@ -80,11 +81,8 @@ def etkinlik_kaydet(uid, zaman):
         if zaman - _yazilan.get(uid, 0) < YAZMA_ARALIGI:
             return
         _yazilan[uid] = zaman
-        gecici = _dosya() + ".gecici"
         try:
-            with open(gecici, "w", encoding="utf-8") as f:
-                json.dump(bellek, f)
-            os.replace(gecici, _dosya())
+            atomik_yaz(_dosya(), json.dumps(bellek))
         except OSError as hata:
             print(f" ! {DOSYA_ADI} yazilamadi: {hata}")
 

@@ -11,6 +11,7 @@ import threading
 import time
 from datetime import date
 
+from oyun.dosya import atomik_kopyala
 from oyun.yollar import SAVES_DIR
 from oyun.kayit import all_saves_userid
 
@@ -34,7 +35,7 @@ def gunluk_yedek_al():
         hedef = os.path.join(klasor, f"{uid}.save.json")
         if os.path.exists(kaynak) and not os.path.exists(hedef):
             try:
-                shutil.copyfile(kaynak, hedef)  # copy2 değil: Android öznitelik kopyalamayı reddeder
+                atomik_kopyala(kaynak, hedef)  # yarım kalsaydı o gün yeniden denenmezdi: dosya var sayılırdı
                 alinan += 1
             except OSError as hata:
                 print(f" ! Yedek alinamadi ({uid}): {hata}")

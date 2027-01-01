@@ -18,6 +18,7 @@ import uuid
 
 from oyun import elo
 from oyun.config import get_game_config, get_item_from_id
+from oyun.dosya import atomik_yaz
 from oyun.ekonomi import timestamp_now
 from oyun.komutlar import depo_ekle
 from oyun.kayit import all_saves_userid, save_lock, save_session, session
@@ -51,10 +52,7 @@ def _hepsi():
 
 def _kaydet():
     os.makedirs(SAVES_DIR, exist_ok=True)
-    gecici = _dosya() + ".tmp"
-    with open(gecici, "w", encoding="utf-8") as f:
-        json.dump(_hepsi(), f, ensure_ascii=False)
-    os.replace(gecici, _dosya())
+    atomik_yaz(_dosya(), json.dumps(_hepsi(), ensure_ascii=False))
 
 
 def sifirla():
