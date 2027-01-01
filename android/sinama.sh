@@ -62,6 +62,8 @@ kod=$(curl -s --max-time 60 -o /dev/null -w "%{http_code}" "http://127.0.0.1:505
 pid=$(timeout 20 adb shell pidof "$PAKET" | tr -d '\r') || true
 [ -n "$pid" ] || { echo "Uygulama kapanmış"; exit 1; }
 
+[ "${KOL:-}" = telefon-olur ] && adb emu kill && sleep 5
+[ "${KOL:-}" = uygulama-olur ] && (sleep 25; adb shell am force-stop "$PAKET") &
 adim "WebView'a DevTools ile bağlanılıyor (pid $pid)"
 # Node'un kendi beklemeleri 600 sn'yi aşabiliyor; öldürülürse tanı çıktısı kaybolur
 timeout 1200 node "$(dirname "$0")/sinama_oyun.js" "$PAKET" "$OYUN_EKRANI"
