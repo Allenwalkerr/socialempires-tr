@@ -5,19 +5,25 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.pm.ApplicationInfo;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.util.Base64;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.PixelCopy;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -40,6 +46,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.SecureRandom;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Oyunun Python sunucusunu (oyun/sunucu.py) uygulamanın içinde açar ve oyun sayfasını tam ekran gösterir.
@@ -139,8 +147,41 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setCookie(ADRES, "se_uygulama=" + JETON + "; Path=/; HttpOnly; SameSite=Strict");
         CookieManager.getInstance().flush();
         webAyarla();
+        if (sinama) {
+            web.addJavascriptInterface(new SinamaEkrani(), "SinamaEkrani");
+        }
         sunucuyuAc();
         hazirOluncaAc();
+    }
+
+    /** CI sınaması: pencerenin gerçekten ekrana çizilmiş pikselleri. DevTools'un ekran görüntüsü tuvalleri içermez (S-106). */
+    private final class SinamaEkrani {
+        /** İstenen dikdörtgenin PNG'si (base64); alınamazsa "HATA ..." */
+        @JavascriptInterface
+        @TargetApi(26)
+        public String cek(int sol, int ust, int sag, int alt) {
+            HandlerThread is = new HandlerThread("sinama-ekrani");
+            is.start();
+            try {
+                Bitmap resim = Bitmap.createBitmap(sag - sol, alt - ust, Bitmap.Config.ARGB_8888);
+                CountDownLatch bitti = new CountDownLatch(1);
+                int[] sonuc = {-1};
+                PixelCopy.request(getWindow(), new Rect(sol, ust, sag, alt), resim, s -> {
+                    sonuc[0] = s;
+                    bitti.countDown();
+                }, new Handler(is.getLooper()));
+                if (!bitti.await(20, TimeUnit.SECONDS) || sonuc[0] != PixelCopy.SUCCESS) {
+                    return "HATA PixelCopy " + sonuc[0];
+                }
+                ByteArrayOutputStream png = new ByteArrayOutputStream();
+                resim.compress(Bitmap.CompressFormat.PNG, 100, png);
+                return Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP);
+            } catch (InterruptedException | IllegalArgumentException h) {
+                return "HATA " + h;
+            } finally {
+                is.quitSafely();
+            }
+        }
     }
 
     private void webAyarla() {
