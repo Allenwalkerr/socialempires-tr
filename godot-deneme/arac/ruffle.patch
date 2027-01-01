@@ -1,0 +1,127 @@
+--- a/core/src/display_object.rs
++++ b/core/src/display_object.rs
+@@ -37,7 +37,7 @@
+ mod interactive;
+ mod loader_display;
+ mod morph_shape;
+-mod movie_clip;
++pub mod movie_clip;
+ mod stage;
+ mod text;
+ mod text_line;
+--- a/core/src/player.rs
++++ b/core/src/player.rs
+@@ -2266,6 +2266,113 @@
+         }
+     }
+ 
++    pub fn deneme_dok(&mut self) -> String {
++        use crate::display_object::BoundsMode;
++        fn yaz<'gc>(o: DisplayObject<'gc>, d: &mut String, derin: usize) {
++            use std::fmt::Write;
++            let b = o.base();
++            let m = b.matrix();
++            let r = o.local_bounds(BoundsMode::Engine);
++            let ct = b.color_transform();
++            let (tur, sinif, kare, top) = match o {
++                DisplayObject::MovieClip(c) => ("film", c.avm2_class().map(|c| c.name().to_qualified_name_no_mc().to_string()), c.current_frame(), c.header_frames()),
++                DisplayObject::Bitmap(c) => ("bitmap", c.avm2_bitmap_class().map(|c| c.name().to_qualified_name_no_mc().to_string()), c.bitmap_width(), c.bitmap_height()),
++                DisplayObject::Graphic(_) => ("cizim", None, 0, 0),
++                DisplayObject::EditText(_) => ("yazi", None, 0, 0),
++                DisplayObject::LoaderDisplay(_) => ("yukleyici", None, 0, 0),
++                _ => ("baska", None, 0, 0),
++            };
++            let _ = write!(d, "{{\"t\":\"{tur}\",\"c\":{:?},\"id\":{},\"ad\":{:?},\"u\":{:?},\"m\":[{},{},{},{},{},{}],\"k\":{kare},\"n\":{top},\"g\":{},\"b\":[{},{},{},{}],\"renk\":[{},{},{},{},{},{},{},{}],\"cd\":{},\"f\":{:?},\"bm\":{:?},\"a\":[",
++                sinif.unwrap_or_default(), o.id(), o.name().map(|n| n.to_string()).unwrap_or_default(), o.movie().url(),
++                m.a, m.b, m.c, m.d, m.tx.to_pixels(), m.ty.to_pixels(), o.visible(),
++                r.x_min.to_pixels(), r.y_min.to_pixels(), r.x_max.to_pixels(), r.y_max.to_pixels(),
++                ct.r_multiply, ct.g_multiply, ct.b_multiply, ct.a_multiply, ct.r_add, ct.g_add, ct.b_add, ct.a_add,
++                o.clip_depth(), format!("{:?}", o.filters().len()), format!("{:?}", o.blend_mode()));
++            if let Some(k) = o.as_container() && derin < 40 {
++                for (n, c) in k.iter_render_list().enumerate() {
++                    if n > 0 { d.push(','); }
++                    yaz(c, d, derin + 1);
++                }
++            }
++            d.push_str("]}\n");
++        }
++        self.mutate_with_update_context(|c| { let mut d = String::new(); yaz(c.stage.into(), &mut d, 0); d })
++    }
++
++    pub fn deneme_ciz(&mut self, yol: &str, olcek: f64) -> Option<(Vec<u8>, f64, f64, u32, u32)> {
++        use crate::bitmap::{bitmap_data::{BitmapData, IBitmapDrawable}, operations};
++        use crate::display_object::BoundsMode;
++        self.mutate_with_update_context(|c| {
++            let o = Self::deneme_bul(c, yol)?;
++            let r = o.bounds_with_transform(&Matrix::IDENTITY, BoundsMode::Engine);
++            let (x, y) = ((r.x_min.to_pixels()).floor() - 2.0, (r.y_min.to_pixels()).floor() - 2.0);
++            let en = ((r.x_max.to_pixels() + 2.0 - x) * olcek).ceil().clamp(1.0, 6000.0) as u32;
++            let boy = ((r.y_max.to_pixels() + 2.0 - y) * olcek).ceil().clamp(1.0, 6000.0) as u32;
++            let hedef = BitmapData::new(c.gc(), en, boy, true, 0);
++            let s = olcek as f32;
++            let m = Matrix { a: s, b: 0.0, c: 0.0, d: s, tx: Twips::from_pixels(-x * olcek), ty: Twips::from_pixels(-y * olcek) };
++            operations::draw(c, hedef, IBitmapDrawable::DisplayObject(o), ruffle_render::transform::Transform { matrix: m, ..Default::default() },
++                true, swf::BlendMode::Normal, None, StageQuality::Best).ok()?;
++            let ham = hedef.sync(c.renderer);
++            let b = ham.borrow();
++            // düz alfa
++            let mut v = Vec::with_capacity((en * boy * 4) as usize);
++            for p in b.pixels_rgba().chunks_exact(4) {
++                let a = p[3] as u32;
++                let ac = |k: u8| if a == 0 { 0 } else { ((k as u32 * 255 + a / 2) / a).min(255) as u8 };
++                v.extend([ac(p[0]), ac(p[1]), ac(p[2]), p[3]]);
++            }
++            Some((v, x, y, en, boy))
++        })
++    }
++
++    pub fn deneme_kare(&mut self, yol: &str, kare: u16) -> bool {
++        self.mutate_with_update_context(|c| {
++            let Some(DisplayObject::MovieClip(m)) = Self::deneme_bul(c, yol) else { return false };
++            m.goto_frame(c, crate::display_object::movie_clip::GotoInfo { frame: kare, stop_or_play: crate::display_object::movie_clip::StopOrPlay::Stop });
++            true
++        })
++    }
++
++    /// Filmi `kare`ye alır, içindeki bütün küçük filmleri `t` adım ilerletir. Dönen: en uzun iç filmin kare sayısı.
++    pub fn deneme_birlik(&mut self, yol: &str, kare: u16, t: u16) -> u16 {
++        fn ic<'gc>(c: &mut UpdateContext<'gc>, o: DisplayObject<'gc>, t: u16, en: &mut u16) {
++            let Some(k) = o.as_container() else { return };
++            for x in k.iter_render_list().collect::<Vec<_>>() {
++                if let DisplayObject::MovieClip(m) = x {
++                    let n = m.header_frames();
++                    if n > 1 {
++                        *en = (*en).max(n);
++                        m.goto_frame(c, crate::display_object::movie_clip::GotoInfo { frame: t % n + 1, stop_or_play: crate::display_object::movie_clip::StopOrPlay::Stop });
++                    }
++                }
++                ic(c, x, t, en);
++            }
++        }
++        self.mutate_with_update_context(|c| {
++            let Some(o) = Self::deneme_bul(c, yol) else { return 0 };
++            if kare > 0 && let DisplayObject::MovieClip(m) = o {
++                m.goto_frame(c, crate::display_object::movie_clip::GotoInfo { frame: kare, stop_or_play: crate::display_object::movie_clip::StopOrPlay::Stop });
++            }
++            let mut en = 1;
++            ic(c, o, t, &mut en);
++            en
++        })
++    }
++
++    pub fn deneme_gizle(&mut self, yol: &str) -> bool {
++        self.mutate_with_update_context(|c| Self::deneme_bul(c, yol).map(|o| o.set_visible(c, false)).is_some())
++    }
++
++    fn deneme_bul<'gc>(c: &mut UpdateContext<'gc>, yol: &str) -> Option<DisplayObject<'gc>> {
++        let mut o: DisplayObject<'gc> = c.stage.into();
++        for n in yol.split('/').filter(|s| !s.is_empty()) {
++            let n: usize = n.parse().ok()?;
++            o = o.as_container()?.iter_render_list().nth(n)?;
++        }
++        Some(o)
++    }
++
+     /// Runs the closure `f` with an `UpdateContext`.
+     /// This takes cares of populating the `UpdateContext` struct, avoiding borrow issues.
+     pub fn mutate_with_update_context<F, R>(&mut self, f: F) -> R

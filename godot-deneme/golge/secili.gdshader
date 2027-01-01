@@ -1,0 +1,17 @@
+// Dokunulan çizimin çevresine, kendi biçiminden çıkan parlak kenar.
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform vec4 renk : source_color = vec4(1.0, 0.92, 0.45, 1.0);
+uniform float kalin = 5.0;
+
+void fragment() {
+	float a = texture(TEXTURE, UV).a;
+	float k = 0.0;
+	for (int i = 0; i < 12; i++) {
+		float t = float(i) * 0.5235988;
+		k = max(k, texture(TEXTURE, UV + vec2(cos(t), sin(t)) * TEXTURE_PIXEL_SIZE * kalin).a);
+	}
+	float nabiz = 0.75 + 0.25 * sin(TIME * 5.0);
+	COLOR = vec4(renk.rgb + 0.1 * nabiz, max(k * nabiz * (1.0 - a), a * 0.14 * nabiz));
+}

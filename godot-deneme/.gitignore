@@ -1,0 +1,12 @@
+# Oyunun çizimleri ve üretilenler depoya girmez (README.md: nasıl üretilir)
+varlik/
+.godot/
+*.import
+*.uid
+cikti/
+*.apk
+*.idsig
+*.keystore
+arac/ruffle/
+arac/dokum/target/
+__pycache__/

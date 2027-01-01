@@ -1,0 +1,26 @@
+# Oyunu ekransız bilgisayarda, istenen ekran boyutunda oynatan deneme aracı: mobil/motor ile aynı Ruffle ve aynı ayarlar.
+# Kullanım: docs/YOL_HARITASI_MOBIL.md
+[package]
+name = "se_dokum"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[profile.release]
+opt-level = 3
+debug = false
+
+[dependencies]
+ruffle_common = { path = "../ruffle/core/common" }
+ruffle_core = { path = "../ruffle/core", features = ["audio", "mp3", "lzma", "default_compatibility_rules", "default_font"] }
+ruffle_frontend_utils = { path = "../ruffle/frontend-utils", default-features = false, features = ["fs", "navigator"] }
+ruffle_render = { path = "../ruffle/render" }
+ruffle_render_wgpu = { path = "../ruffle/render/wgpu" }
+async-task = "4.7.1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json = "1"
+tokio = { version = "1.52.3", features = ["rt-multi-thread"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2.5.2"
+wgpu = "30.0.2"
