@@ -12,6 +12,7 @@ var boyut := Vector2i.ONE # kapladığı kareler: (tx, ty) ve ondan geriye
 var mesgul := 0 # 1: asker eğitiyor, 2: yapımı sürüyor
 var konak := false
 var yonler := 1
+var yukseltme: Variant # [yeni no, bedel, kaynak, en düşük seviye, tür] ya da null
 var _geri := 0.0 # tarla haritanın en altındadır
 var simge: Figur
 var _kaynak := 0
@@ -30,6 +31,7 @@ func basla(e: Array, t: Array) -> void:
 	_geri = float(t[6])
 	yonler = int(t[9])
 	konak = t[10]
+	yukseltme = t[11]
 	if float(t[6]) < 0.0:
 		_yukseklik = 0.5
 	guncelle(e)

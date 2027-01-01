@@ -51,7 +51,12 @@ signal ulasilamadi
 
 ## Komutları sırayla yollar; yanıt gelmezse aynı paket yeniden denenir, hiçbir işlem kaybolmaz ve iki kez yapılmaz.
 func komut(ad: String, degerler: Array) -> void:
-	_bekleyen.append({"cmd": ad, "args": degerler})
+	komutlar([{"cmd": ad, "args": degerler}])
+
+
+## Hepsi aynı pakette gider: biri uygulanıp öteki uygulanmamış olmaz.
+func komutlar(yeni: Array) -> void:
+	_bekleyen.append_array(yeni)
 	if _yolluyor:
 		return
 	_yolluyor = true

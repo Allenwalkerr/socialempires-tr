@@ -27,6 +27,7 @@ CIZIM_DIR = os.path.join(INDIRILEN_DIR, "godot-cizim-%d" % PAKET_SURUMU)
 # İstemcinin kendi SWF'sindeki simgeler; adı olmayanlar içinde durdukları parçalardan bulunur. Seçili yapının menüsünde
 # (menuTools) satış yoktur: 1.4.07'de satış depodan yapılır.
 ARAYUZ = {"IconCollect": (), "IconResourcesMC": (), "BotonMove_MC": (), "BotonFlip_MC": (),
+          "BotonSell_MC": (),  # adı satış, resmi ve işi yükseltme (AbstractEpIsoElement/initBasicButtons @149-178: upgradeItem)
           "BotonDepo": ("EP_House_MC", "menuTools", "btPutInStorage")}
 TARLA = "122"  # Constants.SUBCATFUNC_BUILDING_FARM: assignZIndex tarlayı 20000 geriye alır
 ARAZI = 1000  # Expandable Land; 1001... kutup, çöl gibi öbür zeminler (haritanın "skin" alanı)
@@ -144,8 +145,10 @@ def ic_kare(esya, bina, sosyal, simdi, degiskenler=()):
     return 1
 
 
-# Oyunun kendi yazıları (Language sabitleri ALERT_CANT_MOVE_TRAINING, ALERT_CANT_STORE_TRAINING, ALERT_TOWNHALL_STORAGE)
-YAZILAR = {"egitimde_tasinmaz": 1630, "egitimde_kalkmaz": 1632, "konak_kalkmaz": 1784}
+# Oyunun kendi yazıları (Language sabitleri ALERT_CANT_MOVE_TRAINING, ALERT_CANT_STORE_TRAINING, ALERT_TOWNHALL_STORAGE,
+# AVISO_NIVEL_MEJORAR, INFO_*_PLURAL)
+YAZILAR = {"egitimde_tasinmaz": 1630, "egitimde_kalkmaz": 1632, "konak_kalkmaz": 1784, "seviye_yetmez": 161,
+           "g": 311, "f": 313, "w": 315, "s": 317, "c": 319}
 KONAK = "135"  # SUBCATFUNC_BUILDING_TOWNHALL
 
 
@@ -159,9 +162,17 @@ def mesgul(esya, kuyruklar):
     return 2 if ozellik.get("si") is not None else 0
 
 
+def yukseltme(bina, binalar):
+    """[yeni binanın numarası, bedeli, kaynağı, en düşük seviye, tür] ya da None. IsoBuilding/getUpgradeBuilding: upgrades_to > 0;
+    bedel yeni binanın tam bedelidir (IsoEngine/getDifferenceCost)."""
+    yeni = binalar.get(str(bina.get("upgrades_to") or 0)) if bina["type"] == "b" and int(bina.get("upgrades_to") or 0) > 0 else None
+    return yeni and [int(yeni["id"]), int(yeni["cost"] or 0), yeni["cost_type"], int(yeni["min_level"] or 0), yeni["type"]]
+
+
 def koy_bilgisi(kayit, harita_no=0):
     """Köyün görünmesi için gerekenler. esya: [id, x, y, yön, iç kare, hazır olma anı, içindeki birim, hazırken iç kare,
-    meşgul]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı]}."""
+    meşgul]; tanim: {id: [çizim, ad, tür, en, boy, hız, sıra payı, kaynak karesi, hasat odunu, yön sayısı, konak mı,
+    yükseltme]}."""
     harita = kayit["maps"][harita_no]
     ayar = get_client_game_config(OYUN_DILI)
     binalar = {i["id"]: i for i in ayar["items"]}
@@ -178,7 +189,8 @@ def koy_bilgisi(kayit, harita_no=0):
         i = binalar[kimlik]
         tanim[kimlik] = [i["img_name"], i["name"], i["type"], int(i["width"]), int(i["height"]), float(i["velocity"] or 0),
                          -20000 if i["subcat_functional"] == TARLA else 0, KAYNAK_KARESI.get(i.get("collect_type"), 0),
-                         hasat_odunu(i), max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK]
+                         hasat_odunu(i), max(1, int(i["max_frame"] or 1)), i["subcat_functional"] == KONAK,
+                         yukseltme(i, binalar)]
     metinler = {int(m["id"]): m["text"] for m in ayar["localization_strings"]}
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
@@ -224,4 +236,4 @@ def godot_komut():
     with save_lock:
         command(uid, veri)
         koy = koy_bilgisi(kayit)
-        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "simdi")}
+        return {k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi")}

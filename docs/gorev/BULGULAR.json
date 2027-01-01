@@ -643,6 +643,19 @@
       "pr": null,
       "onay": null,
       "notlar": "DNT-27'nin bedel kısmı çürütüldü. Oyunun içinde (Ruffle) ekran ve kayıt yan yana denenmedi."
+    },
+    {
+      "id": "GOD-08",
+      "baslik": "Godot köyünde yükseltme: bedel düğmenin altında, seviye ve kaynak denetimi (G2)",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Sur IV (195) Sur V (196) oldu: 225 taş gitti, eskisinin iadesi 5 taş geldi. Kural: IsoBuilding/upgrade, getUpgradeBuilding, IsoEngine/getDifferenceCost.",
+      "test": "tests/test_godot.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "İçinde birlik olan ya da asker eğiten yapı yükseltilmez (istemci içindekileri siler). İşçili tarla da bu yüzden yükseltilemiyor; istemcinin ne yaptığı okunmadı."
     }
   ]
 }

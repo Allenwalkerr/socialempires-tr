@@ -154,33 +154,46 @@ func _diz() -> void:
 	izgara.update()
 	var L := []
 	for e: Array in veri.esya:
-		var t: Array = veri.tanim[str(int(e[0]))]
-		var c: Cizim = cizimler[t[0]]
-		if c == null or t[2] == "t" or str(int(e[0])) == veri.arazi:
-			continue
-		var birlik: bool = t[2] == "u"
-		var f: Figur = Birlik.new() if birlik else Yapi.new()
-		f.isim = t[1]
-		f.kur(c, 0 if birlik else int(e[3]), 0 if birlik else int(e[4]))
-		f.position = yer(e[1], e[2])
-		if birlik:
-			f.position.y -= 27.0
-			(f as Birlik).basla(self, Vector2(e[1], e[2]), float(t[5]))
-		else:
-			f.yapi_kaymasi()
-			(f as Yapi).basla(e, t)
-			yapilar.append(f)
-		var z := 20000.0 + 100.0 * (float(e[1]) + float(e[2]) - float(t[3])) if birlik else (f as Yapi).sirasi()
-		L.append([z, L.size(), f])
-		f.sira = z
-		if birlik:
-			dolu.get_or_add(Vector2i(int(e[1]), int(e[2])), f)
-		else:
-			_kapla(f as Yapi, true)
+		var f := _figur_yap(e)
+		if f:
+			L.append([f.sira, L.size(), f])
 	L.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0] or (p[0] == q[0] and p[1] < q[1]))
 	for x: Array in L:
 		figurler.append(x[2])
 		dunya.add_child(x[2])
+
+
+func _figur_yap(e: Array) -> Figur:
+	var t: Array = veri.tanim[str(int(e[0]))]
+	var c: Cizim = cizimler.get(t[0])
+	if c == null or t[2] == "t" or str(int(e[0])) == veri.arazi:
+		return null
+	var birlik: bool = t[2] == "u"
+	var f: Figur = Birlik.new() if birlik else Yapi.new()
+	f.isim = t[1]
+	f.kur(c, 0 if birlik else int(e[3]), 0 if birlik else int(e[4]))
+	f.position = yer(e[1], e[2])
+	if birlik:
+		f.position.y -= 27.0
+		f.sira = 20000.0 + 100.0 * (float(e[1]) + float(e[2]) - float(t[3]))
+		(f as Birlik).basla(self, Vector2(e[1], e[2]), float(t[5]))
+		dolu.get_or_add(Vector2i(int(e[1]), int(e[2])), f)
+	else:
+		f.yapi_kaymasi()
+		(f as Yapi).basla(e, t)
+		f.sira = (f as Yapi).sirasi()
+		yapilar.append(f)
+		_kapla(f as Yapi, true)
+	return f
+
+
+func _kaldir(y: Yapi) -> void:
+	_kapla(y, false)
+	figurler.erase(y)
+	yapilar.erase(y)
+	if secili == y:
+		_secimi_kaldir()
+	y.queue_free()
 
 
 func _kapla(y: Yapi, kaplar: bool) -> void:
@@ -229,15 +242,21 @@ func _kareyi_isle(delta: float) -> void:
 		if g:
 			f.adimla(zaman)
 	if secili:
+		if tasinan == null: # seçilen hafifçe ışır
+			secili.modulate = Color.WHITE * (1.2 + 0.12 * sin(zaman * 5.0))
+			secili.modulate.a = 1.0
 		var r := get_canvas_transform() * secili.sinir()
 		arayuz.etiketi_koy(Vector2(r.get_center().x, r.position.y), r)
 
 
 ## Sırası değişen figürü yerine taşır (istemci de yürürken her karede yeniden dizer: IsoUnit/updateMove).
 func siraya_koy(f: Figur, z: float) -> void:
-	if f.sira == z:
+	if f.sira == z and f.is_inside_tree():
 		return
-	figurler.remove_at(figurler.find(f))
+	if f.is_inside_tree():
+		figurler.remove_at(figurler.find(f))
+	else:
+		dunya.add_child(f)
 	f.sira = z
 	var a := 0
 	var b := figurler.size()
@@ -361,12 +380,27 @@ func bul(ekran: Vector2) -> Figur:
 
 
 func sec(ekran: Vector2) -> void:
+	_secimi_kaldir()
 	secili = bul(ekran)
 	if secili is Yapi and (secili as Yapi).simge:
 		topla(secili)
 		secili = null
-	arayuz.goster(secili.isim if secili else "")
-	arayuz.dugmeleri_goster(secili is Yapi)
+	if secili == null:
+		return
+	arayuz.goster(secili.isim)
+	if secili is Yapi:
+		var g: Variant = (secili as Yapi).yukseltme
+		arayuz.dugmeleri_goster(true, "" if g == null else Arayuz.binlik(int(g[1])) + " " + str(veri.yazi.get(g[2], "")))
+	else:
+		arayuz.dugmeleri_goster(false)
+
+
+func _secimi_kaldir() -> void:
+	if secili:
+		secili.modulate = Color.WHITE
+	secili = null
+	arayuz.goster("")
+	arayuz.dugmeleri_goster(false)
 
 
 # --- taşıma, çevirme, depoya kaldırma (istemci AbstractEpIsoElement/moveItem, flipItem, putItemInStorage)
@@ -411,13 +445,33 @@ func islem(ad: String) -> void:
 			if y.birim > 0: # istemci içindekileri de siler; kaybettirmiyoruz
 				arayuz.bildir("İçinde birlik varken depoya kaldırılamaz.", 2.5)
 				return
-			_kapla(y, false)
-			figurler.erase(y)
-			yapilar.erase(y)
-			y.queue_free()
-			sec(Vector2(-1e6, -1e6))
+			_kaldir(y)
 			arayuz.bildir("%s depoya kaldırıldı." % y.isim, 2.5)
 			sunucu.komut("store_item", [y.tx, y.ty, int(veri.kasaba), y.no])
+		"BotonSell_MC":
+			_yukselt(y)
+
+
+## IsoBuilding/upgrade: seviye, sonra bedel denetlenir; eski bina kalkar, yenisi aynı yere bedeliyle alınır.
+func _yukselt(y: Yapi) -> void:
+	var g: Array = y.yukseltme
+	if int(veri.seviye) < int(g[3]):
+		arayuz.bildir(str(veri.yazi.seviye_yetmez).replace("#0#", str(int(g[3]))), 3.0)
+		return
+	if not yeter(int(g[1]), g[2]):
+		arayuz.bildir("Yeterli %s yok." % veri.yazi.get(g[2], "kaynak"), 2.5)
+		return
+	if y.mesgul == 1 or y.birim > 0: # istemci kuyruğu ve içindekileri siler; kaybettirmiyoruz
+		arayuz.bildir("İçinde birlik varken yükseltilemez.", 2.5)
+		return
+	_secimi_kaldir()
+	sunucu.komutlar([{"cmd": "sell", "args": [y.tx, y.ty, y.no, int(veri.kasaba), 0, "UPGR"]},
+		{"cmd": "buy", "args": [int(g[0]), y.tx, y.ty, 1, int(veri.kasaba), 0, 1, g[4]]}])
+
+
+## PlayerStatus/canAfford
+func yeter(bedel: int, tur: String) -> bool:
+	return int(kaynak.get(tur, 0)) >= bedel
 
 
 ## Bütün kareleri açık arazide (Base/onUnownedLand) ve boş (Base/checkOccupiedGrid) olmalı.
@@ -491,7 +545,21 @@ func _yanit(v: Dictionary) -> void:
 	var yeni := {}
 	for e: Array in v.esya:
 		yeni[Vector3i(int(e[0]), int(e[1]), int(e[2]))] = e
-	for y: Yapi in yapilar:
-		var e: Variant = yeni.get(Vector3i(y.no, y.tx, y.ty))
-		if e != null:
-			y.guncelle(e)
+	veri.seviye = v.seviye
+	veri.tanim.merge(v.tanim, true)
+	for y: Yapi in yapilar.duplicate():
+		var k := Vector3i(y.no, y.tx, y.ty)
+		if yeni.has(k):
+			y.guncelle(yeni[k])
+			yeni.erase(k)
+		elif y != tasinan:
+			_kaldir(y)
+	for e: Array in yeni.values(): # yükseltilen, alınan, depodan konan
+		var t: Array = veri.tanim[str(int(e[0]))]
+		if t[2] != "b":
+			continue
+		if cizimler.get(t[0]) == null:
+			await _getir(t[0], [1])
+		var f := _figur_yap(e)
+		if f:
+			siraya_koy(f, f.sira)

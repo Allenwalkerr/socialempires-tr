@@ -70,7 +70,14 @@ func _ready() -> void:
 		koy._parmak(0, son, false)
 		print("hedef ", hedef, " tutuldu ", koy.tasinan == null, " sonra ", [y.no, y.tx, y.ty, y.hal.x])
 		await get_tree().create_timer(1.0).timeout
-		if A.size() > 3:
+		if A.size() > 3 and A[3] == "yukselt":
+			koy.sec(koy.get_canvas_transform() * (y.position - Vector2(0, 30)))
+			await _foto(A[1] + "2.png")
+			print("kaynak ", JSON.stringify(koy.kaynak), " yükseltme ", y.yukseltme, " yapı ", koy.yapilar.size())
+			await _bas(koy.arayuz._dugmeler["BotonSell_MC"][1].position + Vector2(40, -10))
+			await get_tree().create_timer(3.0).timeout
+			print("kaynak ", JSON.stringify(koy.kaynak), " yapı ", koy.yapilar.size(), " orada ", koy.dolu.get(hedef).no)
+		elif A.size() > 3:
 			koy.sec(koy.get_canvas_transform() * (y.position - Vector2(0, 30)))
 			await _bas(koy.arayuz._dugmeler["BotonDepo"][1].position + Vector2(40, -10))
 			await get_tree().create_timer(1.0).timeout

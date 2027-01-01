@@ -4,11 +4,12 @@ extends CanvasLayer
 
 const KAYNAKLAR := {"g": 1, "w": 3, "s": 4, "f": 2, "c": 0} # IconResourcesMC karesi, 0'dan (GameStatic/typeCostToFrame - 1)
 
-const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola"} # oyunun yapı menüsü (menuTools)
+const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDepo": "Depola", "BotonSell_MC": "Yükselt"} # oyunun yapı menüsü (menuTools)
 
 var ana: Node2D
 var _dugmeler := {} # ad -> [Figur, Label]
 var _dugme_acik := false
+var _bedel := ""
 var _sayi := {} # kaynak -> [Label, Figur]
 var fps_y: Label
 var etiket: Label
@@ -128,7 +129,7 @@ func boyut(b: Vector2) -> void:
 		var g := Rect2(DisplayServer.get_display_safe_area())
 		pay = Vector4(g.position.x, g.position.y, b.x - g.end.x, b.y - g.end.y).max(Vector4.ZERO)
 	durum.size = Vector2(b.x, 40 * kat)
-	durum.position = Vector2(0, b.y - pay.w - 160 * kat) # düğmelerin üstü
+	durum.position = Vector2(0, b.y - pay.w - 176 * kat) # düğmelerin üstü
 	var x := 12 * kat + pay.x
 	for k: String in _sayi:
 		var l: Label = _sayi[k][0]
@@ -143,18 +144,20 @@ func boyut(b: Vector2) -> void:
 		f.position = l.position + Vector2(26 * kat, l.size.y / 2.0) - s.get_center() * f.scale.x
 		x += 160 * kat
 	var i := 0
+	var n := _dugmeler.size() - (1 if _bedel == "" else 0) # yükseltme düğmesi sondadır
 	for a: String in _dugmeler: # 64 birim: en az 48 dp
 		var f: Figur = _dugmeler[a][0]
 		var l: Label = _dugmeler[a][1]
 		var s := f.cizim.sinir(f.hal, 0)
 		f.scale = Vector2.ONE * 64 * kat / maxf(s.size.x, s.size.y)
-		var orta := Vector2(b.x / 2.0 + (i - (_dugmeler.size() - 1) / 2.0) * 96 * kat, b.y - pay.w - 66 * kat)
+		var orta := Vector2(b.x / 2.0 + (i - (n - 1) / 2.0) * 112 * kat, b.y - pay.w - 92 * kat)
 		f.position = orta - s.get_center() * f.scale.x
 		l.add_theme_font_override("font", yazi)
 		l.add_theme_font_size_override("font_size", roundi(18 * kat))
 		l.add_theme_constant_override("outline_size", roundi(6 * kat))
-		l.size = Vector2(96, 26) * kat
-		l.position = orta + Vector2(-48, 33) * kat
+		l.add_theme_constant_override("line_spacing", roundi(-8 * kat))
+		l.size = Vector2(112, 26) * kat
+		l.position = orta + Vector2(-56, 33) * kat
 		i += 1
 	fps_y.size = Vector2(114, 34) * kat
 	fps_y.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -183,18 +186,23 @@ func dugmeleri_kur(cizimler: Dictionary) -> void:
 	boyut(get_viewport().get_visible_rect().size)
 
 
-func dugmeleri_goster(acik: bool) -> void:
+## bedel: yükseltmenin bedeli; boşsa yapı yükseltilemez, düğmesi çıkmaz.
+func dugmeleri_goster(acik: bool, bedel := "") -> void:
 	_dugme_acik = acik
+	_bedel = bedel
+	if _dugmeler.has("BotonSell_MC"):
+		_dugmeler["BotonSell_MC"][1].text = DUGMELER["BotonSell_MC"] + "\n" + bedel
 	for a: String in _dugmeler:
 		for d: CanvasItem in _dugmeler[a]:
-			d.visible = acik
+			d.visible = acik and (a != "BotonSell_MC" or bedel != "")
+	boyut(get_viewport().get_visible_rect().size)
 
 
 ## Taşırken yalnız vazgeçme düğmesi kalır.
 func tasima(acik: bool) -> void:
 	for a: String in _dugmeler:
 		for d: CanvasItem in _dugmeler[a]:
-			d.visible = _dugme_acik and (not acik or a == "BotonMove_MC")
+			d.visible = _dugme_acik and (a == "BotonMove_MC" or not acik and (a != "BotonSell_MC" or _bedel != ""))
 	if _dugmeler.has("BotonMove_MC"):
 		_dugmeler["BotonMove_MC"][1].text = "Vazgeç" if acik else DUGMELER["BotonMove_MC"]
 	bildir("Sürükle ya da yeni yerine dokun." if acik else "")
@@ -204,7 +212,7 @@ func tasima(acik: bool) -> void:
 func dugme(nokta: Vector2) -> String:
 	for a: String in _dugmeler:
 		var l: Label = _dugmeler[a][1]
-		if l.visible and Rect2(l.position - Vector2(0, 66 * kat), Vector2(96, 96) * kat).has_point(nokta):
+		if l.visible and Rect2(l.position - Vector2(0, 66 * kat), Vector2(112, 96) * kat).has_point(nokta):
 			return a
 	return ""
 

@@ -156,6 +156,19 @@ class Komut(KomutTesti):
         self.assertEqual([e for e in y["esya"] if e[0] == 129], [])
         self.assertEqual(self.ps["gifts"][129], 1)
 
+    def test_yukselt(self):
+        """Ev I (1) -> Ev II (2): bedel yeni binanın tam bedeli, eskiden iade; yanıt yeni binanın tanımını da taşır."""
+        binalar = {i["id"]: i for i in godot.get_client_game_config("tr")["items"]}
+        g = godot.yukseltme(binalar["1"], binalar)
+        yeni = binalar["2"]
+        self.assertEqual(g, [2, int(yeni["cost"]), yeni["cost_type"], int(yeni["min_level"]), "b"])
+        self.assertIsNone(godot.yukseltme({**binalar["1"], "upgrades_to": "0"}, binalar))
+        self.assertIsNone(godot.yukseltme({**binalar["1"], "type": "u"}, binalar))
+        y = self.yolla(13, ["sell", 10, 10, 1, 0, 0, "UPGR"], ["buy", 2, 10, 10, 1, 0, 0, 1, "b"]).get_json()
+        self.assertEqual(y["kaynak"][yeni["cost_type"]], 1000 + int(binalar["1"]["cost"]) // 20 - g[1])
+        self.assertIn([2, 10, 10, 1], [e[:4] for e in y["esya"]])
+        self.assertEqual(y["tanim"]["2"][0], yeni["img_name"])
+
     def test_form_ile_ve_bozuk_paket_reddedilir(self):
         """Başka bir sayfa form ile komut yollayamaz: yalnızca application/json okunur."""
         self.assertEqual(self.yolla(0, data='{"commands": []}', content_type="text/plain").status_code, 400)
