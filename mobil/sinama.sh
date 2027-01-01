@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Emülatörde kabul kapısı: uygulama kurulur, yeni imparatorluk kurup oyuna girer (Sinama.kt), oyun gerçekten çizilir,
 # dokunuşa yanıt verir ve arka plandan dönünce sürer. Ekran görüntüleri ekran/ klasörüne iner.
-# Kullanım (emülatör açıkken): bash mobil/sinama.sh <hata ayıklama apk'sı> [gl|vulkan] [yayın apk'sı]
+# Kullanım (emülatör açıkken): bash mobil/sinama.sh <hata ayıklama apk'sı> [gl|vulkan] [yayın apk'sı] [sonraki yayın apk'sı]
 # Yayın apk'sı R8 ile küçültülür; oyuncuya giden odur, bu yüzden o da kurulup düğmeye basılarak oyuna girilir.
 set -uo pipefail
-APK="$1"; SURUCU="${2:-gl}"; YAYIN="${3:-}"
+APK="$1"; SURUCU="${2:-gl}"; YAYIN="${3:-}"; YENI="${4:-}"
 PAKET=io.github.lahmacunveayran.socialempires
 EKRAN="ekran-$SURUCU"; mkdir -p "$EKRAN"
 EN_AZ_KENAR=12 # düz renk parçada 1-2, dokulu çimende onlarca
@@ -93,3 +93,16 @@ if [ -z "${tamam:-}" ] || grep -qE "Goruntu bos|Motor hatasi|Motor coktu|FATAL E
   echo "DÜŞTÜ: yayın sürümü oyunu açamadı"; tail -120 gunluk-yayin.txt; exit 1
 fi
 adim "Tamam: yayın sürümü oyunu açtı"
+
+[ -n "$YENI" ] || exit 0
+adim "Güncelleme: aynı anahtarlı yeni sürüm eskisinin üstüne"
+timeout 20 adb shell am force-stop "$PAKET"
+timeout 30 adb root >/dev/null; sleep 3; timeout 30 adb wait-for-device  # yayın sürümünün dosyaları run-as ile okunamaz
+koyler() { timeout 30 adb shell "cd /data/data/$PAKET/files/socialempires/saves && sha256sum *.save.json" | tr -d '\r' | sort; }
+surum() { timeout 20 adb shell dumpsys package "$PAKET" | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1; }
+once=$(koyler); eski=$(surum)
+[ -n "$once" ] || { echo "DÜŞTÜ: güncellemeden önce köy dosyası bulunamadı"; exit 1; }
+timeout 240 adb install -r "$YENI" || { echo "DÜŞTÜ: yeni sürüm eskisinin üstüne kurulamadı"; exit 1; }
+[ "$(surum)" -gt "$eski" ] || { echo "DÜŞTÜ: sürüm numarası artmadı"; exit 1; }
+[ "$(koyler)" = "$once" ] || { echo "DÜŞTÜ: güncelleme köy dosyalarını değiştirdi"; koyler; exit 1; }
+adim "Tamam: $(echo "$once" | wc -l) köy dosyasının SHA-256 özeti güncellemeden önce ve sonra aynı ($eski → $(surum))"
