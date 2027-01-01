@@ -88,9 +88,12 @@ jobs:
           export SE_SURUM="${GITHUB_SHA::7}"
           gradle -p mobil :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace
           mkdir dist sinama
-          cp mobil/app/build/outputs/apk/release/app-release.apk "dist/SocialEmpires-mobil-${SE_SURUM}.apk"
+          cp mobil/app/build/outputs/apk/release/app-release.apk "dist/SocialEmpires-mobil-${SE_SURUM}-gecici-imza.apk"
           cp mobil/app/build/outputs/apk/debug/app-debug.apk sinama/mobil-sinama.apk
           cp mobil/app/build/outputs/apk/release/app-release.apk sinama/mobil-yayin.apk
+          # Aynı anahtarla imzalı bir sonraki sürüm: üstüne kurulunca köyün yerinde kaldığı sınanır
+          GITHUB_RUN_NUMBER=$((GITHUB_RUN_NUMBER + 1)) gradle -p mobil :app:assembleRelease
+          cp mobil/app/build/outputs/apk/release/app-release.apk sinama/mobil-yayin-yeni.apk
           (cd dist && sha256sum *.apk > SHA256SUMS && ls -la)
       # Ekranların üç cihaz boyundaki çizimi (EkranTesti); test düşse de bakılabilsin
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -130,7 +133,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           SURUCU: ${{ matrix.surucu }}
-          YAYIN: ${{ matrix.surucu == 'vulkan' && 'sinama/mobil-yayin.apk' || '' }}
+          YAYIN: ${{ matrix.surucu == 'vulkan' && 'sinama/mobil-yayin.apk sinama/mobil-yayin-yeni.apk' || '' }}
         with:
           api-level: 35
           arch: x86_64
@@ -147,3 +150,55 @@ jobs:
             ekran-*/
             gunluk*.txt
           if-no-files-found: ignore
+
+  imza:
+    # Sahibin kalıcı anahtarıyla imzalar. Sırları yalnızca ana dal ve sahibin elle başlattığı koşu görür; pull_request ve
+    # çalışma dalına gönderim görmez (DGV-03). Bu iş depodan hiçbir kod çalıştırmaz: derlenmiş APK'yı alır, imzalar.
+    needs: [apk, sinama]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: mobil/imza-ozeti.txt
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mobil-apk
+          path: gelen
+      - name: İmzala
+        id: imzala
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_IMZA: ${{ secrets.ANDROID_IMZA }}
+          SIFRE: ${{ secrets.ANDROID_IMZA_SIFRESI }}
+        run: |
+          if [ -z "${ANDROID_IMZA}" ] || [ -z "${SIFRE}" ]; then
+            echo "::warning::ANDROID_IMZA ya da ANDROID_IMZA_SIFRESI sırrı yok; kalıcı imzalı APK üretilmedi (ANDROID.md: İmza anahtarı)"
+            exit 0
+          fi
+          imzaci="$(ls -d "${ANDROID_HOME}"/build-tools/*/ | sort -V | tail -1)apksigner"
+          anahtar="${RUNNER_TEMP}/imza.jks"
+          trap 'rm -f "${anahtar}"' EXIT
+          printf '%s' "${ANDROID_IMZA}" | base64 -d > "${anahtar}"
+          mkdir dist
+          apk="dist/SocialEmpires-mobil-${GITHUB_SHA::7}.apk"
+          "${imzaci}" sign --ks "${anahtar}" --ks-key-alias socialempires --ks-pass env:SIFRE --key-pass env:SIFRE \
+            --v4-signing-enabled false --out "${apk}" gelen/*.apk
+          ozet="$("${imzaci}" verify --print-certs "${apk}" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+          echo "Sertifika özeti (gizli değildir): ${ozet}" | tee -a "$GITHUB_STEP_SUMMARY"
+          beklenen="$(grep -v '^#' mobil/imza-ozeti.txt | tr -d '[:space:]')"
+          if [ -z "${beklenen}" ]; then
+            echo "::warning::mobil/imza-ozeti.txt boş; anahtar değişirse fark edilmez. Bu özeti oraya yazın: ${ozet}"
+          elif [ "${ozet}" != "${beklenen}" ]; then
+            echo "::error::Anahtar değişmiş: bu APK eskisinin üstüne kurulmaz. Beklenen ${beklenen}"; exit 1
+          fi
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+          echo "tamam=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.imzala.outputs.tamam
+        with:
+          name: mobil-apk-kalici-imza
+          path: dist/
+          if-no-files-found: error

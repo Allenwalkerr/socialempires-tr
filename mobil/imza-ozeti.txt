@@ -1,0 +1,2 @@
+# Sahibin imza anahtarının sertifika özeti (SHA-256, küçük harf). Gizli değildir: her APK'nın içinde yazar.
+# CI her kalıcı imzalı APK'yı bununla karşılaştırır; farklıysa APK eskisinin üstüne kurulamaz ve iş düşer.

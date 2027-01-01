@@ -137,6 +137,11 @@ kez daha** kurulamaz: o seferlik **yedek indir → eski uygulamayı kaldır → 
 bütün güncellemeler doğrudan üstüne kurulur, kayıtlar korunur. CI'daki "İmza anahtarı (varsa)" adımı "Sahibin
 anahtarıyla imzalanacak" yazıyorsa anahtar devrededir.
 
+**Yeni uygulama (`mobil/`)** aynı iki sırrı kullanır. Kalıcı imzalı APK, ana dala birleşmede ya da **Actions → mobil →
+Run workflow** ile elle başlatınca çıkar; koşunun sayfasındaki `mobil-apk-kalici-imza` dosyasıdır. `gecici-imza` adlı APK
+yalnızca denemeliktir. İlk kalıcı imzalı koşu sertifikanın özetini yazar; o özet `mobil/imza-ozeti.txt`'ye konur ve
+anahtar yanlışlıkla değişirse CI durur.
+
 ## Kaynaktan derleme
 
 JDK 17, Android SDK ve Python 3.11 gerekir (Chaquopy derleme makinesinde uygulamanınkiyle aynı sürümü ister).

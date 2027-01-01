@@ -1084,7 +1084,7 @@
       "test": null,
       "pr": "#19",
       "onay": "Sahibi, 30 Ekim 2026",
-      "notlar": "Yol haritasında GEC-09'dan sonraki son adım (docs/YOL_HARITASI_1407.md §3). O zamana kadar APK'lar geçici anahtarla imzalanır; her yeni APK'da yedek indir → kaldır → kur → Yedekten Yükle. Adımlar ANDROID.md 'İmza anahtarı'."
+      "notlar": "Yol haritasında GEC-09'dan sonraki son adım (docs/YOL_HARITASI_1407.md §3). O zamana kadar APK'lar geçici anahtarla imzalanır; her yeni APK'da yedek indir → kaldır → kur → Yedekten Yükle. Adımlar ANDROID.md 'İmza anahtarı'. 1.1.2027: KAR-40 ile değişti, imza ilk iş oldu."
     },
     {
       "id": "KMT-01",
@@ -3518,11 +3518,50 @@
       "notlar": "Bütün çizimler oyunun dosyalarından (araclar/mobil_gorselleri.py, araclar/koy_cekimi.py). Hareketin akıcılığı gerçek cihazda görülmedi."
     },
     {
+      "id": "KAR-40",
+      "baslik": "Mühendislik standardı teknik ölçüttür; sıra B1, B2, B5, B4, efektler, B3",
+      "sinif": "karar",
+      "onem": "Yüksek",
+      "durum": "karar_verildi",
+      "isaret": "✔",
+      "kanit": "Sahibi 1.1.2027: 'Ekteki belgeyi docs/ altına koy ve teknik ölçüt olarak kullan ... 6. bölümdeki sırayla ilerle. Her madde ayrı PR ... B4 denemesi geçmeden görsel efektlere başlama. Birleştirmeden önce bana sor.'",
+      "test": null,
+      "pr": "#101",
+      "onay": "Sahibi, 1.1.2027",
+      "notlar": "docs/MUHENDISLIK_STANDARDI.md; bulguların doğrulanması belgenin 8. bölümünde."
+    },
+    {
+      "id": "KAR-41",
+      "baslik": "Haritada ışık, gölge ve parçacık efektleri (gece, gün batımı); menüler ve yeni figür hariç",
+      "sinif": "karar",
+      "onem": "Orta",
+      "durum": "karar_verildi",
+      "isaret": "✔",
+      "kanit": "Sahibi 1.1.2027, örnek resimle: 'oyunun çizimleri aynı, ışık ve atmosfer değişmiş. Yeni figür çizme, yalnızca ışık, gölge ve parçacık efekti kullan.'",
+      "test": null,
+      "pr": "#101",
+      "onay": "Sahibi, 1.1.2027",
+      "notlar": "CLAUDE.md görsel kuralının istisnası: yalnızca haritaya. Dört aşama, her aşamada önce/sonra resim ve 10 saniyelik film, sahibinin tamamı beklenir. Ayar: Kapalı, Hafif, Tam; yavaşlayınca azalır; gece binalar ve askerler seçilir. B4 geçmeden başlanmaz."
+    },
+    {
+      "id": "DGV-20",
+      "baslik": "Yeni uygulamaya kalıcı imza (B1)",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "◐",
+      "kanit": "mobil.yml sahibin anahtarını hiç kullanmıyordu; her APK başka anahtarla imzalı, güncelleme için kaldırmak gerekiyor ve köy siliniyordu. İmza adımı yerelde dört durumda çalıştırıldı (anahtar yok, ilk, aynı, değişmiş).",
+      "test": "tests/test_dagitim_guvenlik.py; mobil/sinama.sh (üstüne kurma, köy SHA-256)",
+      "pr": "#101",
+      "onay": null,
+      "notlar": "Kabul ölçütü, sahibi anahtarı ekleyip iki koşunun özeti aynı çıkınca ölçülmüş olur. Anahtar depoya girmez."
+    },
+    {
       "id": "DAG-18",
       "baslik": "Eski Android uygulamasının emülatör sınaması çizilen oyunu 'boş' sayıyordu",
       "sinif": "hata",
       "onem": "Yüksek",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "Sınama 26.12.2026'da eklendiğinden beri hiç geçmedi. Çalışma 53118527510 (Android 14, 15, 16; üç çizici): oyunun tuvalinde 4.894-9.686 renk, aynı anda Playwright ekran görüntüsünde 1-16 renk. Çalışma 53119232308 (Android 16): cihazın gerçek ekran görüntüsünde (adb screencap) köy, Arthur ve menüler çizili. Görünen yeşil, oyun.css'teki .oyun-kutusu arka planı. Bağımsız denetçi aynı sonuca kanıtlardan ayrıca vardı.",
       "test": "android/sinama_oyun.js cizimOlc: tuval ve gerçek ekran (MainActivity.SinamaEkrani, PixelCopy); oyun gizlenince boş sayılmalı",
@@ -3535,7 +3574,7 @@
       "baslik": "İnternet bir an kesilince oyun 10 dakika açılmıyordu",
       "sinif": "hata",
       "onem": "Yüksek",
-      "durum": "ci_bekliyor",
+      "durum": "duzeltildi",
       "isaret": "✔",
       "kanit": "Çalışma 53123606339, sinama (gl), 1.1.2027: SELoader.swf indirilirken 'No address associated with hostname', sunucu 404, 'Motor hatasi: Oyun dosyası yüklenemedi'. oyun/varliklar.py _indir başarısız yolu 600 sn hatırladığı için oyuncu yeniden denese de aynı 404'ü alırdı. Aynı 404 çalışma 52018361399'da da (26.12.2026) oyunu 420 sn açtırmadı.",
       "test": "tests/test_denetim.py VarlikIndirme.test_oyunu_acan_dosya_kesintide_yeniden_denenir",

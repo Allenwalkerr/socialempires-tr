@@ -74,6 +74,17 @@ class IsAkislari(unittest.TestCase):
         # PR'da imzasız sürüm derlemesi var
         self.assertIn("if: github.event_name == 'pull_request'", metin)
 
+    def test_mobil_imza_yalnizca_ayri_iste(self):
+        """B1: sırlar yalnızca `imza` işinde; o iş ana dalda ya da elle başlatılınca çalışır ve depo kodu çalıştırmaz."""
+        metin = akislar()["mobil.yml"]
+        oncesi, is_ = metin.split("\n  imza:\n")
+        self.assertNotIn("secrets.", oncesi)
+        self.assertEqual(len(re.findall(r"secrets\.ANDROID_IMZA(?:_SIFRESI)?\b", is_)), 2)
+        self.assertIn("    if: github.event_name == 'workflow_dispatch' || "
+                      "(github.event_name == 'push' && github.ref == 'refs/heads/master')\n", is_)
+        self.assertNotRegex(is_, r"gradle|python|bash |\.sh\b|npm|node ")
+        self.assertIn("sparse-checkout: mobil/imza-ozeti.txt", is_)
+
     def test_sirri_olmayan_inceleme_kirmizi_vermez_ve_gizlemez(self):
         """S-105: sır yokken her PR'da düşen iş posta yağdırıyordu. Yapılmadığı yazılır, eylem sırla birlikte çalışır."""
         metin = akislar()["claude-inceleme.yml"]

@@ -9,6 +9,8 @@ Gerekirse en fazla **oyunun kendi görselleri** kullanılır: oyun varlıkları
 (`/default01.static.socialpointgames.com/static/socialempires/...`, ör.
 `images_new/`, `externalized/`, `buildingthumbs/`) ve depodaki
 `templates/img/` resimleri. Bunlar da yeniden çizilmez, olduğu gibi kullanılır.
+Tek istisna (sahibi, 1 Ocak 2027): mobil uygulamada **yalnızca haritaya** ışık, gölge ve parçacık efekti. Yeni figür
+yine yok; menü ve yazıların rengi değişmez.
 
 ## Kararlar
 
@@ -39,6 +41,7 @@ Gerekirse en fazla **oyunun kendi görselleri** kullanılır: oyun varlıkları
 - Her oturumun başında `docs/gorev/00-CEKIRDEK.md`, `docs/gorev/BULGULAR.json` (`devam_noktasi`),
   `docs/gorev/SORUN_COZUM.md` ve son `docs/devlog/` notu okunur.
 - Karşılaşılan ya da çözülen her ortam, araç ve çalışma sorunu `docs/gorev/SORUN_COZUM.md`'ye yazılır.
+- Teknik ölçüt ve iş sırası: `docs/MUHENDISLIK_STANDARDI.md`; oyuncunun gözünden ölçüt: `docs/KALITE.md`.
 - 1.4.07'ye tam geçiş kararlaştırıldı (KAR-08); aşamalar ve kabul kapıları `docs/YOL_HARITASI_1407.md`.
 - Bulunan, düzeltilen, çürütülen ya da karara bağlanan her şey `BULGULAR.json`'a kanıtı ve işaretiyle
   (✔ çalıştırıldı, ◐ dolaylı, ? doğrulanmadı) yazılır; maddeler silinmez. `tests/test_gorev.py` şemayı denetler.
