@@ -15,7 +15,7 @@ YAPI_PENCERESI = {"150": "kahramanlar", "239": "diriltme", "486": "mezarlik", "4
                   "1255": "canavar", "1345": "binici", "1346": "ehlilestirme", "1394": "tapinak", "1284": "birim_deposu",
                   "266": "dost_pazari", "352": "dost_pazari", "387": "askere_alma", "389": "yuvarlak_masa", "470": "ulu_kilise",
                   "234": "sosyal", "361": "sosyal", "1529": "kazan", "373": "hava"}
-ISLEV_PENCERESI = {"132": "pazar"}  # Constants.SUBCATFUNC_BUILDING_MARKET
+ISLEV_PENCERESI = {"132": "pazar", "139": "adalar"}  # SUBCATFUNC_BUILDING_MARKET; 139: liman ve zeplin kulesi (EP_Harbour, EP_Zeppelin)
 KAYNAK_ADI = {"g": "altın", "w": "odun", "s": "taş", "f": "yiyecek", "m": "mana", "c": "nakit"}
 
 

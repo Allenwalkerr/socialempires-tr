@@ -19,6 +19,7 @@ var zorla := false # oyuncunun emriyle yürüyor: varana kadar dövüşmez (IA.S
 var cekildi := false
 var cikis := Vector2i.ZERO # düşmanın geldiği yer
 var son_emir := 0
+var gorus := Savas.GORUS
 
 
 func basla(k: Node2D, yer: Vector2, hiz_: float) -> void:
@@ -35,10 +36,10 @@ func basla(k: Node2D, yer: Vector2, hiz_: float) -> void:
 
 
 func yuru(delta: float) -> void:
-	if oldu:
+	if oldu or sersem:
 		return
 	if yol.is_empty():
-		if hedef or taraf == 1:
+		if hedef or taraf == 1 or koy.ada:
 			return
 		if kesilen:
 			_kes(delta)
@@ -76,7 +77,7 @@ func yuru(delta: float) -> void:
 
 ## Oyuncunun emriyle yürür. Yapıya gidiyorsa kenarına kadar. Yol yoksa false.
 func git(h: Vector2i, y: Yapi = null) -> bool:
-	var g: AStarGrid2D = koy.izgara
+	var g: AStarGrid2D = koy.gok if ucar else koy.izgara
 	var basi: Vector2i = yol[0] if not yol.is_empty() else kare # yarım adım geri dönülmez
 	var r: Array[Vector2i] = []
 	if y:
@@ -84,7 +85,7 @@ func git(h: Vector2i, y: Yapi = null) -> bool:
 			g.set_point_solid(k, false)
 		r = g.get_id_path(basi, h)
 		for k in y.kareler():
-			g.set_point_solid(k, true)
+			g.set_point_solid(k, not ucar)
 		for i in r.size():
 			if y.kareler().has(r[i]):
 				r = r.slice(0, i)
@@ -210,7 +211,7 @@ func yaklas(h: Figur) -> bool:
 		for y in range(a.position.y, a.end.y):
 			var k := Vector2i(x, y)
 			if (x == a.position.x or y == a.position.y or x == a.end.x - 1 or y == a.end.y - 1) and koy.izgara.is_in_boundsv(k) \
-					and not koy.izgara.is_point_solid(k) and (menzil > 1 or not tutulan.has(k)):
+					and (ucar or not koy.izgara.is_point_solid(k)) and (menzil > 1 or not tutulan.has(k)):
 				aday.append(k)
 	aday.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.distance_squared_to(kare) < q.distance_squared_to(kare))
 	for k in aday.slice(0, 3):

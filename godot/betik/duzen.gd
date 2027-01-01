@@ -1,10 +1,10 @@
 class_name Duzen
 extends RefCounted
-## Günlük ödül, görev, koleksiyon, üretim, dükkân ve depo pencerelerinin kendi düzenleri. Pencere (pencere.gd) çizerken çağırır; parçalar oyunundur (oyun/sahne.py PARCALAR):
+## Günlük ödül, görev, koleksiyon, üretim, dükkân, depo ve ada pencerelerinin kendi düzenleri. Pencere (pencere.gd) çizerken çağırır; parçalar oyunundur (oyun/sahne.py PARCALAR):
 ## burada yalnız yerleri ve boyları belirlenir. Ölçüler 1220 x 700 birimlik alana göredir, alan küçülünce hepsi birlikte küçülür.
 
 const ALAN := Vector2(1220, 700)
-const SUNUCUDAN := {"gunluk": "gunluk", "gorevler": "gorev", "koleksiyonlar": "koleksiyon", "uretim": "uretim"} # pencere adı -> düzen
+const SUNUCUDAN := {"gunluk": "gunluk", "gorevler": "gorev", "koleksiyonlar": "koleksiyon", "uretim": "uretim", "adalar": "adalar"} # pencere adı -> düzen
 const KREM := Color(1.0, 0.97, 0.88)
 const ALTIN := Color(1.0, 0.87, 0.45)
 
@@ -15,6 +15,10 @@ var _saat := 0.0
 var _secili := 0 # üstte büyük duran koleksiyon; 0: listenin ilki
 var _haber := "" # alınan ödülün adı; birkaç saniye sayaç satırında durur
 var _haber_sure := 0.0
+var _ada_no := "" # üstte duran ada
+var _zorluk := 0
+var _takim_adasi := {} # takımı seçilen ada
+var _takim := {} # birlik no -> seçilen adet
 static var _son_sure := 1 # en son seçilen üretim süresinin sırası
 
 
@@ -24,11 +28,17 @@ func _init(pencere: Pencere) -> void:
 
 ## Çizilen düzen; "" ise pencere eski kartlarla çizilir.
 func tur() -> String:
-	return p.tur if p.tur in ["dukkan", "depo"] else SUNUCUDAN.get(p._ad, "") if p.tur == "kartlar" else ""
+	if not _takim_adasi.is_empty() and p.tur == "kartlar":
+		return "takim"
+	return p.tur if p.tur in ["dukkan", "depo", "ada_sonu"] else SUNUCUDAN.get(p._ad, "") if p.tur == "kartlar" else ""
 
 
 func sifirla() -> void:
 	_secili = 0
+	_ada_no = ""
+	_zorluk = 0
+	_takim_adasi = {}
+	_takim = {}
 	_haber_sure = 0.0
 
 
@@ -39,7 +49,7 @@ func haber(metin: String, sure := 3.5) -> void:
 
 
 func canli() -> bool: # her karede yeniden çizilsin mi
-	return _basilan != "" or not _an.is_empty() or _haber_sure > 0.0 or tur() in ["gunluk", "koleksiyon", "uretim"]
+	return _basilan != "" or not _an.is_empty() or _haber_sure > 0.0 or tur() in ["gunluk", "koleksiyon", "uretim", "adalar", "ada_sonu"]
 
 
 func ilerle(delta: float) -> void:
@@ -123,6 +133,12 @@ func ciz(r: Rect2) -> void:
 			_koleksiyon(govde(r), o)
 		"uretim":
 			_uretim(govde(r), o)
+		"adalar":
+			_adalar(govde(r), o)
+		"takim":
+			_takim_ust(govde(r), o)
+		"ada_sonu":
+			_ada_sonu(govde(r), o)
 		_:
 			_gorev_ust(govde(r), o)
 
@@ -270,18 +286,18 @@ func liste_alani(r: Rect2) -> Rect2:
 			ust = 142.0
 		"depo":
 			ust = 76.0
-		"koleksiyon":
+		"koleksiyon", "adalar":
 			ust = 404.0
-		"gunluk", "uretim": # kaydırılan bölüm yok
+		"gunluk", "uretim", "ada_sonu": # kaydırılan bölüm yok
 			ust = ALAN.y
 	return Rect2(g.position + Vector2(0, ust * o), g.size - Vector2(0, ust * o))
 
 
 func kart_olcusu(r: Rect2) -> Array: # [sütun, kart boyu, adım]
 	var o := olcek(r)
-	if tur() in ["dukkan", "depo"]:
+	if tur() in ["dukkan", "depo", "takim"]:
 		return [5, Vector2(236, 262) * o, Vector2(ALAN.x / 5.0, 268) * o]
-	if tur() == "koleksiyon":
+	if tur() in ["koleksiyon", "adalar"]:
 		return [6, Vector2(195, 204) * o, Vector2(ALAN.x / 6.0, 212) * o]
 	return [2, Vector2(600, 192) * o, Vector2(610, 204) * o]
 
@@ -293,6 +309,10 @@ func kart(c: CanvasItem, r: Rect2, u: Variant, sira: int, alan: Array) -> void:
 		_esya(c, r, u, alan)
 	elif tur() == "koleksiyon":
 		_album(c, r, u, alan)
+	elif tur() == "adalar":
+		_ada(c, r, u, alan)
+	elif tur() == "takim":
+		_asker(c, r, u, alan)
 	else:
 		_gorev(c, r, u, sira, alan)
 
@@ -601,3 +621,218 @@ func _esya(c: CanvasItem, r: Rect2, u: Array, alan: Array) -> void:
 	alan.append([Rect2(r.position, Vector2(r.size.x, 206 * o)), p.koy.yerlestirmeye_basla.bind(no, true), "y%d" % no])
 	alan.append([y.grow(4 * o), p.koy.yerlestirmeye_basla.bind(no, true), "y%d" % no])
 	alan.append([s.grow(4 * o), p.koy.depodan_sat.bind(u), "s%d" % no])
+
+
+# --- adalar: seçilen ada üstte, zorluğu ve ödülüyle; hepsi altta
+
+const ZORLUK := ["Kolay", "Orta", "Zor"]
+
+func _ada_secili() -> Dictionary: # ilk açılışta sıradaki ada: açık olup en az tacı olan
+	var ilk := {}
+	for u: Dictionary in p._liste:
+		if u.no == _ada_no:
+			return u
+		if u.kilit == "" and (ilk.is_empty() or int(u.yildiz) < int(ilk.yildiz)):
+			ilk = u
+	return ilk
+
+
+func _taclar(c: CanvasItem, yer: Vector2, boy: float, dolu: int, toplam: int) -> void:
+	for i in toplam:
+		p.sigdir("parcalar/tac", Rect2(yer + Vector2(i * boy * 1.08, 0), Vector2(boy, boy * 0.82)), Color.WHITE if i < dolu else Color(0.2, 0.16, 0.12, 0.35), c)
+
+
+func _adalar(g: Rect2, o: float) -> void:
+	if p._liste.is_empty():
+		return
+	var u := _ada_secili()
+	var z := _zorluk if _zorluk > 0 else int(u.secili)
+	var s := Rect2(g.position, Vector2(g.size.x, 326 * o))
+	var ic := s.grow(-8 * o)
+	var deniz := p.resim("v/quests_manager_img_1.jpg")
+	if deniz:
+		var k := Vector2(deniz.get_size())
+		p.draw_texture_rect_region(deniz, ic, Rect2(0, k.y * 0.3, k.x, k.x * ic.size.y / ic.size.x), Color(0.62, 0.62, 0.66))
+	p.zemin("parcalar/altin_cerceve", s, Vector4(40, 40, 40, 40), o * 0.62)
+	var kilitli: bool = u.kilit != ""
+	var cam := Rect2(s.position + Vector2(26, 26) * o, Vector2(274, 274) * o)
+	_cerceveli(p, u.resim, cam, o * 1.2, Color(0.45, 0.45, 0.45) if kilitli else Color.WHITE)
+	if kilitli:
+		p.sigdir("parcalar/kilit", Rect2(cam.get_center() - Vector2(44, 54) * o, Vector2(88, 108) * o))
+	var yer := s.position + Vector2(334, 0) * o
+	p.yaz(u.ad, Rect2(yer + Vector2(0, 20) * o, Vector2(620, 62) * o), 46 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	p.yaz(u.yazi, Rect2(yer + Vector2(0, 78) * o, Vector2(840, 40) * o), 27 * o, KREM, HORIZONTAL_ALIGNMENT_LEFT)
+	for i in 3: # zorluk: taç sayısı ve ödülü
+		var k := Rect2(yer + Vector2(i * 196, 128) * o, Vector2(184, 168) * o)
+		var acik: bool = not kilitli and i <= int(u.yildiz)
+		var bu: bool = acik and i + 1 == z
+		var ad := "z%d" % i
+		k = _esne(ad, k)
+		p.zemin("v/pvp-units_frame.png" if bu else "parcalar/gun_kapali", k, Vector4(30, 30, 30, 30) if bu else Vector4(40, 40, 40, 40), o * (0.7 if bu else 0.42))
+		var renk := Tuval.KAHVE if acik else Color(0.29, 0.15, 0.05, 0.6)
+		p.yaz(ZORLUK[i], Rect2(k.position + Vector2(10, 10) * o, Vector2(164, 36) * o), 27 * o, renk)
+		_taclar(p, k.position + Vector2(92 - (i + 1) * 23, 52) * o, 42 * o, i + 1 if acik else 0, i + 1)
+		p.sigdir("g", Rect2(k.position + Vector2(18, 104) * o, Vector2(52, 42) * o), Color.WHITE if acik else Color(1, 1, 1, 0.5))
+		p.yaz(Arayuz.binlik(int(u.odul[i])) if int(u.odul[i]) > 0 else "Bakır", Rect2(k.position + Vector2(70, 104) * o, Vector2(102, 42) * o), 27 * o, renk, HORIZONTAL_ALIGNMENT_LEFT)
+		if acik:
+			p.alanlar.append([k, _zorluk_sec.bind(i + 1), ad])
+	if kilitli:
+		p.yaz(u.kilit, Rect2(s.end - Vector2(290, 100) * o, Vector2(262, 70) * o), 27 * o, ALTIN)
+	else:
+		var d := Rect2(s.end - Vector2(298, 112) * o, Vector2(268, 80) * o)
+		_yesil(p, "sefer", "Takımını seç" if u.takimli else "Sefere çık", d)
+		p.alanlar.append([d.grow(6 * o), _sefere.bind(u, z), "sefer"])
+	var ust := Rect2(g.position + Vector2(8, 340) * o, Vector2(g.size.x - 16 * o, 54 * o))
+	p.yaz(_haber if _haber_sure > 0.0 else "Sefer hakkın: %d / %d" % [int(p.veri.hak), int(p.veri.en_cok)], ust, 29 * o,
+		Tuval.KIRMIZI if int(p.veri.hak) == 0 or _haber_sure > 0.0 else Tuval.KAHVE, HORIZONTAL_ALIGNMENT_LEFT)
+	if _haber_sure <= 0.0:
+		p.yaz("Ordun: %d asker" % int(p.veri.ordu), ust, 29 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _zorluk_sec(z: int) -> void:
+	_zorluk = z
+	p.tazele()
+
+
+func _ada_sec(u: Dictionary) -> void:
+	_ada_no = u.no
+	_zorluk = 0
+	p.tazele()
+
+
+func _sefere(u: Dictionary, z: int) -> void:
+	if p._bekliyor:
+		return
+	if int(p.veri.hak) <= 0:
+		haber(p.veri.hak_sozu)
+		return
+	if u.takimli:
+		_ada_no = u.no
+		_zorluk = z
+		_takim_adasi = u
+		p._liste = u.takim
+		p._kay = 0.0
+		p.tazele()
+		return
+	if int(p.veri.ordu) == 0:
+		haber("Köyünde savaşacak asker yok.")
+		return
+	_yola_cik(u.no, z, {})
+
+
+func _yola_cik(no: String, z: int, takim: Dictionary) -> void:
+	p._bekliyor = true
+	haber("Yelkenler açılıyor…", 30.0)
+	var neden: String = await Ada.cik(p.koy, no, z, takim)
+	if neden != "":
+		p._bekliyor = false
+		haber(neden)
+
+
+func _ada(c: CanvasItem, r: Rect2, u: Dictionary, alan: Array) -> void:
+	var o := r.size.x / 195.0
+	var bu: bool = u == _ada_secili()
+	var kilitli: bool = u.kilit != ""
+	var ad := "a" + str(u.no)
+	r = _esne(ad, r)
+	p.zemin("parcalar/gun_kapali" if kilitli else "parcalar/satir", r, Vector4(40, 40, 40, 40) if kilitli else Vector4(36, 84, 36, 36), o * 0.36, c)
+	if bu:
+		p.zemin("parcalar/altin_cerceve", r.grow(3 * o), Vector4(40, 40, 40, 40), o * 0.42, c)
+	var k := Rect2(r.position + Vector2(36, 10) * o, Vector2(123, 123) * o)
+	_cerceveli(c, u.resim, k, o * 0.8, Color(0.42, 0.42, 0.42) if kilitli else Color.WHITE)
+	if kilitli:
+		p.sigdir("parcalar/kilit", Rect2(k.get_center() - Vector2(22, 27) * o, Vector2(44, 54) * o), Color.WHITE, c)
+	p.yaz(u.ad, Rect2(r.position + Vector2(10, 134) * o, Vector2(175, 30) * o), 21 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+	_taclar(c, r.position + Vector2(51, 166) * o, 29 * o, int(u.yildiz), 3)
+	alan.append([r, _ada_sec.bind(u), ad])
+
+
+# --- takım seçimi (SelectionTeamWindow): en çok yirmi birlik
+
+func _takim_sayisi() -> int:
+	return _takim.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+
+
+func _takim_ust(g: Rect2, o: float) -> void:
+	var n := _takim_sayisi()
+	var tanri := 0
+	for u: Array in p._liste:
+		tanri += int(_takim.get(int(u[0]), 0)) if u[3] else 0
+	var g_ := int(_takim_adasi.gereken)
+	var yeter := n > 0 and tanri >= g_
+	var metin := "%s için takımın: %d / 20" % [_takim_adasi.ad, n]
+	if g_ > 0:
+		metin += "   Tanrı ya da dev: %d / %d" % [tanri, g_]
+	p.yaz(_haber if _haber_sure > 0.0 else metin, Rect2(g.position + Vector2(8, 10) * o, Vector2(890, 54) * o), 30 * o,
+		Tuval.KAHVE if yeter and _haber_sure <= 0.0 else Tuval.KIRMIZI, HORIZONTAL_ALIGNMENT_LEFT)
+	var d := Rect2(g.end.x - 284 * o, g.position.y + 2 * o, 280 * o, 72 * o)
+	_yesil(p, "sefer", "Sefere çık", d)
+	p.alanlar.append([d.grow(6 * o), func() -> void:
+		if p._bekliyor:
+			return
+		if n == 0:
+			haber("En az 1 birim seçmelisin.")
+		elif tanri < g_:
+			haber("En az %d tanrı ya da dev gerekiyor." % g_)
+		else:
+			_yola_cik(_takim_adasi.no, _zorluk, _takim), "sefer"])
+
+
+func _asker(c: CanvasItem, r: Rect2, u: Array, alan: Array) -> void:
+	var o := r.size.x / 236.0
+	var no := int(u[0])
+	var n := int(_takim.get(no, 0))
+	var ad := "t%d" % no
+	p.zemin("v/pvp-units_frame.png" if n > 0 else "parcalar/satir", r, Vector4(30, 30, 30, 30) if n > 0 else Vector4(36, 84, 36, 36), o * (0.8 if n > 0 else 0.5), c)
+	_urun_govde(c, r, no, u[1], "", "Tanrı ya da dev" if u[3] else "", Color.WHITE, o)
+	p.yaz("%d / %d" % [n, int(u[2])], Rect2(r.position + Vector2(84, 210) * o, Vector2(68, 44) * o), 27 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+	var a := Rect2(r.position + Vector2(14, 208) * o, Vector2(66, 48) * o)
+	var e := Rect2(r.position + Vector2(156, 208) * o, Vector2(66, 48) * o)
+	if n > 0:
+		_yesil(c, ad + "-", "-", a, false, true)
+	_yesil(c, ad + "+", "+", e, false, true)
+	alan.append([r, _takima.bind(no, 1, int(u[2])), ad + "+"])
+	alan.append([a.grow(5 * o), _takima.bind(no, -1, int(u[2])), ad + "-"])
+
+
+func _takima(no: int, kac: int, var_: int) -> void:
+	if kac > 0 and _takim_sayisi() >= 20:
+		haber("En çok 20 birim seçebilirsin.")
+		return
+	_takim[no] = clampi(int(_takim.get(no, 0)) + kac, 0, var_)
+	p.tazele()
+
+
+# --- seferin sonucu
+
+func _ada_sonu(g: Rect2, o: float) -> void:
+	var v := p.veri
+	var s := Rect2(g.position, Vector2(g.size.x, 292 * o))
+	var ic := _sahne_zemini(s, o)
+	if v.kazandi:
+		_isin(p, s.position + Vector2(980, 146) * o, 420 * o, ic)
+	p.zemin("parcalar/altin_cerceve", s, Vector4(40, 40, 40, 40), o * 0.62)
+	p.sigdir("v/cofre.png", Rect2(s.position + Vector2(850, 30) * o, Vector2(260, 232) * o), Color.WHITE if v.kazandi else Color(0.45, 0.45, 0.45))
+	p.yaz(v.ad, Rect2(s.position + Vector2(44, 34) * o, Vector2(780, 44) * o), 31 * o, ALTIN, HORIZONTAL_ALIGNMENT_LEFT)
+	p.yaz(v.soz, Rect2(s.position + Vector2(44, 80) * o, Vector2(780, 84) * o), 52 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	_taclar(p, s.position + Vector2(44, 186) * o, 74 * o, int(v.zorluk) if v.kazandi else 0, 3)
+	var k := [["g", "Altın", Arayuz.binlik(int(v.altin))], ["seviye", "XP", Arayuz.binlik(int(v.xp))], ["sure", "Süre", Tuval.sure_yaz(float(v.sure))]]
+	for no: String in v.esya:
+		k.append(["kesit/" + no, v.esya_adi[no], "x%d" % int(v.esya[no])])
+	var en := (ALAN.x - 16.0 * (k.size() - 1)) / k.size()
+	for i in k.size():
+		var r := Rect2(g.position + Vector2(i * (en + 16), 308) * o, Vector2(en, 128) * o)
+		p.zemin("parcalar/gun_kapali", r, Vector4(40, 40, 40, 40), o * 0.45)
+		p.sigdir(k[i][0], Rect2(r.position + Vector2(18, 20) * o, Vector2(88, 88) * o))
+		p.yaz(k[i][1], Rect2(r.position + Vector2(118, 18) * o, Vector2(en - 134, 36) * o), 24 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_LEFT)
+		p.yaz(k[i][2], Rect2(r.position + Vector2(118, 54) * o, Vector2(en - 134, 54) * o), 40 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_LEFT)
+	var kayip := 0
+	for no: int in v.kayip:
+		kayip += int(v.kayip[no])
+	p.yaz("Hiç kayıp vermedin." if int(v.olen) == 0 else "%d asker düştü, %d asker iyileşip döndü." % [int(v.olen), int(v.olen) - kayip],
+		Rect2(g.position + Vector2(0, 462) * o, Vector2(ALAN.x, 44) * o), 29 * o)
+	if not v.esya.is_empty():
+		p.yaz("Ödülün deponda bekliyor.", Rect2(g.position + Vector2(0, 510) * o, Vector2(ALAN.x, 40) * o), 27 * o, Color(0.1, 0.42, 0.05))
+	var d := Rect2(g.position + Vector2(ALAN.x / 2.0 - 190, 604) * o, Vector2(380, 82) * o)
+	_yesil(p, "don", "Köye dön", d)
+	p.alanlar.append([d.grow(6 * o), p.kapat, "don"])

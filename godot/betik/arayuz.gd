@@ -14,6 +14,7 @@ var pencere: Pencere
 var egitim: Egitim
 var _sabit := {}
 var _kur: Kur
+var _ada: Tuval # adanın üst çubuğu
 var _dugmeler := {} # ad -> [Figur, Label]
 var _dugme_acik := false
 var _bedel := ""
@@ -62,6 +63,8 @@ func kur(a: Node2D) -> void:
 func tazele() -> void:
 	for t: Tuval in [egitim, pencere]:
 		t.tazele()
+	if _ada:
+		_ada.queue_redraw()
 	_kur.queue_redraw()
 	if _dugmeler.has("pencere"):
 		_dugmeler["pencere"][0].queue_redraw()
@@ -248,7 +251,7 @@ func boyut(b: Vector2) -> void:
 		_nufus.add_theme_stylebox_override("normal", _zemin("beyaz-hap", 12, 12))
 		_nufus.size = Vector2(150, 40) * kat
 		_nufus.position = Vector2(x, 10 * kat + pay.y)
-	for t: Tuval in [egitim, _kur, pencere]:
+	for t: Tuval in [egitim, _kur, pencere] + ([_ada] if _ada else []):
 		t.kat = kat
 		t.yazi = yazi
 		t.size = b
@@ -257,6 +260,10 @@ func boyut(b: Vector2) -> void:
 	var sag := 0
 	var sol := 0
 	for a: String in _sabit:
+		if _ada: # ordu düğmesi solda, geri çekil sağda
+			if a == "IconAssaultObjectivMC":
+				_dugmeyi_koy(_sabit[a], Vector2(pay.x + 76 * kat, b.y - pay.w - 92 * kat), yazi)
+			continue
 		if SOL.has(a):
 			_dugmeyi_koy(_sabit[a], Vector2(pay.x + (70 + sol * 124) * kat, b.y - pay.w - 92 * kat), yazi)
 			sol += 1
@@ -373,6 +380,8 @@ func tasima(acik: bool, yeni := false) -> void:
 func dugme(nokta: Vector2) -> String:
 	if _kur.visible:
 		return "kur" if _kur.kur.has_point(nokta) else ("BotonMove_MC" if _kur.vazgec.has_point(nokta) else "")
+	if _ada and (_ada as AdaUstu).cekil.has_point(nokta):
+		return "cekil"
 	if egitim.visible:
 		for i in range(egitim.alanlar.size() - 1, -1, -1):
 			if (egitim.alanlar[i][0] as Rect2).has_point(nokta):
@@ -383,6 +392,21 @@ func dugme(nokta: Vector2) -> String:
 		if l.visible and Rect2(l.position - Vector2(0, 66 * kat), Vector2(112, 96) * kat).has_point(nokta):
 			return a
 	return ""
+
+
+## Adada yalnız ordu düğmesi ve adanın üst çubuğu kalır.
+func ada_kipi(u: Tuval) -> void:
+	_ada = u
+	u.visible = true
+	move_child(u, pencere.get_index())
+	for d: Array in _sayi.values():
+		d[0].visible = false
+		d[1].visible = false
+	_nufus.visible = false
+	for a: String in _sabit:
+		for d: CanvasItem in _sabit[a]:
+			d.visible = a == "IconAssaultObjectivMC"
+	boyut(get_viewport().get_visible_rect().size)
 
 
 func goster(ad: String) -> void:
@@ -409,7 +433,7 @@ func _process(_d: float) -> void:
 class PencereDugmesi:
 	extends Tuval
 	const RESIM := {"pazar": "market", "dost_pazari": "market", "zaman": "timemachine", "buyuler": "magic", "mezarlik": "graveyard", "kahramanlar": "graveyard",
-		"diriltme": "graveyard", "birim_deposu": "warehouse", "kazan": "soulmixer", "liman": "harbour", "zeplin": "zeppelin", "askere_alma": "allies",
+		"diriltme": "graveyard", "birim_deposu": "warehouse", "kazan": "soulmixer", "adalar": "harbour", "askere_alma": "allies",
 		"ulu_kilise": "allies", "yuvarlak_masa": "allies", "sosyal": "allies", "hava": "weather"}
 	var ad := ""
 

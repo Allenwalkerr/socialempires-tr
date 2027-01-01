@@ -14,9 +14,11 @@ var sunucu: Sunucu
 var arayuz: Arayuz
 var dunya: Node2D
 var veri: Dictionary
-var cizimler := {} # ad -> Cizim ya da null (gelmedi)
+static var cizimler := {} # ad -> Cizim ya da null (gelmedi)
 var figurler: Array[Figur] = []
 var zemin: Array[Figur] = []
+var ada: Ada # görev adasındaysak kuralları; köyde null
+var gok := AStarGrid2D.new() # uçanlar için boş ızgara
 var izgara := AStarGrid2D.new() # yapıların kapladığı kareler: birlikler çevresinden dolaşır
 var merkez := Vector2(84.0 - 27.0, 400.0)
 var olcek := 1.0
@@ -87,7 +89,7 @@ func _ready() -> void:
 
 func yukle() -> void:
 	var t0 := Time.get_ticks_msec()
-	var v: Variant = await sunucu.json("/godot/koy")
+	var v: Variant = Ada.sefer if not Ada.sefer.is_empty() else await sunucu.json("/godot/koy")
 	if v == null:
 		arayuz.bildir("Köy açılamadı. Sunucuya ulaşılamıyor.")
 		return
@@ -99,17 +101,22 @@ func yukle() -> void:
 	var gereken := {"IconCollect": true, "IconResourcesMC": true, "BarraVidaMC": true, "CanKirmizi": true, "FireMC": true, "BloodSpilled2MC": true}
 	for a: String in Arayuz.DUGMELER.keys().filter(func(d: String) -> bool: return d != "pencere") + Arayuz.SABIT.keys():
 		gereken[a] = true
+	for ad: String in cizimler.keys(): # köyle ada arasında ortak olanlar bellekte kalır
+		if not (gereken.has(ad) or veri.gerekli.any(func(no: String) -> bool: return veri.tanim[no][0] == ad)):
+			cizimler.erase(ad)
 	for no: String in veri.gerekli: # düşmanlar ve içeridekiler sonradan gelir
 		gereken[veri.tanim[no][0]] = true
 	var kalan := [gereken.size()]
 	for ad: String in gereken:
 		_getir(ad, kalan)
 	while kalan[0] > 0:
-		arayuz.bildir("Köy hazırlanıyor… %d / %d" % [gereken.size() - kalan[0], gereken.size()])
+		arayuz.bildir(("Adaya yelken açılıyor… %d / %d" if v.has("ada") else "Köy hazırlanıyor… %d / %d") % [gereken.size() - kalan[0], gereken.size()])
 		await get_tree().process_frame
 	acilis.cizim = Time.get_ticks_msec() - t0
 	_diz()
-	for y: Yapi in yapilar: # açılışta konak ortada
+	if v.has("ada"):
+		merkez = yer(v.ada.bas[0], v.ada.bas[1])
+	for y: Yapi in yapilar if not v.has("ada") else []: # açılışta konak ortada
 		if y.konak:
 			merkez = y.position - Vector2(0, 60)
 	arayuz.kaynaklari_kur(cizimler.get("IconResourcesMC"))
@@ -117,13 +124,19 @@ func yukle() -> void:
 	arayuz.dugmeleri_kur(cizimler)
 	hazir = true
 	await get_tree().process_frame
-	arayuz.nufus(v.nufus)
-	arayuz.gorev_sayisi(int(v.odul_bekleyen))
+	if not v.has("ada"):
+		arayuz.nufus(v.nufus)
+		arayuz.gorev_sayisi(int(v.odul_bekleyen))
 	acilis.toplam = Time.get_ticks_msec() - t0
 	var eksik := cizimler.keys().filter(func(ad: String) -> bool: return cizimler[ad] == null)
 	print("KOY hazir figur=%d cizim=%d eksik=%s sure=%d ms" % [figurler.size(), cizimler.size(), ",".join(eksik), acilis.toplam]) # mobil/sinama.sh okur
 	arayuz.bildir("")
 	savas.kur(self)
+	if v.has("ada"):
+		ada = Ada.new()
+		add_child(ada)
+		ada.kur(self)
+		return
 	savas.saldirilari_baslat()
 	if v.gunluk_odul:
 		pencere_ac("gunluk", [1])
@@ -138,6 +151,9 @@ func cizimleri_getir(L: Array) -> void:
 
 
 func _getir(ad: String, kalan: Array) -> void:
+	if cizimler.get(ad) != null: # adadan dönüşte hazırdır
+		kalan[0] -= 1
+		return
 	cizimler[ad] = null
 	var b: Variant = await sunucu.json("/godot/cizim/%s.json" % ad)
 	if b != null:
@@ -166,6 +182,9 @@ func _arazi() -> void:
 	if c == null:
 		return
 	for no in 25:
+		if veri.has("ada"): # Maps$/addTerrain: karenin numarası, 0: ilk kare
+			_zemine_koy(c, no % 5, no / 5, maxi(0, int(veri.ada.kare[no]) - 1))
+			continue
 		_zemine_koy(c, no % 5, no / 5, 3 if veri.zemin.has(float(no + 1)) else 1)
 
 
@@ -184,6 +203,12 @@ func _diz() -> void:
 	izgara.region = Rect2i(0, 0, 100, 100)
 	izgara.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	izgara.update()
+	gok.region = izgara.region
+	gok.update()
+	if veri.has("ada"): # 5. kare denizdir: yürünmez
+		for no in 25:
+			if int(veri.ada.kare[no]) == 5:
+				izgara.fill_solid_region(Rect2i(no % 5 * 20, no / 5 * 20, 20, 20), true)
 	var L := []
 	for e: Array in veri.esya:
 		var f := _figur_yap(e)
@@ -216,6 +241,8 @@ func _figur_yap(e: Array, koy_ := true) -> Figur:
 	else:
 		f.yapi_kaymasi()
 		(f as Yapi).basla(e, t)
+	if e.size() > 12: # adada taraf bellidir
+		f.taraf = int(e[12])
 	f.sira = f.sirasi()
 	if koy_:
 		_haritaya(f)
@@ -286,7 +313,7 @@ func _kareyi_isle(delta: float) -> void:
 	if hazir:
 		savas.ilerle(delta)
 		_yakalama += delta
-		if _yakalama > 1.0:
+		if _yakalama > 1.0 and ada == null:
 			_yakalama = 0.0
 			_hayvanlari_yakala()
 			_seviyeye_bak()
@@ -479,6 +506,8 @@ func sec(ekran: Vector2) -> void:
 	if emir and emir.saldiri > 0:
 		var d := _dusman_bul(_dunyada(ekran))
 		f = d if d else f
+	if ada and ada.dokun(f):
+		return
 	if emir and f != emir and _emir_ver(ordu, f, kare_bul(_dunyada(ekran))):
 		return
 	_secimi_kaldir()
@@ -532,6 +561,8 @@ func _penceresi(y: Yapi) -> String:
 
 
 func _dugmeleri_goster() -> void:
+	if ada:
+		return
 	arayuz.egitim.ac(secili)
 	if secili is Yapi:
 		var g: Variant = (secili as Yapi).yukseltme
@@ -576,6 +607,10 @@ func islem(ad: String) -> void:
 		return
 	if ad == "IconAssaultObjectivMC":
 		orduyu_sec()
+		return
+	if ad == "cekil":
+		arayuz.pencere.sor("Geri çekil", "Seferi bırakıp köye dönmek istiyor musun?\nTopladığın altın ve XP sende kalır.",
+			[["Savaşa devam", func() -> void: pass, []], ["Geri çekil", ada.bitir.bind(false, true), []]])
 		return
 	if Arayuz.SOL.has(ad):
 		pencere_ac("gorevler" if ad == "NewsButtonGraphic" else "menu")
@@ -941,6 +976,40 @@ func dusman_koy(no: int, k: Vector2i, taraf: int) -> Birlik:
 	return f
 
 
+## Adaya asker ya da düşman koyar; istenen kare doluysa çevresindeki ilk boş halkadan birine.
+func birlik_koy(no: int, k: Vector2i, taraf: int) -> Birlik:
+	k = k.clamp(Vector2i.ZERO, Vector2i(99, 99))
+	var tutulan := {}
+	for L: Array in [savas.dusmanlar, savas.bizim]:
+		for f: Figur in L:
+			if f is Birlik:
+				tutulan[(f as Birlik).kare] = true
+	var yer_ := Vector2i(-1, -1)
+	for r in 40:
+		var bos := []
+		for a in range(-r, r + 1):
+			for q: Vector2i in [k + Vector2i(a, r), k + Vector2i(a, -r), k + Vector2i(r, a), k + Vector2i(-r, a)]:
+				if izgara.is_in_boundsv(q) and not izgara.is_point_solid(q) and not tutulan.has(q):
+					bos.append(q)
+		if not bos.is_empty():
+			yer_ = bos.pick_random()
+			break
+	if yer_.x < 0:
+		return null
+	var f := _figur_yap([no, yer_.x, yer_.y, 0, 1, 0, 0, 1, 0, null, [], [], taraf], false) as Birlik
+	if f:
+		savas.kat(f)
+		siraya_koy(f, 20000.0 + 100.0 * (yer_.x + yer_.y - 1))
+	return f
+
+
+func yapi_koy(no: int, k: Vector2i, taraf: int) -> Yapi:
+	var f := _figur_yap([no, k.x, k.y, 0, 1, 0, 0, 1, 0, null, [], [], taraf]) as Yapi
+	if f:
+		siraya_koy(f, f.sira)
+	return f
+
+
 func varislar(biri: Birlik) -> Dictionary:
 	var d := {}
 	for f in figurler:
@@ -963,7 +1032,7 @@ func birlik_oldu(b: Birlik) -> void:
 
 
 func saldiri_var(f: Figur) -> void:
-	if not gorunen.grow(-PAY).has_point(f.position):
+	if ada == null and not gorunen.grow(-PAY).has_point(f.position):
 		arayuz.bildir("Köyün saldırı altında: %s!" % f.isim, 4.0)
 
 
@@ -1165,6 +1234,8 @@ func _seviyeye_bak() -> void:
 
 
 func acik_arazi(k: Vector2i) -> bool:
+	if ada:
+		return true
 	return veri.zemin.has(float(k.x / 20 + 5 * (k.y / 20) + 1))
 
 
@@ -1194,6 +1265,8 @@ func topla(y: Yapi) -> void:
 
 
 func _yanit(v: Dictionary) -> void:
+	if ada:
+		return
 	_saat = float(v.simdi) - Time.get_ticks_msec() / 1000.0
 	if arayuz.durum.text == ULASILAMIYOR:
 		arayuz.bildir("")

@@ -3,14 +3,18 @@ extends Node
 
 var koy: Node2D
 var A: PackedStringArray
+static var tekrar := 0 # adaya gidip gelince sahne yeniden açılır
 
 
 func _ready() -> void:
 	seed(5)
+	tekrar += 1
 	while not koy.hazir or koy.savas.koy == null:
 		await get_tree().process_frame
 	print("açılış: ", koy.acilis, " figür: ", koy.figurler.size(), " çizilmeyen: ", koy.veri.tanimsiz)
-	if A[0] == "resim":
+	if A[0] == "ada":
+		await _ada()
+	elif A[0] == "resim":
 		for f: Figur in koy.figurler:
 			if f is Birlik:
 				f.bekleme = 1e9
@@ -441,3 +445,78 @@ func _bas(nokta: Vector2) -> void:
 	koy._parmak(0, nokta, true)
 	await get_tree().process_frame
 	koy._parmak(0, nokta, false)
+
+
+## dene ada <önek> <no> <zorluk> [adam]: pencereden adaya gider, orduyu düşmanların üstüne sürer, sonucu bekler, köye döner.
+func _ada() -> void:
+	var p: Pencere = koy.arayuz.pencere
+	if koy.ada == null:
+		if tekrar > 1:
+			await _foto(A[1] + "5.png")
+			print("köye dönüldü ", koy.kaynak, " depo ", koy.sunucu.sessiz)
+			get_tree().quit()
+			return
+		koy.pencere_ac("adalar")
+		await get_tree().create_timer(4.0).timeout
+		await _foto(A[1] + "1.png")
+		var u: Dictionary = p._liste.filter(func(x: Dictionary) -> bool: return x.no == A[2])[0]
+		p.duzen._ada_sec(u)
+		p.duzen._zorluk = int(A[3])
+		await get_tree().create_timer(0.6).timeout
+		p.duzen._sefere(u, int(A[3]))
+		if u.takimli:
+			for t: Array in u.takim:
+				for i in int(t[2]):
+					p.duzen._takima(int(t[0]), 1, int(t[2]))
+			await get_tree().create_timer(2.0).timeout
+			await _foto(A[1] + "2.png")
+			p.duzen._yola_cik(u.no, int(A[3]), p.duzen._takim)
+		await get_tree().create_timer(20.0).timeout
+		print("gidilemedi ", p.duzen._haber)
+		return
+	var ada: Ada = koy.ada
+	print("adada ", koy.veri.ad, " düşman ", koy.savas.dusmanlar.size(), " bizim ", koy.savas.bizim.size(), " ", ada.sayac_sozu())
+	await get_tree().create_timer(1.5).timeout
+	await _foto(A[1] + "3.png")
+	if A.size() > 4: # sınama: ordu güçlendirilir, adanın sonu görülür
+		for f: Figur in koy.savas.bizim:
+			if f is Birlik:
+				f.can = 1000000
+				f.en_can = f.can
+				f.saldiri = int(A[4])
+				f.hiz = 900.0
+	if A.size() > 5:
+		Engine.time_scale = float(A[5])
+	var kare := 0
+	var son := Time.get_ticks_msec()
+	var yazi_ := ""
+	while not p.visible:
+		await get_tree().create_timer(0.5).timeout
+		kare += 1
+		for y: Yapi in ada.hazirlar.duplicate():
+			koy.sec(koy.get_canvas_transform() * y.position) if false else ada.dokun(y)
+		for f: Figur in koy.savas.bizim:
+			if f is Birlik and f.saldiri > 0 and f.hedef == null and not f.oldu and f.yol.is_empty():
+				var h: Figur = null
+				for q: Figur in koy.savas.dusmanlar:
+					if not q.yenilmez and (h == null or (q.merkez_kare() - f.kare).length_squared() < (h.merkez_kare() - f.kare).length_squared()):
+						h = q
+				if h:
+					koy.savas.saldir(f, h)
+		if ada.sayac_sozu() != yazi_:
+			yazi_ = ada.sayac_sozu()
+			print("  %d sn %s altın %d xp %d fps %d işlem %d us ölen %s" % [ada.sure, yazi_, ada.altin, ada.xp, koy.fps, koy.islem_us, ada.olen])
+		if kare == 12:
+			if not koy.savas.bizim.is_empty():
+				koy.merkez = koy.savas.bizim[0].position
+			await get_tree().process_frame
+			await _foto(A[1] + "4.png")
+		if Time.get_ticks_msec() - son > 100000:
+			print("bitmedi: ", ada.sayac_sozu(), " bizim ", koy.savas.bizim.size())
+			ada.bitir(false, true)
+			son += 1000000
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(1.5).timeout
+	await _foto(A[1] + "son.png")
+	print("sonuç ", p.veri)
+	p.kapat()

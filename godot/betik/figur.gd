@@ -31,6 +31,10 @@ var uretir := false
 var hedef: Figur
 var oldu := false
 var sapma := randi() % 5 # iDelayAttack
+var yenilmez := false # can gösterilir ama eksilmez (DeadlyDragonBossDelegate)
+var sersem := false # Incapacitated: kımıldamaz, vurmaz
+var cagrilan := false # summoned: ödül getirmez
+var ucar := false # yapıların ve suyun üstünden geçer (AStar/findPath flying)
 var _bar: Node2D
 var _ates: Figur
 var _kan: Figur
@@ -106,6 +110,7 @@ func savas_bilgisi(t: Array) -> void:
 	menzil = int(t[17])
 	aralik = int(t[18])
 	mermi = t[20]
+	ucar = t[19]
 	ustun = str(t[23])
 	uretir = int(t[7]) > 0
 

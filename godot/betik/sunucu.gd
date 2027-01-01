@@ -5,7 +5,8 @@ extends Node
 const ES_ZAMANLI := 6
 
 var adres := "http://127.0.0.1:5050"
-var cerez := ""
+static var cerez := "" # adaya gidip gelince yenilenmiş çerez durur
+var sessiz := false # adadayken: köyün hiçbir komutu gitmez
 var _bekleyen: Array = []
 var _paket_no := Time.get_ticks_usec() # sunucu aynı numaralı aynı paketi ikinci kez uygulamaz (komutlar.command)
 var _yolluyor := false
@@ -16,7 +17,7 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("sunucu="):
 			adres = a.trim_prefix("sunucu=")
-		elif a.begins_with("cerez="):
+		elif a.begins_with("cerez=") and cerez == "":
 			cerez = a.trim_prefix("cerez=")
 
 
@@ -56,6 +57,8 @@ func komut(ad: String, degerler: Array) -> void:
 
 ## Hepsi aynı pakette gider: biri uygulanıp öteki uygulanmamış olmaz.
 func komutlar(yeni: Array) -> void:
+	if sessiz:
+		return
 	_bekleyen.append_array(yeni)
 	if _yolluyor:
 		return

@@ -173,6 +173,17 @@ func sor(baslik: String, metin: String, secenek: Array, resim_ := "") -> void:
 	tazele()
 
 
+## Seferin sonucu (PopupQuestFinished). Kapanınca köye dönülür.
+func ada_sonu(v: Dictionary) -> void:
+	tur = "ada_sonu"
+	visible = true
+	_kay = 0.0
+	_liste = []
+	veri = v
+	duzen.sifirla()
+	tazele()
+
+
 func _soru_ciz(r: Rect2) -> void:
 	yaz(veri.baslik, Rect2(r.position + Vector2(40, 14) * kat, Vector2(r.size.x - 120 * kat, 52 * kat)), 30 * kat)
 	var n: int = veri.secenek.size()
@@ -202,6 +213,9 @@ func _sec(s: Array) -> void:
 func kapat() -> void:
 	visible = false
 	_basili = false
+	if tur == "ada_sonu":
+		tur = ""
+		koy.ada.koye_don()
 	for ad: String in resimler.keys(): # kesitler büyüktür: bellekte kalmasın, sunucu saklar
 		if ad.begins_with("kesit/"):
 			resimler.erase(ad)
@@ -329,7 +343,7 @@ func _en_cok() -> float:
 
 func _ic_ciz() -> void:
 	_ic_alan.clear()
-	if veri.is_empty() or tur == "soru" or duzen.tur() in ["gunluk", "uretim"]:
+	if veri.is_empty() or tur == "soru" or duzen.tur() in ["gunluk", "uretim", "ada_sonu"]:
 		return
 	var o := _olcu()
 	for i in _liste.size():

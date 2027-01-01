@@ -117,7 +117,7 @@ func _kare() -> void:
 		if L == bizim and dusmanlar.is_empty():
 			break
 		for f: Figur in L.duplicate():
-			if not f is Birlik or f.oldu or f == koy.tasinan:
+			if not f is Birlik or f.oldu or f.sersem or f == koy.tasinan:
 				continue
 			var b := f as Birlik
 			if (n + b.sapma * 12) % 61 == 0: # istemcide hepsi aynı karede; yükü yaymak için beşe bölündü
@@ -133,7 +133,7 @@ func _kare() -> void:
 func _dusun(b: Birlik) -> void:
 	if b.hedef or b.zorla or b.davranis != SALDIRGAN:
 		return
-	var h := en_yakin(b, GORUS)
+	var h := en_yakin(b, b.gorus)
 	if h:
 		saldir(b, h)
 
@@ -244,6 +244,8 @@ func vur(f: Figur, h: Figur) -> void:
 		g *= ELEMENT_KATI
 	if f is Birlik and h is Birlik:
 		g = kusatma_payi(g, f.islev == KUSATMA, h.islev == KUSATMA)
+	if h.yenilmez:
+		return
 	var kritik := randf() * 100.0 < KRITIK
 	h.can = maxi(0, h.can - hasar(g, h.savunma, kritik, randf() * OYNAMA - OYNAMA / 2.0))
 	h.vuruldu(koy)
@@ -286,6 +288,8 @@ func oldur(h: Figur, _f: Figur) -> void:
 		if h.taraf == 0:
 			if t.uyeler.any(func(b: Variant) -> bool: return is_instance_valid(b) and b.hedef == h):
 				t["yikilan" if h is Yapi else "olen"] += 1
+	if koy.ada:
+		koy.ada.oldu(h)
 	if h is Yapi:
 		if h.taraf == 0: # kendi yapın kendi köyünde kayıttan silinmez (@1187-1272: NORMAL kip); içindekiler çıkar
 			while not (h as Yapi).icinde.is_empty():

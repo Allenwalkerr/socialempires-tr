@@ -18,10 +18,12 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 ## Sıradaki adım
 
+0. Önce dükkânın Ordu bölümü: `docs/gorev/DUKKAN_ISTEGI.md` (kod yok). Sonra görev adaları: `oyun/adalar.py`, `godot/betik/ada.gd`,
+   `ada_ustu.gd` yazıldı, derleniyor; **hiç oynatılmadı, testi yok** (`dene ada <önek> <no> <zorluk>`, `tests/test_adalar.py` yazılacak, GOD-21).
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
 2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).
 3. Android koşusu 53194858653 (3c0f37f) iki kolda geçti. Sonraki koşu elle başlatılır (PR yok); dükkân, eğitim, birlik, savaş ve
-   pencereler (GOD-09…20) Android'de henüz görülmedi. G4'ün ada tablosu hazır: `config/adalar.json` (kodu yok).
+   pencereler (GOD-09…20) Android'de henüz görülmedi. G4'ün ada tablosu hazır: `config/adalar.json`.
 4. Belge işleri (kod yok, sahibinin isteği): oynanış incelemesi, hikâyenin doğrulanması, biyomlar; sözleri
    `claude/godot-deneme` dalında `godot-deneme/SIRADA.md`.
 
