@@ -7,21 +7,24 @@ Durum işaretleri: ✔ çalıştırıldı, ◐ dolaylı, ? doğrulanmadı.
 - ✔ Masaüstünde: kaydırma, iki parmak, seçme, dört vakit, efekt düğmesi.
 - ✔ Bütün köy (3900x2200, ölçek 0,7) yeni bir Ruffle resmiyle karşılaştırıldı: 343 yapının yeri, boyu, sırası aynı, kayma 0 piksel.
 - ✔ Seçilemeyen 8-9 yapı hata değil: önlerindeki yapıların arkasında tamamen ya da birkaç piksel dışında örtülüler (7-8 Beyaz Çiçekler, 1 Sur IV).
-- ✔ Birlikler oyunun kendi hızında yürür (`IsoUnit/updateMove`); duvardan geçme 0, yapıyla sıra hatası 0. İki birlik üst üste
-  gelince sıranın kısa süre yanlış olduğu anlar kalır (200 sn'de 51 çift-kare).
+- ✔ Birlikler oyunun kendi hızında yürür (`IsoUnit/updateMove`); duvardan geçme 0, yapıyla sıra hatası 0. Birlikler yalnız
+  sıraları değişince yeniden sıralanır; iki birliğin yanlış sırası 60 sn'de 10'dan 0'a indi. Hız kazancı yok (0,127 ms/kare, önce 0,100).
 - ✔ `jest` denetimi 1280x800, 2560x1600, 1920x1200 ve çentikli 2400x1080'de hatasız.
-- Bilinen: en uzak ölçekte harita kenarının dışı düz yeşildir; gövdesi hareket eden çok büyük birlikler (ejderha) tek kareye göre sıralanır.
+- Bilinen: gövdesi hareket eden çok büyük birlikler (ejderha) tek kareye göre sıralanır.
 - ✔ APK derlendi, imzalandı, Android 11 emülatörüne kuruldu ve açıldı.
 - ✔ Kırmızı köyün nedeni bulundu: Android 11 emülatöründe `fragment()` malzemenin sayı bloğu yerine tuval matrisini okuyor.
   Önceki tahmin (`vec3`+`float` dizilişi) yanlıştı; dörtlü gruplar kırmızıyı efektleri kapatarak gizlemişti (gece de gündüz
   gibiydi). Sayılar artık genel ayar, `vertex()`'te okunuyor. Emülatörde görüldü: bulut, sabah, gün batımı, gece, pencereler.
-- **Açık:** emülatörde gece meşalelerin yere düşen ışığı masaüstündekinden zayıf ya da yok; nedeni bulunmadı.
-- ? Gerçek tablette denenmedi, FPS ölçülmedi.
+- ✔ Gece yere düşen ışık: ekran yeri de `vertex()`'te hesaplanınca emülatörde göründü (`SCREEN_UV` da aynı bloktan geliyordu).
+- ✔ Birleşik sürüm emülatörde: dört vakit, kaydırma, efekt düğmesi, kaleyi seçme (kenar ve ad), boşa dokununca bırakma.
+  Seçme yük altındaki ilk denemede olmadı; büyük olasılıkla dokunma 500 ms sınırını aştı.
+- ? Android'de iki parmak, ekran döndürme ve simge görülmedi. Gerçek tablette hiç denenmedi; FPS, ısınma, bellek bilinmiyor.
+- ? Sıkıştırılmış dokular (ASTC) hiçbir gerçek aygıtta denenmedi; desteklemeyen aygıtta açılış yavaş, bellek ~390 MB olur.
 
 ## Sıradaki adım
 
-1. Masaüstünde dört vaktin resmini çek, öncekilerle aynı mı bak (`resim` kipi).
-2. Birleşik x86_64 APK ile emülatörde dört vakti, yere düşen ışığı, iki parmağı, ana ekrana çıkıp dönmeyi dene.
-   Yerelde KVM yok: `ANDROID_I_WANT_MY_TCG=yes emulator -accel off`, IPv6 olmadığı için `ADB_SERVER_SOCKET=localabstract:adbgd`,
-   sonra `adb connect 127.0.0.1:5555`. Açılış 3 dk, uygulamanın köyü çizmesi 2-4 dk sürer.
-3. arm64+armv7 APK'yı yeniden derle; APK, kurulum adımları, film ve yan yana resmi sahibine ver.
+1. Sahibi APK'yı tablette dener: FPS, kaydırma, yakınlaştırma, renkler.
+2. Sıradaki istekler ve sınırları: `SIRADA.md`. Kurallar sahibi onaylamadan kodlanmaz.
+
+Emülatör: yerelde KVM yok, `emulator -accel off`; IPv6 olmadığı için `ADB_SERVER_SOCKET=localabstract:adbgd` ve
+`adb connect 127.0.0.1:5555`. Açılış 3 dk. `golge/` altında `fragment()` içinde dokudan başka `uniform` ya da `SCREEN_UV` kullanılmaz.
