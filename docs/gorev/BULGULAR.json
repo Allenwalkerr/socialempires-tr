@@ -3346,7 +3346,7 @@
       "test": "tests/test_swf_yama.py YarimHaritaTestleri; android/sinama_oyun.js cizimOlc",
       "pr": "#97",
       "onay": null,
-      "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi)."
+      "notlar": "Sahibi 26.12.2026: 'android işinde yolunda gitmeyen bir şeyler var ... olmamış gibi, en baştan yapalım'. Gerçek tablette aynı hatanın olup olmadığı bilinmiyor. #97 CI testleri geçerek birleşti (1.1.2027 denetiminde durum güncellendi). 1.1.2027 düzeltmesi (DAG-18): emülatördeki boş oyun.png geçerli kanıt değildi; ekran görüntüsü yöntemi WebView'da oyunun tuvalini içermiyor. Bilgisayarda üretilen kök neden ve düzeltmesi ayrıdır, geçerlidir."
     },
     {
       "id": "KAR-39",
@@ -3359,7 +3359,7 @@
       "test": "tests/test_uygulama.py",
       "pr": "#97",
       "onay": "Sahibi, 26.12.2026: 'Bu oyunun android sürmünü en bastan sifirdan daha üstün daha yenillikci daha nitelikli olacak şekilde yapalım daha profesyonel olsun tamamen bagimsiz bir sekilde ele alalım'",
-      "notlar": "Eski android/ duruyor; kimlikler ayrı, yan yana kurulur. İmza anahtarı en sona (KAR-09). Yol haritası: docs/YOL_HARITASI_MOBIL.md. Gerçek cihazda denenmedi. 31.12.2026 (çalışma 52988160540): dokunma, sürükleme, tam ekran, arka plandan dönüş emülatörde sınandı."
+      "notlar": "Eski android/ duruyor; kimlikler ayrı, yan yana kurulur. İmza anahtarı en sona (KAR-09). Yol haritası: docs/YOL_HARITASI_MOBIL.md. Gerçek cihazda denenmedi. 31.12.2026 (çalışma 52988160540): dokunma, sürükleme, tam ekran, arka plandan dönüş emülatörde sınandı. 1.1.2027: 'Eski uygulama emülatörde boş çiziyor' gerekçesi yanlıştı, sınamanın ölçümü hatalıydı (DAG-18). Hız ölçümü ve sahibinin kararı geçerli."
     },
     {
       "id": "DNT-89",
@@ -3372,7 +3372,7 @@
       "test": "mobil/sinama.sh",
       "pr": "#97",
       "onay": null,
-      "notlar": "Gerçek cihazda bu katman yok; gerçek cihazda OpenGL denenmedi. Varsayılan sürücü Vulkan yapıldı. Oyun açıldıktan sonra görüntü üç kez üst üste tek renkse uygulama öteki sürücüyü bir kez kendisi dener (OyunEtkinligi.goruntuyuDenetle). Eski uygulamanın emülatörde boş çizmesinin (DNT-88) nedeni de bu olabilir, ölçülmedi."
+      "notlar": "Gerçek cihazda bu katman yok; gerçek cihazda OpenGL denenmedi. Varsayılan sürücü Vulkan yapıldı. Oyun açıldıktan sonra görüntü üç kez üst üste tek renkse uygulama öteki sürücüyü bir kez kendisi dener (OyunEtkinligi.goruntuyuDenetle). Eski uygulamanın emülatörde boş çizmesinin (DNT-88) nedeni de bu olabilir, ölçülmedi. 1.1.2027: 'Eski uygulamanın boş çizmesinin nedeni de bu olabilir' tahmini çürüdü; eski uygulama boş çizmiyordu (DAG-18)."
     },
     {
       "id": "DNT-90",
@@ -3516,6 +3516,19 @@
       "pr": "#100",
       "onay": null,
       "notlar": "Bütün çizimler oyunun dosyalarından (araclar/mobil_gorselleri.py, araclar/koy_cekimi.py). Hareketin akıcılığı gerçek cihazda görülmedi."
+    },
+    {
+      "id": "DAG-18",
+      "baslik": "Eski Android uygulamasının emülatör sınaması çizilen oyunu 'boş' sayıyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "ci_bekliyor",
+      "isaret": "✔",
+      "kanit": "Sınama 26.12.2026'da eklendiğinden beri hiç geçmedi. Çalışma 53118527510 (Android 14, 15, 16; üç çizici): oyunun tuvalinde 4.894-9.686 renk, aynı anda Playwright ekran görüntüsünde 1-16 renk. Çalışma 53119232308 (Android 16): cihazın gerçek ekran görüntüsünde (adb screencap) köy, Arthur ve menüler çizili. Görünen yeşil, oyun.css'teki .oyun-kutusu arka planı. Bağımsız denetçi aynı sonuca kanıtlardan ayrıca vardı.",
+      "test": "android/sinama_oyun.js cizimOlc: tuval ve gerçek ekran (MainActivity.SinamaEkrani, PixelCopy); oyun gizlenince boş sayılmalı",
+      "pr": "#100",
+      "onay": null,
+      "notlar": "Ayrı ve açık: bazı denemelerde sayfa kendiliğinden kapandı ('Target page, context or browser has been closed') ve eskiden 420 sn içinde açılmayan koşular oldu; nedenleri bilinmiyor. Gerçek tablette denenmedi."
     }
   ]
 }
