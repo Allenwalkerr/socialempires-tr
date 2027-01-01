@@ -246,7 +246,7 @@ func _draw() -> void:
 		duzen.ciz(r)
 		var l: Rect2 = duzen.liste_alani(r)
 		_ic.position = l.position
-		_ic.size = l.size if veri.duzen == "gorev" else Vector2.ZERO
+		_ic.size = l.size
 		return
 	zemin("pencere", r, Vector4(70, 130, 70, 70), kat * 0.8)
 	var x := r.end.x - 66 * kat
@@ -321,7 +321,7 @@ func _en_cok() -> float:
 
 func _ic_ciz() -> void:
 	_ic_alan.clear()
-	if veri.is_empty() or tur == "soru" or veri.get("duzen") == "gunluk":
+	if veri.is_empty() or tur == "soru" or veri.get("duzen") in ["gunluk", "uretim"]:
 		return
 	var o := _olcu()
 	for i in _liste.size():
@@ -329,7 +329,7 @@ func _ic_ciz() -> void:
 		if p.y > _ic.size.y or p.y + o[1].y < 0.0:
 			continue
 		if _duzenli():
-			duzen.gorev(_ic, Rect2(p, o[1]), _liste[i], i, _ic_alan)
+			duzen.kart(_ic, Rect2(p, o[1]), _liste[i], i, _ic_alan)
 		elif tur == "kartlar":
 			_genel_kart(Rect2(p, o[1]), _liste[i])
 		else:

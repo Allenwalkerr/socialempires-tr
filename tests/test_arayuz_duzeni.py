@@ -1,4 +1,4 @@
-"""Günlük ödül ile görev pencerelerinin özel düzeni (GOD-18). Kural değişmez: yalnız görünen bilgi sınanır.
+"""Günlük ödül, görev (GOD-18), koleksiyon ve üretim (GOD-19) pencerelerinin özel düzeni. Kural değişmez: yalnız görünen bilgi sınanır.
 
 Beklenenlerin kaynağı: ödül tablosu config `daily_bonus` (istemcinin 5 günü), düğme PopupNewDailyBonus/onGetClicked (ödülü vermez,
 gösterir), görev ödülü GoalsManager/rewardMission komutları, şekil numaraları istemcinin SWF'si.
@@ -15,7 +15,7 @@ from unittest import mock
 from ortak import KomutTesti
 from PIL import Image
 
-from oyun import bayram_hedefleri, godot, gorev_karti, gunluk_odul, pencereler, sahne
+from oyun import bayram_hedefleri, godot, gorev_karti, gunluk_odul, koleksiyon, pencereler, sahne
 from oyun.config import get_client_game_config
 from oyun.sunucu import app
 
@@ -84,6 +84,93 @@ class Gorevler(KomutTesti):
             no, (ad, set_, son) = next(iter(bayram_hedefleri.son_gunler().items()))
             self.assertEqual((ad, set_, son), ("Yılbaşı Şenliği", "Çin ya da Göksel", "4 Ocak"))  # takvim.json: 29 Aralık + 7 gün
             self.assertEqual([h["id"] for h in bayram_hedefleri.aktif_hedefler()], [no])
+
+
+class Koleksiyonlar(KomutTesti):
+    def ac(self, **parca):
+        L = [[0] * 6 for _ in range(24)]
+        for c, v in parca.items():
+            L[int(c[1:])] = v
+        self.kayit["privateState"].update(collections=L, gifts=[])
+        return pencereler.PENCERELER["koleksiyonlar"](pencereler.Ortam(self.kayit, 0))
+
+    def yolla(self, komutlar):
+        with mock.patch.object(godot, "_oturumdaki_kayit", return_value=("test", self.kayit)):
+            self.assertEqual(app.test_client().post("/godot/komut", json={"first_number": 1, "commands": komutlar}).status_code, 200)
+
+    def test_durum_ve_sira(self):  # popupCollections: beş parça da varsa takas; alınmamış olan nakitle alınabilir
+        v = self.ac(c2=[0, 1, 1, 1, 1, 1], c5=[0, 1, 1, 1, 0, 2], c7=[1, 1, 1, 1, 1, 0], c9=[0, 0, 1, 0, 0, 0])
+        k = v["kart"]
+        self.assertEqual([(x["no"], x["durum"]) for x in k[:3]], [(2, "hazir"), (5, "eksik"), (9, "eksik")])
+        self.assertEqual((k[-1]["no"], k[-1]["durum"], k[-1]["dugme"]), (7, "alindi", []))
+        self.assertEqual((k[1]["oran"], k[1]["dugme"][0]["bedel"]), ([4, 5], ["c", 1]))  # getRealPrice: 5 - 4 farklı parça
+        self.assertEqual([u[1:] for u in k[1]["ufak"]], [["", False], ["", False], ["", False], ["", True], ["x2", False]])
+        self.assertEqual((v["metin"], v["hepsi"]), ("1 ödül seni bekliyor", []))
+
+    def test_hepsini_al(self):
+        """CollectableManager$/getReward: ödül depoya konur, her parça bir azalır. Yapı 177 ve 179."""
+        v = self.ac(c2=[0, 1, 1, 1, 1, 1], c4=[0, 2, 1, 1, 3, 1])
+        tek = [c for x in v["kart"] if x["durum"] == "hazir" for c in x["dugme"][0]["komut"]]
+        self.assertEqual(v["hepsi"][0]["komut"], tek)
+        self.yolla(tek)
+        ps = self.kayit["privateState"]
+        self.assertEqual((ps["gifts"][177], ps["gifts"][179]), (1, 1))
+        self.assertEqual((ps["collections"][2], ps["collections"][4]), ([1, 0, 0, 0, 0, 0], [1, 1, 0, 0, 2, 0]))
+
+    def test_sahip_olunan_birlik(self):  # checkCanComplete: aynı birlik (551) kasabadaysa takas olmaz (AVISO_UNIDAD_UNICA)
+        self.harita["items"].append([551, 40, 40, 0, 0, 0])
+        u = next(x for x in self.ac(c6=[1, 1, 1, 1, 1, 1])["kart"] if x["no"] == 6)
+        self.assertEqual((u["durum"], u["dugme"]), ("var", []))
+        self.assertIn("sende zaten var", u["yazi"])
+
+    def test_dusme_yeri(self):  # config/koleksiyonlar.json: 1 hep kesmeden, 21 hep zor adadan, 7 yalnız savaştan
+        bos = [0] * 6
+        self.assertEqual(pencereler.dusme_yeri(1, bos), "Ağaç keserken, taş ve altın çıkarırken düşer.")
+        self.assertEqual(pencereler.dusme_yeri(21, bos), "Zor adalarda düşer.")
+        self.assertEqual(pencereler.dusme_yeri(7, bos), "Savaşta düşer.")
+        p = [0, 1, 1, 1, 1, 1]
+        for i, t in enumerate(koleksiyon.tablo()[14]["parca"], 1):  # yalnız eksik parçanın yeri yazılır
+            self.assertEqual(pencereler.dusme_yeri(15, p[:i] + [0] + p[i + 1:]).lower().count(" ve "), int(t[1] == koleksiyon.HASAT))
+
+    def test_her_odulun_kesiti_var(self):
+        """1410'un çizim dosyası boştur: dükkân resmi kullanılır."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            for t in koleksiyon.tablo():
+                self.assertIsNotNone(sahne.kesit([str(t["odul"])], BINALAR), t["odul"])
+
+
+class Uretim(KomutTesti):
+    def ac(self, *esya):
+        self.harita["items"].append(list(esya))
+        return pencereler.PENCERELER["uretim"](pencereler.Ortam(self.kayit, 0, esya[1:3]))
+
+    def test_miktarlar(self):
+        """PopupCollect$/doShit: taban x COLLECT_MULTIPLIER (0.5, 1, 2, 3); değirmen 5'in tabanı 250. Kısa kayıtta da (6 alan) aynı."""
+        for esya in ([5, 41, 41, 0, 0, 0], [5, 41, 41, 0, 0, 0, []]):
+            v = self.ac(*esya)
+            self.harita["items"].pop()
+            self.assertEqual([k["miktar"] for k in v["kart"]], [125, 250, 500, 750])
+            self.assertEqual([k["ad"] for k in v["kart"]], ["5 dakika", "1 saat", "4 saat", "8 saat"])
+            self.assertEqual([k["yazi"] for k in v["kart"]], ["Saatte 1.500", "Saatte 250", "Saatte 125", "Saatte 93"])
+            self.assertEqual([k["dugme"][0]["komut"][0]["args"] for k in v["kart"]], [[41, 41, 0, 5, i] for i in (1, 2, 3, 4)])
+
+    def test_resimler_zeminsiz(self):
+        """Köylü resimleri beyaz zeminli JPEG'dir: köşeler saydam, kızın beyaz elbisesi dolu kalır."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            for tur in "fgsw":
+                for i in range(4):
+                    y = app.test_client().get(f"/godot/net/collect_{tur}{i}.png", buffered=True)
+                    self.addCleanup(y.close)
+                    with Image.open(io.BytesIO(y.data)) as r:
+                        self.assertEqual((r.size, r.mode), ((300, 300), "RGBA"))
+                        self.assertEqual([r.getpixel(k)[3] for k in ((0, 0), (299, 0))], [0, 0])
+                        a = r.getchannel("A").histogram()
+                        self.assertGreater(a[255], 15000)  # figür dolu
+                        beyaz = sum(p[3] == 255 and min(p[:3]) > 245 for p in r.getdata())
+                        self.assertEqual(sum(p[3] > 200 and min(p[:3]) > 250 for p in r.crop((0, 0, 300, 6)).getdata()), 0)
+                    if (tur, i) == ("f", 0):
+                        self.assertGreater(beyaz, 300)
+            self.assertEqual(app.test_client().get("/godot/net/cofre.png").status_code, 404)
 
 
 class Kart(unittest.TestCase):

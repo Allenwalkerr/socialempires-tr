@@ -192,6 +192,27 @@ func ucan(k: String, yer: Vector2, n: int) -> void:
 			create_tween().tween_property(l, "scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK))
 
 
+## Alınan ödülün resmi küçülerek Depo düğmesine uçar.
+func depoya_ucan(ad: String, yer: Rect2) -> void:
+	if pencere.resim(ad) == null:
+		return
+	var r := TextureRect.new()
+	r.texture = pencere.resim(ad)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.size = yer.size
+	r.position = yer.position
+	r.pivot_offset = r.size / 2.0
+	add_child(r)
+	var l: Label = _sabit["GiftButtonGraphic"][1]
+	var hedef := l.position + Vector2(l.size.x / 2.0, -30 * kat)
+	var t := create_tween()
+	t.tween_property(r, "scale", Vector2.ONE * 1.12, 0.14).set_ease(Tween.EASE_OUT)
+	t.tween_property(r, "position", hedef - r.size / 2.0, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	t.parallel().tween_property(r, "scale", Vector2.ONE * 0.15, 0.5).set_ease(Tween.EASE_IN)
+	t.tween_callback(r.queue_free)
+
+
 ## Yazılar ekran boyuna göre büyür; sık noktalı telefonda en az 48 dp (yaklaşık 7,5 mm) yüksekliktedir.
 func boyut(b: Vector2) -> void:
 	var nokta := float(DisplayServer.screen_get_dpi()) if OS.has_feature("mobile") else deneme_dpi

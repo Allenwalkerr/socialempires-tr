@@ -30,6 +30,7 @@ PARCALAR = {
     "cubuk": ("kompuGacha.ProgressBarMC", 2291, 2, None),
     "cubuk_dolu": ("kompuGacha.ProgressBarMC", 2289, 2, None),
     "yesil": ("ButtonGetPrize", 445, 3, None),
+    "mavi": ("BotonAzul", 450, 2, None),
     "tik": ("StepRewardMC tick", 2626, 2, None),
     "kilit": ("NewQuestIslandButtonMC mcLevelLock", 3144, 2, None),
     "tac": ("GoalLinkMC", 758, 2, None),
@@ -103,6 +104,34 @@ def _cim():
     return r.crop((x - 110, y - 110, x + 110, y + 110)).resize((KENAR, KENAR), Image.Resampling.BICUBIC).convert("RGB")
 
 
+def beyazsiz(r, kat=2):
+    """Beyaz zeminli küçük resmi (JPEG) büyütüp zeminini siler: kenardan başlayan beyaz alan saydamlaşır, içerideki beyazlar (elbise) kalır.
+    Sınırdaki pikselden beyaz payı geri alınır, yoksa koyu kartta açık renkli çerçeve kalır."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    r = r.convert("RGB").resize((r.width * kat, r.height * kat), Image.Resampling.LANCZOS)
+    koyu = ImageChops.invert(functools.reduce(ImageChops.darker, r.split()))  # 0: bembeyaz
+    m = koyu.point(lambda v: 0 if v < 26 else 255)
+    m = _cevrele(m)
+    ImageDraw.floodfill(m, (0, 0), 128)
+    m = m.crop((1, 1, m.width - 1, m.height - 1)).point(lambda v: 255 if v == 128 else 0)
+    sinir = m.filter(ImageFilter.MaxFilter(2 * kat + 1))
+    alfa = Image.composite(koyu.point(lambda v: min(255, max(0, v - 10) * 3 // 2)), Image.new("L", r.size, 255), sinir)
+    alfa = ImageChops.subtract(alfa, m)
+    L = [(tuple(max(0, min(255, (k * 255 - (255 - a) * 255) // a)) for k in p) if 0 < a < 255 else p) + (a,)
+         for p, a in zip(r.getdata(), alfa.getdata())]
+    s = Image.new("RGBA", r.size)
+    s.putdata(L)
+    return s
+
+
+def _cevrele(m):
+    """Çevresine bir piksellik zemin ekler: dolgu her kenardan içeri girebilsin."""
+    from PIL import Image
+    b = Image.new("L", (m.width + 2, m.height + 2), 0)
+    b.paste(m, (1, 1))
+    return b
+
+
 def _sigdir(r, en, boy):
     from PIL import Image, ImageChops
     o = min(en / r.width, boy / r.height)
@@ -118,9 +147,23 @@ def kesit(nolar, binalar):
         return yol if os.path.isfile(yol) or _kesit_yap(yol, nolar, binalar) else None
 
 
+def _esya_resmi(img, kare, ic):
+    """Eşyanın çizimi; çizimi yoksa ya da dosyası boşsa (1410 Bahamut Yüreği) dükkân resmi zeminsiz. O da yoksa None."""
+    from PIL import Image
+    yol = varlik_yolu(f"buildingsprites/{img}.swf")
+    if yol and os.path.getsize(yol):
+        return _film(img, kare, ic)
+    yol = varlik_yolu(f"buildingthumbs/{img}.jpg")
+    if not yol:
+        return None
+    with Image.open(yol) as r:
+        r = beyazsiz(r)
+    return r.crop(r.getbbox())
+
+
 def _kesit_yap(yol, nolar, binalar):
     esyalar = [binalar.get(n.partition("i")[0]) for n in nolar]
-    if not all(e and varlik_yolu(f"buildingsprites/{e['img_name']}.swf") for e in esyalar):
+    if not all(esyalar):
         return False
     from oyun import cizim_boya
     zemin = _cim().convert("RGBA")
@@ -128,7 +171,9 @@ def _kesit_yap(yol, nolar, binalar):
         tek = len(esyalar) == 1
         yapi = e["type"] == "b"
         # yapı kareyi doldurup kenarlarından taşar (kesit), birlik önde durur
-        r = _film(e["img_name"], 0 if yapi else ONDEN, int(nolar[i].partition("i")[2] or 0))
+        r = _esya_resmi(e["img_name"], 0 if yapi else ONDEN, int(nolar[i].partition("i")[2] or 0))
+        if r is None:
+            return False
         yassi = yapi and r.width > 1.4 * r.height  # tarla gibi yassı yapı küçük kalmasın: kenarları karenin dışına taşar
         r = _sigdir(r, KENAR * (1.5 if yassi else 1.12 if yapi else 0.9), KENAR * (0.98 if yapi else 0.86 if tek else 0.5))
         x = (KENAR - r.width) // 2 if tek or yapi else round(KENAR * 0.92) - r.width
@@ -144,6 +189,21 @@ def _kesit_yap(yol, nolar, binalar):
 @app.route("/godot/parcalar/<ad>.png")
 def godot_parcalar(ad):
     return send_file(parca_resmi(ad)) if ad in PARCALAR else ("", 404)
+
+
+@app.route("/godot/net/<ad>.png")
+def godot_net(ad):
+    """Üretim penceresinin köylüleri (images_new/collect_<kaynak><sıra>.jpg), beyaz zeminsiz."""
+    kaynak = varlik_yolu(f"images_new/{ad}.jpg") if re.fullmatch(r"collect_[fgsw][0-3]", ad) else None
+    if kaynak is None:
+        return "", 404
+    from PIL import Image
+    yol = os.path.join(godot.CIZIM_DIR, f"net-{ad}.png")
+    with _kilit:
+        if not os.path.isfile(yol):
+            with Image.open(kaynak) as r:
+                _sakla(yol, beyazsiz(r, 3))
+    return send_file(yol)
 
 
 @app.route("/godot/kesit/<ad>.png")

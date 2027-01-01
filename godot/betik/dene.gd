@@ -182,6 +182,38 @@ func _ready() -> void:
 			await get_tree().create_timer(2.5).timeout
 			await _foto(A[1] + ad + ".png")
 			print(ad, " ", q._liste.size(), " ", koy.kaynak)
+	elif A[0] == "album": # dene album <önek>: koleksiyonlar ve üretim; düğmelere gerçekten basar
+		var q: Pencere = koy.arayuz.pencere
+		q.kapat()
+		koy.pencere_ac("koleksiyonlar")
+		await get_tree().create_timer(4.0).timeout
+		await _foto(A[1] + "kol.png")
+		for ad: String in ["al", "hepsi", "sec"]:
+			for a: Array in q.alanlar + q._ic_alan.map(func(b: Array) -> Array: return [Rect2(b[0].position + q._ic.position, b[0].size), b[1], b[2]]):
+				if a[2] == ad or ad == "sec" and a[2] == "k%d" % int(q._liste[4].no):
+					q.bas(a[0].get_center())
+					q.birak(a[0].get_center())
+					break
+			await get_tree().create_timer(0.3).timeout
+			await _foto(A[1] + "kol_" + ad + "_ucan.png")
+			await get_tree().create_timer(2.5).timeout
+			await _foto(A[1] + "kol_" + ad + ".png")
+			print(ad, " ", q.veri.metin, " ", koy.kaynak.c)
+		q.kapat()
+		for y: Yapi in koy.yapilar.filter(func(w: Yapi) -> bool: return w.no in [7, 15, 18, 79]):
+			koy.pencere_ac("uretim", [y.tx, y.ty])
+			await get_tree().create_timer(3.0).timeout
+			await _foto(A[1] + "ur%d.png" % y.no)
+			for ad: String in ["s2", "basla"]:
+				for a: Array in q.alanlar:
+					if a[2] == ad:
+						q.bas(a[0].get_center())
+						q.birak(a[0].get_center())
+						break
+				await get_tree().create_timer(1.0).timeout
+				if ad == "s2":
+					await _foto(A[1] + "ur%d_s2.png" % y.no)
+			print("uretim ", y.no, " açık ", q.visible)
 	elif A[0] == "yapipencere": # dene yapipencere <önek> <yapı no,...>: yapıya dokunur, "Aç"a ve penceredeki ilk etkin düğmeye basar
 		for no: String in A[2].split(","):
 			var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(no))[0]
