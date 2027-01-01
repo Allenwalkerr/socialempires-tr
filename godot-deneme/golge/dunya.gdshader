@@ -5,30 +5,37 @@ render_mode unshaded;
 uniform sampler2D isik_dokusu : filter_linear, hint_default_black; // meşale ve pencere ışığı, ekranın dörtte biri
 uniform sampler2D maske : filter_linear, hint_default_black; // R: pencere, G: alev ve vitray (kendi rengiyle ışır)
 uniform sampler2D bulut : filter_linear_mipmap, repeat_enable, hint_default_black;
-// Sayılar hep dörtlü gruplarda: vec3 ve tekil float karışınca Android emülatörünün sürücüsü yerlerini kaydırıp
-// köyü kıpkırmızı çizdi (masaüstünde görünmez).
-uniform vec4 ortam = vec4(1.0); // rgb: ışık rengi, a: doygunluk
-uniform vec4 golge_rengi = vec4(1.0, 1.0, 1.0, 0.0); // rgb: gölge rengi, a: gece (ışıkların gücü)
-uniform vec4 hava = vec4(0.0); // x: bulut gücü, yz: rüzgâr
-uniform vec4 ekran = vec4(2000.0, 1250.0, 1.0, 0.0); // xy: boyut, z: efekt gücü
+// Sayılar genel ayardır ve yalnız vertex() içinde okunur, fragment()'a varying ile geçer. Android 11 emülatöründe
+// fragment() malzemenin sayı bloğu yerine tuvalin dönüşüm matrisini okuyor: düzen ne olursa olsun 1,0,0,0,0,1... gelir
+// (genel ayarın sırası da o blokta durduğu için fragment()'ta o da yanlış gelir). vertex() doğru okur.
+// Bu yüzden golge/ altında fragment() içinde dokudan başka "uniform" kullanılmaz.
+global uniform vec4 koy_ortam; // rgb: ışık rengi, a: doygunluk
+global uniform vec4 koy_golge; // rgb: gölge rengi, a: gece (ışıkların gücü)
+global uniform vec4 koy_ayar; // x: bulut gücü, y: efekt gücü
+varying flat vec4 ortam;
+varying flat vec4 golge_rengi;
+varying flat vec4 ayar;
 varying vec2 dunya;
 
 void vertex() {
+	ortam = koy_ortam;
+	golge_rengi = koy_golge;
+	ayar = koy_ayar;
 	dunya = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
 void fragment() {
 	vec4 r = COLOR;
-	float guc = ekran.z;
+	float guc = ayar.y;
 	float gece = golge_rengi.a;
 	if (guc > 0.001) {
 		vec3 ham = r.rgb;
 		float parlak = dot(ham, vec3(0.299, 0.587, 0.114));
 		vec3 c = mix(vec3(parlak), ham, ortam.a) * mix(golge_rengi.rgb, vec3(1.0), smoothstep(0.0, 0.75, parlak)) * ortam.rgb;
-		float b = texture(bulut, dunya * vec2(0.00022, 0.00044) + hava.yz).r;
-		b = smoothstep(0.50, 0.68, b) * hava.x;
+		float b = texture(bulut, dunya * vec2(0.00022, 0.00044) + TIME * vec2(0.005, 0.0025)).r;
+		b = smoothstep(0.50, 0.68, b) * ayar.x;
 		c *= mix(vec3(1.0), vec3(0.62, 0.68, 0.80), b);
-		vec3 isik = texture(isik_dokusu, FRAGCOORD.xy / ekran.xy).rgb;
+		vec3 isik = texture(isik_dokusu, SCREEN_UV).rgb;
 		c += ham * (1.0 - exp(-isik * 1.9)) * 1.05 * gece; // üst üste binen ışıklar beyaza patlamaz
 		vec3 m = texture(maske, UV).rgb * gece;
 		c = mix(c, vec3(1.0, 0.76, 0.36) * (0.78 + 0.35 * parlak), m.r);

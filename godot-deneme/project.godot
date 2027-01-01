@@ -31,6 +31,21 @@ textures/canvas_textures/default_texture_filter=3
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.4, 0.6117647, 0.17254902, 1)
 
+[shader_globals]
+
+koy_ortam={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+koy_golge={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+koy_ayar={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+
 [importer_defaults]
 
 texture={

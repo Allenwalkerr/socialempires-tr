@@ -2,8 +2,9 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform vec4 renk : source_color = vec4(1.0, 0.92, 0.45, 1.0);
-uniform float kalin = 5.0;
+// "uniform" değil sabit: Android emülatöründe yanlış geliyordu, kenar hiç çizilmiyordu (dunya.gdshader).
+const vec3 renk = vec3(1.0, 0.92, 0.45);
+const float kalin = 5.0;
 
 void fragment() {
 	float a = texture(TEXTURE, UV).a;
@@ -13,5 +14,5 @@ void fragment() {
 		k = max(k, texture(TEXTURE, UV + vec2(cos(t), sin(t)) * TEXTURE_PIXEL_SIZE * kalin).a);
 	}
 	float nabiz = 0.75 + 0.25 * sin(TIME * 5.0);
-	COLOR = vec4(renk.rgb + 0.1 * nabiz, max(k * nabiz * (1.0 - a), a * 0.14 * nabiz));
+	COLOR = vec4(renk + 0.1 * nabiz, max(k * nabiz * (1.0 - a), a * 0.14 * nabiz));
 }
