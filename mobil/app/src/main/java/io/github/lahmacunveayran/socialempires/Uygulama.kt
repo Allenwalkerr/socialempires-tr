@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import android.util.Log
 import com.chaquo.python.Python
+import java.io.File
 import kotlin.concurrent.thread
 
 /** Süreç boyunca yaşayan parça: sunucuyu açar, uygulama öne gelip arkaya geçtikçe bildirimleri kaldırır ve kurar. */
@@ -13,19 +14,26 @@ class Uygulama : Application(), Application.ActivityLifecycleCallbacks {
 
     override fun onCreate() {
         super.onCreate()
+        if (koySureci()) return // Godot'un süreci: sunucu ve bildirimler ana süreçtedir
         Bildirimler.hazirla(this)
         registerActivityLifecycleCallbacks(this)
         Sunucu.baslat(this)
     }
 
-    override fun onActivityStarted(etkinlik: Activity) {
+    private fun koySureci() = File("/proc/self/cmdline").readText().trimEnd('\u0000').endsWith(":koy")
+
+    override fun onActivityStarted(etkinlik: Activity) = onaGeldi()
+
+    override fun onActivityStopped(etkinlik: Activity) = arkayaGecti()
+
+    fun onaGeldi() {
         if (gorunen++ == 0) {
             Bildirimler.onde = true
             Bildirimler.iptal(this)
         }
     }
 
-    override fun onActivityStopped(etkinlik: Activity) {
+    fun arkayaGecti() {
         if (--gorunen == 0) {
             Bildirimler.onde = false
             bildirimleriKur()

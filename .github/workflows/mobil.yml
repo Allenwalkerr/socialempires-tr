@@ -8,10 +8,11 @@ on:
   # birden açıkken her gönderim iki kez koşuyor, her hata iki posta atıyordu. PR'sız dal elle başlatılır.
   push:
     branches: [master]
-    paths: [mobil/**, .github/workflows/mobil.yml]
+    paths: [mobil/**, godot/**, .github/workflows/mobil.yml]
   pull_request:
     paths:
       - mobil/**
+      - godot/**
       - android/emulator_bekcisi.sh
       - araclar/**
       - oyun/**
@@ -83,6 +84,14 @@ jobs:
           path: mobil/app/build/motor
           merge-multiple: true
       - run: python araclar/mobil_paketi.py
+      - name: Godot köyü
+        env:
+          OZET: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo "$OZET  $RUNNER_TEMP/godot.zip" | sha512sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          python araclar/godot_paketi.py "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
       - name: Birim testleri ve APK'lar
         run: |
           export SE_SURUM="${GITHUB_SHA::7}"

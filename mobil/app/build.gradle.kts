@@ -8,7 +8,8 @@ plugins {
 }
 
 // Derlemeden önce hazırlanır: python araclar/mobil_paketi.py (oyun dosyaları) ve bash mobil/derle-motor.sh (motor)
-for ((klasor, komut) in mapOf("oyun-verisi" to "python araclar/mobil_paketi.py", "motor" to "bash mobil/derle-motor.sh")) {
+for ((klasor, komut) in mapOf("oyun-verisi" to "python araclar/mobil_paketi.py", "motor" to "bash mobil/derle-motor.sh",
+    "godot" to "python araclar/godot_paketi.py <Godot 4.8>")) {
     if (!file("build/$klasor").isDirectory) throw GradleException("Önce çalıştırın: $komut")
 }
 
@@ -54,7 +55,12 @@ android {
         getByName("main") {
             res.srcDir("build/oyun-res")
             jniLibs.srcDir("build/motor")
+            assets.srcDir("build/godot")
         }
+    }
+
+    androidResources {
+        noCompress += "pck" // Godot paketi sıkıştırılmadan, yerinden okunur
     }
 
     buildFeatures {
@@ -114,6 +120,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    implementation("org.godotengine:godot:4.8.0.stable") // köyün çizicisi (MIT); godot/ bununla aynı sürümde paketlenir
+    implementation("androidx.fragment:fragment:1.8.9") // GodotActivity'nin üst sınıfı
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
     // EkranTesti: ekranlar cihaz olmadan, telefon ve tablet boyunda çizilir

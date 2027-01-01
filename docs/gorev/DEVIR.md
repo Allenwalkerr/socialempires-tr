@@ -5,26 +5,23 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 ## Durum
 
-- Sıra: `docs/MUHENDISLIK_STANDARDI.md` §6 (KAR-40). Her madde ayrı PR; kabul ölçütü ölçülmeden "bitti" denmez.
-- Açık PR'lar üst üste kurulu, bu sırayla birleşir. **Birleştirmeden önce sahibine sorulur.**
-
-| PR | Konu | Eksik kalan |
-|---|---|---|
-| #100 | Mobil: eğitim sonrası ekran, denetim bulguları, yeni görünüm | Sınamalar yeşil; sahibinin telefonunda deneme |
-| #101 | B1: kalıcı imza, güncelleme sınaması | Sahibi anahtarı ekleyecek; iki koşunun sertifika özeti aynı çıkmalı |
-| #102 | B2: kayıt yazımı | Klasör `fsync`'inin süresi tablette ölçülmedi |
-| #103 | B5: bu belgelerin sadeleşmesi | - |
-
+- **Oyun Godot'a geçiyor** (KAR-42, sahibinin onayı 1.1.2027). Yol haritası ve kapılar: `docs/YOL_HARITASI_GODOT.md`. Ruffle
+  sürümü G6'ya kadar silinmez, oynanan oyun odur.
+- #100, #101, #102 ve #103 birleşti; açık PR yok. B1'in son adımı sahibinde: imza anahtarını GitHub'a eklemek (`ANDROID.md`).
+- G1 bu dalda (`claude/nifty-turing-e7zrrw`): köy kayıttan açılıyor (GOD-01), çizimleri cihazdaki sunucu çeviriyor (GOD-02).
+  Ana ekrandaki "Godot" düğmesiyle açılır; şimdilik yalnızca gezilir.
 - Son yayımlanan APK'lar geçici anahtarla imzalı: yenisini kurmak için eskisi kaldırılır, önce köy yedeklenir.
-- OpenGL çizimi emülatörde doğrulanamıyor; emülatör boş çiziyor (DNT-89).
 
 ## Sıradaki adım
 
-1. CI sonuçlarına bakmak, düşeni düzeltmek; APK'yı sahibine göndermek.
-2. **B4 denemesi:** harita menüden ayrılıyor mu, tablette kare süresi 4 ms'den az mı artıyor? Yöntem ve bilgisayardaki sonuç
-   standardın 8. bölümünde. Tablet ölçümü sahibinin cihazını gerektirir.
-3. Görsel efektler (KAR-41), yalnızca B4 geçerse; dört aşama, her birinde sahibinin "tamam"ı beklenir.
-4. **B3:** modül döngüleri, teker teker, `import-linter` ile.
+1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
+2. "Topla" simgeleri, gündüz/gece ışığı (denemede var: `claude/godot-deneme`), çeviricinin eksikleri (GOD-03).
+3. Sahibi "tamam" derse G2: kaynak toplama, kurma, taşıma, mağaza.
+4. Belge işleri (kod yok, sahibinin isteği): oynanış incelemesi, hikâyenin doğrulanması, biyomlar; sözleri
+   `claude/godot-deneme` dalında `godot-deneme/SIRADA.md`.
+
+Mühendislik standardının kalan maddeleri (B4, efektler, B3) Ruffle istemcisi içindi; Godot geçişi B4 ile efektlerin yerini
+alır, B3 sırasını korur.
 
 Sahibinin kararını bekleyenler: DNT-81…83, 86, 87; eski `android/` uygulamasının kaldırılması.
 
@@ -32,6 +29,7 @@ Sahibinin kararını bekleyenler: DNT-81…83, 86, 87; eski `android/` uygulamas
 
 - Bilinen kırmızı denetim yok: düşen iş gerçek hatadır, nedeni aranır. `inceleme` yeşil görünse de sır eklenene dek inceleme
   YAPILMIYOR. adb bağlantısının neden koptuğu bilinmiyor (S-108); sınama o durumda bir kez yinelenir.
-- Godot denemesi (sahibinin isteği, 1.1.2027) `claude/godot-deneme` dalında, ana oyundan ayrıdır; notu oradaki `DEVIR.md`.
+- Godot'u bilgisayarda açmak: `godot/` projesi, `-- sunucu=<adres> cerez=<session=...> dene resim <dosya> <x> <y> <ölçek>`
+  (`godot/betik/dene.gd`). Uygulamaya girecek paket: `python araclar/godot_paketi.py <Godot 4.8>`.
 - İlk iş `git config user.name` denetimi (S-65). Commit, testin sonucuna bağlanır (S-69).
 - Oyunu telefon olmadan oynatmak: `mobil/masaustu`, `egitim.sh`.

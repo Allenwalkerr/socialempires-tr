@@ -94,11 +94,11 @@ class EkranTesti(private val cihaz: String, private val boyut: String) {
     }
 
     @Composable
-    private fun Ana(durum: Sunucu.Durum, yan: YanSayfa? = null) = AnaEkran(durum, 0, false, {}, {}, {}, {}, yan, {}, {})
+    private fun Ana(durum: Sunucu.Durum, yan: YanSayfa? = null) = AnaEkran(durum, 0, false, {}, {}, {}, {}, {}, yan, {}, {})
 
     @Test fun anaEkran() {
         ciz("ana") { Ana(Sunucu.Durum.Hazir) }
-        sigar("OYNA", "Ayşe Sultan", "Yeni Köy", "Yedek Yükle", "Cihaza Taşı", "İnternetsiz", "Ayarlar")
+        sigar("OYNA", "Ayşe Sultan", "Godot", "Yeni Köy", "Yedek Yükle", "Cihaza Taşı", "İnternetsiz", "Ayarlar")
     }
 
     @Test fun ilkKoy() {

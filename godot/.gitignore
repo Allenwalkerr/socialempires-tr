@@ -1,0 +1,6 @@
+.godot/
+varlik/
+cikti/
+*.import
+*.uid
+export_presets.cfg

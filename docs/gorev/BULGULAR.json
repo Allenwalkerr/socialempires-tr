@@ -2,8 +2,8 @@
   "surum": "0.08a",
   "guncelleme": "2027-01-01",
   "devam_noktasi": {
-    "faz": "Mühendislik standardı (KAR-40)",
-    "madde": "DNT-99",
+    "faz": "Godot geçişi (KAR-42)",
+    "madde": "GOD-01",
     "sonraki_adim": "Durum ve sıradaki adım tek yerde: docs/gorev/DEVIR.md."
   },
   "maddeler": [
@@ -526,6 +526,45 @@
       "pr": "#103",
       "onay": null,
       "notlar": "Madde sayısı öncesi ve sonrası aynı, alanların içeriği değişmedi. Birleşmiş DNT-90, 92, 93, 94'ün durumu duzeltildi yapıldı. 6 Kasım tarihli eski devir metni docs/devlog/2026-11-06-devir.md'de."
+    },
+    {
+      "id": "GOD-01",
+      "baslik": "Köy Godot'ta doğrudan kayıttan çiziliyor (G1): yer, sıra, yön, iç kare ve arazi istemcinin kurallarıyla",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Arthur köyünün Ruffle dökümüyle karşılaştırma: 82.215 çiftte sıra farkı 0, 338 yapıda yön farkı 0, yerler tam kareye oturuyor; ekran görüntüsünde sabit yapılarda kalan fark kenar yumuşatması. Üç ayrı kayıt (19, 268, 404 figür) hatasız açıldı. Betik kare başına ort. 0,76 ms (404 figür, bilgisayarda).",
+      "test": "tests/test_godot.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Kaynaklar: IsoElement/setGraphic, Utils$/assignZIndex, IsoElement/controlAnimation, Maps$/addLandGraphic, Base/onUnownedLand. Ruffle ile piksel karşılaştırması yalnızca bir köyde yapıldı; öbür ikisi gözle. Birliklerin yönü oyunda da rastgele. Kurma, toplama ve asker işleri G2'dedir."
+    },
+    {
+      "id": "GOD-02",
+      "baslik": "Oyun çizimleri Python ile cihazda çevriliyor: APK'ya ve depoya oyun dosyası girmiyor",
+      "sinif": "ozellik",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "1.589 SWF'nin 1.588'i çevrildi (1410_bahamut_heart.swf SWF değil); çizim başına ortalama 0,78 sn, ortanca 0,05 sn, en uzun 30 sn; en çok bellek 672 MB (bilgisayarda, 1.1.2027).",
+      "test": "tests/test_godot.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Ağır olanlar dev efektli ejderhalar; tabletteki süre ve bellek ölçülmedi."
+    },
+    {
+      "id": "GOD-03",
+      "baslik": "Çeviricinin eksikleri: süzgeç, kesme, kaplama karışımı ve biçim değiştiren şekil",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "acik",
+      "isaret": "✔",
+      "kanit": "Etkilenen çizim: süzgeç 517, kaplama (13) 189, çarpma (3) 91, biçim değiştiren 52, sert ışık (14) 32, ekran (4) 10, öbürleri 10. Köyde görünen hâllerde (yapı, duruş, yürüyüş) yalnızca kaplama 42, kesme 34, çarpma 15 çizim; gerisi saldırı efekti.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "Kaplama ve sert ışık katmanı şimdilik hiç çizilmez, çarpma ve ekran düz boyanır. Savaş (G3) başlamadan kapanmalı."
     }
   ]
 }

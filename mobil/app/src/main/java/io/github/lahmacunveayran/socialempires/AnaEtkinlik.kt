@@ -21,6 +21,7 @@ import io.github.lahmacunveayran.socialempires.arayuz.AnaEkran
 import io.github.lahmacunveayran.socialempires.arayuz.Olcekli
 import io.github.lahmacunveayran.socialempires.arayuz.Soru
 import io.github.lahmacunveayran.socialempires.arayuz.YanSayfa
+import io.github.lahmacunveayran.socialempires.oyun.KoyEtkinligi
 import io.github.lahmacunveayran.socialempires.oyun.OyunEtkinligi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,6 +53,7 @@ class AnaEtkinlik : ComponentActivity() {
             AnaEkran(
                 durum, tazele, mesgul,
                 gir = { uid -> oyunaGir { Api.gir(uid) } },
+                koy = { uid -> koyeGir(uid) },
                 yeni = { oyunaGir { Api.yeni() } },
                 yedekten = { yedekSec.launch(arrayOf("*/*")) },
                 yenidenDene = { Sunucu.baslat(this) },
@@ -94,6 +96,22 @@ class AnaEtkinlik : ComponentActivity() {
             } catch (hata: IOException) {
                 Log.w(ETIKET, "Oyuna girilemedi", hata)
                 bildir(hata.message ?: "Oyuna girilemedi.")
+                mesgul = false
+            }
+        }
+    }
+
+    /** Köyün Godot ile çizilen hâli: şimdilik yalnızca gezilir (docs/YOL_HARITASI_GODOT.md, G1). */
+    private fun koyeGir(uid: String) {
+        if (mesgul) return
+        mesgul = true
+        lifecycleScope.launch {
+            try {
+                Api.gir(uid)
+                KoyEtkinligi.ac(this@AnaEtkinlik)
+            } catch (hata: IOException) {
+                bildir(hata.message ?: "Köye girilemedi.")
+            } finally {
                 mesgul = false
             }
         }

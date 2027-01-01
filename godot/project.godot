@@ -1,0 +1,54 @@
+config_version=5
+
+[application]
+
+config/name="Social Empires"
+config/description="Social Empires Türkçe: Godot istemcisi. Köyü ve çizimleri uygulamanın içindeki sunucudan okur."
+run/main_scene="res://ana.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/bg_color=Color(0.4, 0.61, 0.17, 1)
+boot_splash/show_image=false
+
+[display]
+
+window/size/viewport_width=2000
+window/size/viewport_height=1250
+window/stretch/mode="disabled"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=2
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.4, 0.6117647, 0.17254902, 1)
+
+[shader_globals]
+
+koy_ortam={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+koy_golge={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+koy_ayar={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+
+[importer_defaults]
+
+texture={
+"compress/mode": 0,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true,
+"process/fix_alpha_border": true
+}

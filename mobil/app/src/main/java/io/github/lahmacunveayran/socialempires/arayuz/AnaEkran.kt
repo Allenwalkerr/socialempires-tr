@@ -66,7 +66,7 @@ fun EgitimCevresi() = Box(Modifier.fillMaxSize()) {
 @Composable
 fun AnaEkran(
     durum: Sunucu.Durum, tazele: Int, mesgul: Boolean,
-    gir: (String) -> Unit, yeni: () -> Unit, yedekten: () -> Unit, yenidenDene: () -> Unit,
+    gir: (String) -> Unit, koy: (String) -> Unit, yeni: () -> Unit, yedekten: () -> Unit, yenidenDene: () -> Unit,
     yanSayfa: YanSayfa?, yanAc: (YanSayfa?) -> Unit, degisti: () -> Unit,
 ) = Olcekli {
     val hazir = durum == Sunucu.Durum.Hazir
@@ -117,6 +117,7 @@ fun AnaEkran(
                 Spacer(Modifier.height(56.dp))
             }
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().yerineOtur(2), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                if (o != null) Dugme("Godot", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp) { koy(o.uid) }
                 if (o != null) Dugme("Yeni Köy", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp, tikla = yeni)
                 Dugme("Yedek Yükle", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp, tikla = yedekten)
                 Dugme("Cihaza Taşı", ikincil = true, etkin = hazir && !mesgul, boy = 15.sp) { yanAc(YanSayfa.TASIMA) }
