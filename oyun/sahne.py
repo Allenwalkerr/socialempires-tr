@@ -31,6 +31,7 @@ PARCALAR = {
     "cubuk_dolu": ("kompuGacha.ProgressBarMC", 2289, 2, None),
     "yesil": ("ButtonGetPrize", 445, 3, None),
     "mavi": ("BotonAzul", 450, 2, None),
+    "serit": ("PanelCollection", 251, 2, None),
     "tik": ("StepRewardMC tick", 2626, 2, None),
     "kilit": ("NewQuestIslandButtonMC mcLevelLock", 3144, 2, None),
     "tac": ("GoalLinkMC", 758, 2, None),

@@ -13,6 +13,7 @@ from oyun import bayram_hedefleri, gorev_karti, gunluk_odul, hedefler, koleksiyo
 from oyun.config import get_client_game_config
 from oyun.istemci import _oturumdaki_kayit
 from oyun.kayit import save_lock
+from oyun.dukkan import KAYNAK_ADI
 from oyun.komutlar import COLLECT_MINUTES, _koleksiyon, bina_bul, toplama_miktari
 from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import varlik_yolu
@@ -182,9 +183,6 @@ def koleksiyonlar(o):
     return {"baslik": o.metin(694) or "Koleksiyonlar", "duzen": "koleksiyon", "kart": k, "metin": metin, "hepsi": hepsi}
 
 
-GUN_ADI = {"g": "altın", "w": "odun", "f": "erzak", "s": "taş", "c": "nakit", "p": "iksir"}
-
-
 @pencere("gunluk")
 def gunluk(o):
     """Beş günlük ödül (oyun/gunluk_odul.py). Ödül, istemcideki gibi düğmeden önce verilmiştir (PopupNewDailyBonus/init@1047-1090);
@@ -197,7 +195,7 @@ def gunluk(o):
         odul = t.get("reward") or {}
         birim = next((o.esya(n)["name"] for tur, n in odul.items() if tur == "u"), "")
         kaynak = [[tur, int(n)] for tur, n in odul.items() if tur != "u"]
-        yazi = birim or " ".join([str(kaynak[0][1]), GUN_ADI.get(kaynak[0][0], "")] if len(kaynak) == 1 else ["Dört kaynak"])
+        yazi = birim or " ".join([str(kaynak[0][1]), KAYNAK_ADI.get(kaynak[0][0], "")] if len(kaynak) == 1 else ["Dört kaynak"])
         durum = "bugun" if gun == son and yeni else "alindi" if gun <= son else "kapali"
         k.append({**kart("Bugün" if durum == "bugun" else f"{gun}. gün", "v/gun-" + str(t.get("img") or ""), yazi), "durum": durum,
                   "ozel": gun == len(tablo), "kaynak": kaynak})

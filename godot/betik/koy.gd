@@ -802,7 +802,7 @@ func _kule_sayisi(k: Vector2i) -> int:
 func depodan_sat(u: Array) -> void:
 	if _satilacak != int(u[0]): # istemci onay penceresi açar
 		_satilacak = int(u[0])
-		arayuz.bildir("%s satılsın mı? Satmak için yeniden dokun." % u[1], 3.5)
+		arayuz.pencere.duzen.haber("%s satılsın mı? %s gelir." % [u[1], u[6]] if u[6] != "" else "%s satılsın mı? Karşılığı yok." % u[1], 60.0)
 		return
 	_satilacak = -1
 	sunucu.komut("sell_gift", [int(u[0]), int(veri.kasaba)])
@@ -810,7 +810,7 @@ func depodan_sat(u: Array) -> void:
 	u[3] = int(u[3]) - 1
 	if int(u[3]) <= 0:
 		arayuz.pencere.veri.depo.erase(u)
-	arayuz.bildir("%s satıldı." % u[1], 2.0)
+	arayuz.pencere.duzen.haber("%s satıldı." % u[1])
 	arayuz.pencere.tazele()
 
 

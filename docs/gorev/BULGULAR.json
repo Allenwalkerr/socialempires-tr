@@ -792,13 +792,26 @@
       "baslik": "Godot: koleksiyon ve üretim pencereleri kendi düzeninde; üretim miktarı yanlış yazıyordu",
       "sinif": "ozellik",
       "onem": "Yüksek",
-      "durum": "onay_bekliyor",
+      "durum": "dogrulandi",
       "isaret": "✔",
       "kanit": "godot/betik/duzen.gd (_koleksiyon, _album, _uretim), oyun/pencereler.py, oyun/sahne.py beyazsiz. Masaüstü Godot'ta 1280x800, 1920x1200 ve 1600x720'de açıldı; tek ödül, \"Hepsini al\", koleksiyon seçme ve dört ocakta \"Başlat\" düğmeye basılarak denendi. Android'de görülmedi.",
       "test": "tests/test_arayuz_duzeni.py (Koleksiyonlar, Uretim); uygulanan 9 bozmanın 9'u yakalandı. Godot tarafının çizimi yalnız ekran görüntüsüyle denetlendi.",
       "pr": null,
-      "onay": null,
+      "onay": "Sahibi 1.1.2027: \"Onaylıyorum, dükkân ve depoyu yap, sonra görev adalarına geç\"",
       "notlar": "Kusur: kaydı 6 alanlı yapılarda (içine birlik girmemiş ocak) dört sürenin hepsinde aynı miktar yazıyordu; yalnız yazı yanlıştı, toplanan miktar doğruydu. Kurallar ve bedeller değişmedi. Öteki pencerelerin görünüşü sahibine soruldu."
+    },
+    {
+      "id": "GOD-20",
+      "baslik": "Godot: dükkân ve depo oyunun kendi parçalarıyla yeni düzende",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "godot/betik/duzen.gd (_dukkan, _urun, _depo, _esya), oyun/dukkan.py bilgi ve satis. 242 ürünün köy kesiti çıktı (bilgisayarda ortalama 0,08 sn, sonra saklanır). Masaüstü Godot'ta 1280x800 ve 1600x1000'de kategori, alma, satma (onaylı) ve yerleştirme düğmelere basılarak denendi. Android'de görülmedi.",
+      "test": "tests/test_dukkan.py; 4 bozmanın 4'ü yakalandı. Godot tarafının çizimi yalnız ekran görüntüsüyle denetlendi.",
+      "pr": null,
+      "onay": null,
+      "notlar": "Fiyat, sınır ve satış iadesi aynı. Kesitler kapanınca bellekten atılır."
     }
   ]
 }

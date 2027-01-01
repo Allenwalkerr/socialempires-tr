@@ -35,9 +35,10 @@ func _init() -> void:
 
 
 func ac(t: String) -> void:
-	if tur == "soru" or tur == "kartlar":
-		veri = {}
+	veri = {}
+	_liste = []
 	tur = t
+	duzen.sifirla()
 	visible = true
 	_kay = 0.0
 	_hiz = 0.0
@@ -46,6 +47,8 @@ func ac(t: String) -> void:
 	if v == null:
 		kapat()
 		koy.arayuz.bildir("Açılamadı, yeniden dene.", 2.5)
+		return
+	if tur != t or not visible: # bu arada kapandı ya da başkası açıldı
 		return
 	veri = v
 	_suz()
@@ -60,6 +63,7 @@ func sunucudan(ad: String, deger := []) -> void:
 		tur = "kartlar"
 		veri = {}
 		_liste = []
+		duzen.sifirla()
 		visible = true
 		_kay = 0.0
 		_hiz = 0.0
@@ -198,6 +202,10 @@ func _sec(s: Array) -> void:
 func kapat() -> void:
 	visible = false
 	_basili = false
+	for ad: String in resimler.keys(): # kesitler büyüktür: bellekte kalmasın, sunucu saklar
+		if ad.begins_with("kesit/"):
+			resimler.erase(ad)
+			_istenen.erase(ad)
 
 
 func tazele() -> void:
@@ -222,7 +230,7 @@ func _suz() -> void:
 
 
 func _duzenli() -> bool:
-	return tur == "kartlar" and veri.has("duzen")
+	return duzen.tur() != ""
 
 
 func cerceve() -> Rect2:
@@ -321,7 +329,7 @@ func _en_cok() -> float:
 
 func _ic_ciz() -> void:
 	_ic_alan.clear()
-	if veri.is_empty() or tur == "soru" or veri.get("duzen") in ["gunluk", "uretim"]:
+	if veri.is_empty() or tur == "soru" or duzen.tur() in ["gunluk", "uretim"]:
 		return
 	var o := _olcu()
 	for i in _liste.size():

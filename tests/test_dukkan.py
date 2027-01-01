@@ -122,7 +122,30 @@ class Dukkan(unittest.TestCase):
         """gifts[id] adettir; oyunda olmayan ve sıfır olan görünmez."""
         gifts = [0] * 64
         gifts[62] = 3
-        self.assertEqual([(d[0], d[3]) for d in self.kur(gifts=gifts)["depo"]], [(62, 3)])
+        d = self.kur(gifts=gifts)["depo"]
+        self.assertEqual([(x[0], x[3]) for x in d], [(62, 3)])
+        self.assertEqual(len(d[0]), 7)
+
+
+    def test_kart_bilgisi(self):
+        """Sayılar eşyanın config kaydından: Ev I nüfus 3, Kule I saldırı 4 can 300, Kışla I 509 eğitir, Değirmen I 250 erzak."""
+        b = {i["id"]: i for i in get_client_game_config("tr")["items"]}
+        self.assertEqual([dukkan.bilgi(b[n], b) for n in ("1", "29", "38", "5", "62", "501")],
+                         ["+3 nüfus", "Güç 4, can 300", b["509"]["name"] + " eğitir", "250 erzak üretir", "", "Güç 6, can 25"])
+
+    def test_satis_yazisi_gercek_iadeyle_ayni(self):
+        """sell_gift: bedelin %5'i döner, nakitle alınan dönmez; karttaki sayı komutun verdiğidir."""
+        from oyun.komutlar import satis_iadesi
+        b = {i["id"]: i for i in get_client_game_config("tr")["items"]}
+        alan = {"altın": "coins", "odun": "wood", "erzak": "food", "taş": "stone"}
+        turler = set()
+        for no in ("1", "5", "406", "1457", *[i for i in b if b[i]["cost_type"] == "c" and int(b[i]["cost"] or 0) > 20][:3]):
+            h = {"coins": 0, "wood": 0, "food": 0, "stone": 0}
+            satis_iadesi({}, h, int(no))
+            yazi = dukkan.satis(b[no])
+            self.assertEqual({k: v for k, v in h.items() if v}, {alan[yazi.split()[1]]: int(yazi.split()[0])} if yazi else {}, no)
+            turler.add(b[no]["cost_type"])
+        self.assertLessEqual({"c", "g", "w"}, turler)
 
 
 class Egitim(unittest.TestCase):

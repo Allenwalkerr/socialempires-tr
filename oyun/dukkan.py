@@ -6,7 +6,7 @@ PlayerStatus/updatePopulation (nüfus), IsoBuilding/UnitTrainingStart (eğitim).
 """
 
 from oyun.config import get_item_from_id
-from oyun.komutlar import KUYRUK_SINIRI, RUH_KARISTIRICI, egitim_bedeli, egitim_suresi
+from oyun.komutlar import KAYNAK_ALANI, KUYRUK_SINIRI, RUH_KARISTIRICI, egitim_bedeli, egitim_suresi
 
 EN_COK_NUFUS = 175  # Config.MAX_POPULATION; harikalar üstüne eklenir
 HARIKA, ULU_KILISE = "5", 470  # Constants.CAT_WONDER, ID_BUILDING_WONDER_SOCIAL
@@ -100,9 +100,33 @@ def engel(bina, harita, binalar, ayar, yazi, nufus_=(0, 10 ** 9)):
     return ""
 
 
+KAYNAK_ADI = {"g": "altın", "w": "odun", "f": "erzak", "s": "taş", "c": "nakit", "p": "iksir"}
+
+
+def bilgi(b, binalar):
+    """Kartta tek satır: eşya ne işe yarar. Sayılar eşyanın kendi kaydından; süs eşyasında ""."""
+    guc, can, veren = _tam(b.get("attack")), _tam(b.get("life")), _tam(b.get("collect"))
+    egitilen = binalar.get(str(b.get("trains")))
+    if b["type"] == "u" or guc:
+        return f"Güç {guc}, can {can}" if guc else f"Can {can}"
+    if _tam(b["population"]) > 0:
+        return f"+{_tam(b['population'])} nüfus"
+    if egitilen:
+        return egitilen["name"] + " eğitir"
+    if veren and float(b.get("activation") or 0) > 0 and b.get("collect_type") in KAYNAK_ADI:
+        return f"{veren} {KAYNAK_ADI[b['collect_type']]} üretir"
+    return ""
+
+
+def satis(b):
+    """Depodan satınca geri gelen (komutlar.satis_iadesi: bedelin %5'i, nakitle alınanda yok): "50 altın" ya da ""."""
+    n = int(0.05 * _tam(b.get("cost")))
+    return f"{n} {KAYNAK_ADI[b['cost_type']]}" if n > 0 and b.get("cost_type") in KAYNAK_ALANI else ""
+
+
 def dukkan(kayit, harita_no, ayar):
-    """{"kategori": [{id, ad, alt: [[id, ad]]}], "urun": [{no, ad, resim, kat, alt, bedel, tur, seviye, kilit, engel, tip, nufus}],
-    "depo": [[no, ad, resim, adet, tip]]}. Sıra: açıklar (önce nakitsizler), sonra seviyesi yetmeyenler, seviyesine göre."""
+    """{"kategori": [{id, ad, alt: [[id, ad]]}], "urun": [{no, ad, resim, kat, alt, bedel, tur, seviye, kilit, engel, tip, nufus, bilgi}],
+    "depo": [[no, ad, resim, adet, tip, bilgi, satınca gelen]]}. Sıra: açıklar (önce nakitsizler), sonra seviyesi yetmeyenler, seviyesine göre."""
     harita = kayit["maps"][harita_no]
     binalar = {i["id"]: i for i in ayar["items"]}
     metin = {m["name"]: " ".join(m["text"].split()) for m in ayar["localization_strings"]}
@@ -120,9 +144,11 @@ def dukkan(kayit, harita_no, ayar):
         urun.append(((kilit, _tam(b["min_level"]) if kilit else b["cost_type"] == "c", _tam(b["display_order"])), {
             "no": int(b["id"]), "ad": b["name"], "resim": b["img_name"], "kat": _tam(b["category_id"]), "alt": _tam(b["subcategory_id"]),
             "bedel": _tam(b["cost"]), "tur": b["cost_type"], "seviye": _tam(b["min_level"]), "kilit": kilit, "tip": b["type"],
-            "engel": "" if kilit else engel(b, harita, binalar, ayar, metin.__getitem__, n), "nufus": _tam(b["population"])}))
+            "engel": "" if kilit else engel(b, harita, binalar, ayar, metin.__getitem__, n), "nufus": _tam(b["population"]),
+            "bilgi": bilgi(b, binalar)}))
     urun.sort(key=lambda x: x[0])
-    depo = [[i, binalar[str(i)]["name"], binalar[str(i)]["img_name"], a, binalar[str(i)]["type"]]
+    depo = [[i, binalar[str(i)]["name"], binalar[str(i)]["img_name"], a, binalar[str(i)]["type"],
+             bilgi(binalar[str(i)], binalar), satis(binalar[str(i)])]
             for i, a in enumerate(kayit["privateState"].get("gifts") or []) if _tam(a) > 0 and str(i) in binalar]
     return {"kategori": [{"id": int(k["id"]), "ad": k["name"], "alt": [[int(a["id"]), a["name"]] for a in k["sub"]]} for k in kategoriler],
             "urun": [u for _, u in urun], "depo": depo}

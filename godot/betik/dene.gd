@@ -214,6 +214,36 @@ func _ready() -> void:
 				if ad == "s2":
 					await _foto(A[1] + "ur%d_s2.png" % y.no)
 			print("uretim ", y.no, " açık ", q.visible)
+	elif A[0] == "satis": # dene satis <önek>: dükkânın üç kategorisi, kaydırma, alma; depoda satma ve yerleştirme
+		var q: Pencere = koy.arayuz.pencere
+		q.kapat()
+		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))
+		for ad: String in ["", "kat2", "kat5", "kat0"]:
+			if ad != "":
+				_dokun(q, ad)
+			await get_tree().create_timer(3.0).timeout
+			await _foto(A[1] + "duk%s.png" % ad)
+		_dokun(q, "u%d" % int(q._liste.filter(func(u: Dictionary) -> bool: return not u.kilit and u.engel == "" and koy.yeter(int(u.bedel), u.tur))[0].no))
+		await get_tree().create_timer(1.5).timeout
+		await _foto(A[1] + "duk_al.png")
+		print("taşınan ", koy.tasinan, " açık ", q.visible)
+		await _bas(koy.arayuz._kur.vazgec.get_center())
+		await _bas(koy.arayuz._sabit["GiftButtonGraphic"][1].position + Vector2(50, -20))
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "depo.png")
+		if not q._liste.is_empty():
+			var no := int(q._liste[0][0])
+			print("once ", koy.kaynak, " ", q._liste.map(func(u: Array) -> Array: return [u[0], u[3]]))
+			_dokun(q, "s%d" % no)
+			await get_tree().create_timer(0.5).timeout
+			await _foto(A[1] + "depo_sor.png")
+			_dokun(q, "s%d" % no)
+			await get_tree().create_timer(1.5).timeout
+			await _foto(A[1] + "depo_sat.png")
+			print("sonra ", koy.kaynak, " ", q._liste.map(func(u: Array) -> Array: return [u[0], u[3]]))
+			_dokun(q, "y%d" % int(q._liste[0][0]))
+			await get_tree().create_timer(1.5).timeout
+			print("taşınan ", koy.tasinan, " açık ", q.visible)
 	elif A[0] == "yapipencere": # dene yapipencere <önek> <yapı no,...>: yapıya dokunur, "Aç"a ve penceredeki ilk etkin düğmeye basar
 		for no: String in A[2].split(","):
 			var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(no))[0]
@@ -389,6 +419,16 @@ func _ready() -> void:
 		print("120 kare %.1f ms, betik ort %.2f en çok %.2f ms, çizim çağrısı %d, doku %.0f MB" % [(Time.get_ticks_usec() - t0) / 1000.0, islem / 120.0, en,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 	get_tree().quit()
+
+
+## Penceredeki adlı düğmeye gerçekten basar.
+func _dokun(q: Pencere, ad: String) -> void:
+	for a: Array in q.alanlar + q._ic_alan.map(func(b: Array) -> Array: return [Rect2(b[0].position + q._ic.position, b[0].size), b[1], b[2]]):
+		if a[2] == ad:
+			q.bas(a[0].get_center())
+			q.birak(a[0].get_center())
+			return
+	print("düğme yok: ", ad)
 
 
 func _foto(ad: String) -> void:
