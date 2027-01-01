@@ -8,7 +8,9 @@ var ana: Node2D
 var ad: String
 var isim: String
 var cizim: Sprite2D
-var aralik := 0 # hangi yapının hemen arkasında çizilir
+var aralik := 0 # hangi yapının hemen arkasında çizilir; ana._birlikleri_sirala iki sınırın arasından seçer
+var aralik_alt := 0
+var aralik_ust := 0
 var ev: Vector2i
 var kare: Vector2i
 var yol: Array[Vector2i] = []
@@ -105,13 +107,14 @@ func _don(d: Vector2i) -> void:
 
 func _araligi_bul() -> void:
 	# iki kare arasındayken arkada kalanın sırası: yapının köşesinden dönerken önüne atlamaz
-	aralik = _derinlik(kare)
+	var i := kare.x * 100 + kare.y
+	aralik_ust = int(ana.koy.derinlik[i])
+	aralik_alt = int(ana.koy.derinlik_alt[i])
 	if not yol.is_empty():
-		aralik = mini(aralik, _derinlik(yol[0]))
-
-
-func _derinlik(k: Vector2i) -> int:
-	return int(ana.koy.derinlik[k.x * 100 + k.y])
+		i = yol[0].x * 100 + yol[0].y
+		aralik_ust = mini(aralik_ust, int(ana.koy.derinlik[i]))
+		aralik_alt = mini(maxi(aralik_alt, int(ana.koy.derinlik_alt[i])), aralik_ust)
+	ana.sira_bozuk = true
 
 
 func _ciz(durus: int) -> void:

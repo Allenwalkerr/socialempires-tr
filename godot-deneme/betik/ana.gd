@@ -11,6 +11,7 @@ const VAKITLER := {
 const SIRA := ["Gündüz", "Sabah", "Gün batımı", "Gece"]
 const EN_UZAK := 0.3
 const EN_YAKIN := 2.2
+const YAKIN := 150.0 # çizimleri örtüşebilecek iki birliğin en çok uzaklığı
 const SINIR := Rect2(-2500, -1150, 5000, 2750)
 
 var koy: Dictionary
@@ -20,6 +21,8 @@ var malzemeler: Array[ShaderMaterial] = []
 var nesneler: Array[Dictionary] = [] # {dugum, parcalar, ...}
 var hareketliler: Array[Dictionary] = [] # {cizim, ad, sira}
 var birlikler: Array[Birlik] = []
+var sira_bozuk := true
+var siralama_sayisi := 0
 var isiklar: Array[Dictionary] = []
 var hale_malzemesi: ShaderMaterial
 var isik_dunyasi: SubViewport
@@ -114,7 +117,7 @@ func _bulut() -> Texture2D:
 		g.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 		g.frequency = 0.011
 		g.fractal_octaves = 4
-		var r := g.get_seamless_image(256, 256)
+		var r := g.get_seamless_image(256, 256, false, false, 0.35) # geniş geçiş: tekrar yerinde düz kesik görünmez
 		r.generate_mipmaps()
 		_bulut_dokusu = ImageTexture.create_from_image(r)
 	return _bulut_dokusu
@@ -245,15 +248,40 @@ func _process(delta: float) -> void:
 		_seciliyi_izle()
 
 
+## Yalnızca yakın iki birliğin önü arkası ya da birinin karesi değişince yeniden dizer.
 func _birlikleri_sirala() -> void:
-	# aynı aralığa düşen birlikler kendi aralarında yere göre dizilir
-	birlikler.sort_custom(func(p: Birlik, q: Birlik) -> bool: return p.position.y < q.position.y)
+	for i in range(1, birlikler.size()): # liste hep yere göre sıralı tutulur; kareden kareye en çok birkaç yer değişir
+		var b := birlikler[i]
+		var j := i - 1
+		while j >= 0 and birlikler[j].position.y > b.position.y:
+			sira_bozuk = sira_bozuk or absf(birlikler[j].position.x - b.position.x) < YAKIN
+			birlikler[j + 1] = birlikler[j]
+			j -= 1
+		birlikler[j + 1] = b
+	if not sira_bozuk:
+		return
+	sira_bozuk = false
+	siralama_sayisi += 1
+	# önden arkaya: birlik, yapıların izin verdiği sınırlar içinde önündeki birlikten daha öne konmaz
+	for i in range(birlikler.size() - 1, -1, -1):
+		var b := birlikler[i]
+		b.aralik = b.aralik_ust
+		for j in range(i + 1, birlikler.size()):
+			var o := birlikler[j]
+			if o.position.y - b.position.y > YAKIN:
+				break
+			if o.aralik < b.aralik and absf(o.position.x - b.position.x) < YAKIN:
+				b.aralik = maxi(o.aralik, b.aralik_alt)
+	# aynı aralığa düşenler kendi aralarında yere göre dizilir
 	var sayac := {}
 	for b in birlikler:
 		var n: int = sayac.get(b.aralik, 0)
 		sayac[b.aralik] = n + 1
-		b.z_index = b.aralik * 8 - 7 + mini(n, 6)
-		dunya.move_child(b, -1) # 6'dan sonrası ağaç sırasıyla ayrılır
+		var z := b.aralik * 8 - 7 + mini(n, 6)
+		if z != b.z_index: # yalnızca sırası değişen taşınır
+			b.z_index = z
+		if n >= 6:
+			dunya.move_child(b, -1) # 6'dan sonrası ağaç sırasıyla ayrılır
 
 
 func _gorunumu_kur() -> void:

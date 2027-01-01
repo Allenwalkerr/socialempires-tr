@@ -255,6 +255,15 @@ for z, c in enumerate(harita["a"]):
                       "w": bilgi[2] if bilgi else 1, "h": bilgi[3] if bilgi else 1, "z": z,
                       "koyden": bool(esya.get(ad))})
 
+# Oyunun zemini 5x5 parçadır; en uzak bakışta dışı da görünür. Kenardaki parça, oyunun dizdiği aralıkla sürdürülür.
+dis, x0, y0 = zemin[0]
+dolu = {(round(z[1]), round(z[2])) for z in zemin}
+for i in range(-9, 14):
+    for j in range(-9, 14):
+        x, y = x0 + 1080 * (i - j), y0 + 540 * (i + j)
+        if (round(x), round(y)) not in dolu and -8960 < x < 6800 and -5000 < y < 4400:
+            zemin.append([dis, x, y])
+
 # --- her karede bir birliğin hangi yapının hemen arkasında çizileceği
 duz_yerde = {ad for ad, v in resimden.items() if ad.startswith("granja")}  # tarla düzdür, kimseyi örtmez
 
@@ -268,12 +277,13 @@ def iliski(u, n):
     return 0 if u[0] <= n["a"] - n["w"] or u[1] <= n["b"] - n["h"] else -1
 
 
-derinlik, celiski = [], 0
+derinlik, derinlik_alt, celiski = [], [], 0  # hangi yapının hemen arkasında: en çok ve en az
 for a in range(100):
     for b in range(100):
         yakin = [(iliski((a, b), n), n["z"]) for n in nesne]
         on, arka = [z for i, z in yakin if i > 0], [z for i, z in yakin if i < 0]
         derinlik.append(min(on) if on else len(harita["a"]))  # önü boşsa en öne: birlikler kendi aralarında da doğru dizilir
+        derinlik_alt.append(min(max(arka) + 1 if arka else 0, derinlik[-1]))
         celiski += bool(on and arka and min(on) < max(arka))
 terslik = 0
 for u in birlik:
@@ -295,7 +305,7 @@ for ad, k, _ in liste["U"]:
         L += [[-60 + 50 * i, -70 - 25 * i, 0.9, 0] for i in range(4)]
     isik[f"{ad}_{k}"] = L
 
-json.dump({"zemin": zemin, "nesne": nesne, "birlik": birlik, "derinlik": derinlik, "sira": sira, "parca": parcalar, "adim": adim, "isik": isik,
+json.dump({"zemin": zemin, "nesne": nesne, "birlik": birlik, "derinlik": derinlik, "derinlik_alt": derinlik_alt, "sira": sira, "parca": parcalar, "adim": adim, "isik": isik,
            "cerceve": {i: [L[n] for n in range(len(L))] for i, L in cerceve.items()}, "maskeli": maskeli,
            "zemin_olcek": 1.5, "olcek": OLCEK}, open(f"{CIKTI}/koy.json", "w", encoding="utf-8"), ensure_ascii=False,
           separators=(",", ":"))

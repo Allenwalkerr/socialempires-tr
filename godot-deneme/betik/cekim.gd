@@ -380,6 +380,7 @@ func _birim() -> void:
 				if absf(p.position.x - r.position.x) < 40 and absf(p.position.y - r.position.y) < 50 and p.z_index > r.z_index and r.position.y - p.position.y > 2.0:
 					say.birlik_sira += 1
 	say.gezen = say.gezen.size()
+	say.siralama = ana.siralama_sayisi
 	print("yoklama ", say)
 	for o in ornek:
 		print("yoklama örnek ", o, " ", ornek[o])
