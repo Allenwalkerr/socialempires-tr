@@ -97,7 +97,7 @@ class IsAkislari(unittest.TestCase):
                 self.assertEqual(Path(d, "emulator-koptu").exists(), beklenen, ad)
         metin = akislar()["android.yml"]
         self.assertIn("if [ ! -f emulator-koptu ]; then", metin)
-        self.assertEqual(metin.count("continue-on-error"), 1)
+        self.assertEqual(metin.count("continue-on-error"), 2)
 
     def test_takilan_emulator_oldurulur(self):
         """S-107: bekçi çağrıldığı an açık olan emülatörü öldürür, sonradan açılana dokunmaz, çağıranı bekletmez."""
