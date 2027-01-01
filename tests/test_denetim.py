@@ -183,6 +183,21 @@ class VarlikIndirme(unittest.TestCase):
         self.assertEqual(cagri, [self.YOL])  # ikinci istek beklemeden döner
         varliklar._basarisiz.pop(self.YOL, None)
 
+    def test_oyunu_acan_dosya_kesintide_yeniden_denenir(self):
+        """DAG-19: çalışma 53123606339'da tek bir ad çözümü hatası oyunu açtırmadı. Hata anlıksa aynı istekte iner;
+        uzunsa o istek düşer ama sonraki istek 10 dakika beklemeden yeniden dener."""
+        from unittest import mock
+        from oyun import kaynaklar, varliklar
+        for yol in ("flash/SELoader.swf", kaynaklar.ISTEMCI_YOLU):
+            with self.subTest(yol), mock.patch.object(varliklar.time, "sleep"), \
+                    mock.patch.dict(varliklar._basarisiz, clear=True):
+                with mock.patch.object(varliklar, "_indir_dene", side_effect=[False, False, True]):
+                    self.assertTrue(varliklar._indir(yol, "/tmp/yok.swf"))
+                with mock.patch.object(varliklar, "_indir_dene", return_value=False):
+                    self.assertFalse(varliklar._indir(yol, "/tmp/yok.swf"))
+                with mock.patch.object(varliklar, "_indir_dene", return_value=True):
+                    self.assertTrue(varliklar._indir(yol, "/tmp/yok.swf"))
+
     def test_agacta_olmayan_ad_indirilmez(self):
         """Denetim DGV-05: uydurma adla dışarıya indirme yaptırılamaz; başarısızlar sözlüğü de büyümez."""
         from unittest import mock

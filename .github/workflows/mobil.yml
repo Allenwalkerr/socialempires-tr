@@ -4,13 +4,15 @@ name: mobil
 # gerçekten çizildiği sınanır. Eski uygulamanın iş akışı android.yml'dir.
 
 on:
-  # Çalışma dalında PR açılmadan da sınanır (elle başlatma yalnızca ana daldaki iş akışında çalışır)
+  # Ana dalda da koşar: Gradle önbelleğini yalnızca ana dal yazar, PR'lar okur. Çalışma dalını PR koşusu sınar; ikisi
+  # birden açıkken her gönderim iki kez koşuyor, her hata iki posta atıyordu. PR'sız dal elle başlatılır.
   push:
-    branches: [claude/**, master]
+    branches: [master]
     paths: [mobil/**, .github/workflows/mobil.yml]
   pull_request:
     paths:
       - mobil/**
+      - android/emulator_bekcisi.sh
       - araclar/**
       - oyun/**
       - templates/**
@@ -27,6 +29,11 @@ on:
 
 permissions:
   contents: read
+
+# Aynı PR'a yeni gönderim gelince eskisinin koşusu durur: geçersiz commit sonradan düşüp posta atmasın (S-105)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   motor:
