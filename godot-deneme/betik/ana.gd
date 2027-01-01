@@ -230,7 +230,7 @@ func _process(delta: float) -> void:
 	_birlikleri_sirala()
 	if efekt > 0.0:
 		for m in malzemeler:
-			m.set_shader_parameter("ruzgar", Vector2(zaman * 0.0050, zaman * 0.0026))
+			m.set_shader_parameter("hava", Vector4(durum[4], zaman * 0.0050, zaman * 0.0026, 0.0))
 		for i in isiklar:
 			if i.ates:
 				var t: float = 0.86 + 0.09 * sin(zaman * 11.0 + i.faz) + 0.07 * sin(zaman * 23.7 + i.faz * 2.1)
@@ -262,7 +262,7 @@ func _boyut() -> void:
 	var b := get_viewport_rect().size
 	isik_dunyasi.size = Vector2i(b / 4.0).max(Vector2i(8, 8))
 	for m in malzemeler:
-		m.set_shader_parameter("ekran", b)
+		m.set_shader_parameter("ekran", Vector4(b.x, b.y, efekt, 0.0))
 	arayuz.boyut(b)
 
 
@@ -434,13 +434,11 @@ func efektleri_ac(acik: bool, sure := 0.5) -> void:
 func _efektleri_uygula() -> void:
 	var o: Color = durum[0]
 	var g: Color = durum[1]
+	var b := get_viewport_rect().size
 	for m in malzemeler:
-		m.set_shader_parameter("ortam", Vector3(o.r, o.g, o.b))
-		m.set_shader_parameter("golge_rengi", Vector3(g.r, g.g, g.b))
-		m.set_shader_parameter("doygunluk", durum[2])
-		m.set_shader_parameter("gece", durum[3])
-		m.set_shader_parameter("bulut_gucu", durum[4])
-		m.set_shader_parameter("guc", efekt)
+		m.set_shader_parameter("ortam", Vector4(o.r, o.g, o.b, durum[2]))
+		m.set_shader_parameter("golge_rengi", Vector4(g.r, g.g, g.b, durum[3]))
+		m.set_shader_parameter("ekran", Vector4(b.x, b.y, efekt, 0.0))
 	hale_malzemesi.set_shader_parameter("guc", durum[5] * efekt)
 	for i in isiklar:
 		i.hale.visible = durum[5] * efekt > 0.01

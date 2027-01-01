@@ -308,6 +308,11 @@ tuval = Image.new("RGBA", (max(kale[0].size) + 120,) * 2)
 tuval.paste(kale[0], tuple((tuval.width - k) // 2 for k in kale[0].size))
 tuval.resize((432, 432), Image.LANCZOS).save(f"{CIKTI}/simge.png")
 Image.new("RGB", (432, 432), (0x66, 0x9C, 0x2C)).save(f"{CIKTI}/simge-zemin.png")
+on = Image.new("RGBA", (432, 432))  # uyarlanır simge: Android kenarları yuvarlak keser, çizim ortadaki güvenli alanda
+kucuk = Image.open(f"{CIKTI}/simge.png").convert("RGBA")
+kucuk.thumbnail((250, 250), Image.LANCZOS)
+on.paste(kucuk, ((432 - kucuk.width) // 2, (432 - kucuk.height) // 2))
+on.save(f"{CIKTI}/simge-on.png")
 yazi = os.path.join(KOK, "mobil", "app", "src", "main", "res", "font", "baloo_kalin.ttf")
 if os.path.exists(yazi):
     shutil.copyfile(yazi, os.path.join(CIKTI, "yazi.ttf"))
