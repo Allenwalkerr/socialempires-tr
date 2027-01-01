@@ -144,7 +144,8 @@ for ad, k, _ in liste["U"]:
                 tam = Image.open(f"{C}/{yol}.png").convert("RGBA")
                 dx, dy = (round((yer["b_" + isim][i] - yer[yol][i]) * OLCEK) for i in (0, 1))
                 t = {"pencere": [[p[0] + dx, p[1] + dy] + p[2:] for p in tarif["pencere"]],
-                     "ates": [[p[0] + dx, p[1] + dy, p[2]] for p in tarif["ates"]]}
+                     "ates": [[p[0] + dx, p[1] + dy, p[2]] for p in tarif["ates"]],
+                     "kes": [[p[0] + dx, p[1] + dy, p[2]] for p in tarif.get("kes", [])]}
                 if "koyu" in tarif:
                     t["koyu"] = tarif["koyu"]
                 m = maske(tam, t).crop(kutu)
@@ -270,9 +271,9 @@ def iliski(u, n):
 derinlik, celiski = [], 0
 for a in range(100):
     for b in range(100):
-        yakin = [(iliski((a, b), n), n["z"]) for n in nesne if abs(n["a"] - a) < 14 and abs(n["b"] - b) < 14]
+        yakin = [(iliski((a, b), n), n["z"]) for n in nesne]
         on, arka = [z for i, z in yakin if i > 0], [z for i, z in yakin if i < 0]
-        derinlik.append(min(on) if on else max(arka, default=0) + 1)
+        derinlik.append(min(on) if on else len(harita["a"]))  # önü boşsa en öne: birlikler kendi aralarında da doğru dizilir
         celiski += bool(on and arka and min(on) < max(arka))
 terslik = 0
 for u in birlik:

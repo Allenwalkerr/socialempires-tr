@@ -1,5 +1,6 @@
 extends Node
-## Yalnız bilgisayarda: -- resim <dosya> <vakit> <efekt 0|1> <x> <y> <ölçek> | -- film. Uygulamada hiç yüklenmez.
+## Yalnız bilgisayarda: -- resim <dosya> <vakit> <efekt 0|1> <x> <y> <ölçek> | -- film
+## -- jest: parmak hareketlerini gerçek dokunma olaylarıyla denetler | -- birim <sn>: yürüyüşü denetler. Uygulamada hiç yüklenmez.
 
 var ana: Node2D
 var t := 0.0
@@ -9,6 +10,11 @@ var yapilan := {}
 
 func _ready() -> void:
 	seed(5)
+	if OS.has_environment("SE_EKRAN"): # telefon taklidi: dpi,sol,üst,sağ,alt
+		var e := OS.get_environment("SE_EKRAN").split_floats(",")
+		ana.arayuz.deneme_dpi = e[0]
+		ana.arayuz.deneme_pay = Vector4(e[1], e[2], e[3], e[4])
+		ana._boyut()
 	if A[0] == "resim":
 		for b in ana.birlikler: # kıyas için birimler yerinde dursun
 			b.bekleme = 1e9
@@ -52,6 +58,21 @@ func _ready() -> void:
 		var bos: Dictionary = ana.bul(Vector2(-5000, -5000))
 		print("seçme: ", tamam, " yapı seçildi, ", ortulu, " seçilemedi, boş yer: ", bos.is_empty())
 		get_tree().quit()
+	elif A[0] == "dizi": # dizi <klasör> <x> <y> <ölçek> <adet>: yürüyüşü görmek için art arda kareler
+		ana.merkez = Vector2(float(A[2]), float(A[3]))
+		ana.olcek = float(A[4])
+		for b in ana.birlikler:
+			b.bekleme = randf_range(0.0, 1.0)
+		for i in int(A[5]):
+			for j in 4:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%03d.png" % [A[1], i])
+		get_tree().quit()
+	elif A[0] == "jest":
+		_jest()
+	elif A[0] == "birim":
+		_birim()
 	elif A[0] == "film":
 		ana.merkez = Vector2(-420, 120)
 		ana.olcek = float(A[1])
@@ -139,3 +160,227 @@ func _gorunen_yer(n: Dictionary, b: Vector2) -> Vector2: # yapının ekranda gö
 		if Rect2(b * 0.08, b * 0.72).has_point(e) and ana.bul(e).get("dugum") == n.dugum:
 			return e
 	return Vector2.INF
+
+
+# --- denetimler
+
+var kalan := 0
+
+
+func _olc(ad: String, dogru: bool, ek := "") -> void:
+	kalan += int(not dogru)
+	print("yoklama ", "TAMAM" if dogru else "HATA", " ", ad, " ", ek)
+
+
+func _nokta(e: Vector2) -> Vector2: # ekrandaki yerin köydeki karşılığı
+	return (e - ana.get_viewport_rect().size / 2.0) / ana.olcek + ana.merkez
+
+
+func _dur() -> void:
+	ana.hiz = Vector2.ZERO
+	ana.merkez = Vector2(0, 100)
+	ana.olcek = 0.8
+	ana.birak()
+	await _bekle(0.1)
+
+
+func _jest() -> void:
+	RenderingServer.render_loop_enabled = false # çizim gerekmez; --fixed-fps ister
+	for b in ana.birlikler:
+		b.bekleme = 1e9
+	var b := ana.get_viewport_rect().size
+	var o := b / 2.0
+	await _dur()
+	var p0 := _nokta(o)
+	var m0: Vector2 = ana.merkez
+	_dokunus(0, o, true)
+	for k in 10:
+		await get_tree().process_frame
+		_kaydir(0, o + Vector2(20, 9) * (k + 1))
+	await get_tree().process_frame
+	_olc("tek parmak: tutulan nokta parmakta", _nokta(o + Vector2(200, 90)).distance_to(p0) < 0.5)
+	var m: Vector2 = ana.merkez
+	_dokunus(0, o + Vector2(200, 90), false)
+	await _bekle(0.3)
+	_olc("bırakınca kayarak sürer", (ana.merkez - m).dot(Vector2(-20, -9)) > 30.0, str(ana.merkez - m))
+	await _bekle(3.0)
+	m = ana.merkez
+	await _bekle(0.3)
+	_olc("kayma durur", m == ana.merkez)
+	_olc("kayma parmağın hızıyla orantılı", absf(ana.merkez.x - m0.x - -200 / 0.8 + 600 / 4.2 / 0.8) < 90.0, str(ana.merkez - m0))
+	_dokunus(0, o, true)
+	for k in 10:
+		await get_tree().process_frame
+		_kaydir(0, o + Vector2(20, 0) * (k + 1))
+	await _bekle(0.4)
+	m = ana.merkez
+	_dokunus(0, o + Vector2(200, 0), false)
+	await _bekle(0.3)
+	_olc("durup kalkan parmak kaydırmaz", m.distance_to(ana.merkez) < 1.0, str(ana.merkez - m))
+	_olc("kaydırma seçmez", ana.secili.is_empty())
+	await _dur()
+	var yol := [[o + Vector2(-90, 20), o + Vector2(-160, 60)], [o + Vector2(110, -10), o + Vector2(170, -50)]]
+	var orta0 := _nokta((yol[0][0] + yol[1][0]) / 2.0)
+	for i in 2:
+		_dokunus(i, yol[i][0], true)
+	for k in range(1, 21):
+		await get_tree().process_frame
+		for i in 2:
+			_kaydir(i, yol[i][0].lerp(yol[i][1], k / 20.0))
+	await get_tree().process_frame
+	_olc("iki parmak: orta nokta sabit", _nokta((yol[0][1] + yol[1][1]) / 2.0).distance_to(orta0) < 1.0)
+	_olc("iki parmak: ölçek açıklık kadar", absf(ana.olcek / 0.8 - yol[0][1].distance_to(yol[1][1]) / yol[0][0].distance_to(yol[1][0])) < 0.01, str(ana.olcek))
+	m = ana.merkez
+	_dokunus(1, yol[1][1], false)
+	await get_tree().process_frame
+	_kaydir(0, yol[0][1] + Vector2(3, 0))
+	await get_tree().process_frame
+	_olc("bir parmak kalkınca sıçramaz", ana.merkez.distance_to(m) < 4.0, str(ana.merkez - m))
+	_dokunus(0, yol[0][1] + Vector2(3, 0), false)
+	await _bekle(0.2)
+	_olc("iki parmak seçmez", ana.secili.is_empty())
+	# sınırlar
+	for yon: Vector2 in [Vector2(1, 1), Vector2(-1, -1)]:
+		await _dur()
+		ana.olcek = ana.EN_UZAK
+		for k in 12:
+			_dokunus(0, o, true)
+			_kaydir(0, o + yon * 400.0)
+			_dokunus(0, o + yon * 400.0, false)
+			await get_tree().process_frame
+		await _bekle(0.5)
+		_olc("harita sınırı", ana.SINIR.grow(0.1).has_point(ana.merkez) and ana.hiz.length() < 6001.0, str(ana.merkez))
+	for kat: float in [3.0, 0.2]:
+		await _dur()
+		_dokunus(0, o - Vector2(100, 0), true)
+		_dokunus(1, o + Vector2(100, 0), true)
+		for k in 10:
+			_kaydir(1, o + Vector2(-100 + 200 * pow(kat, (k + 1) / 10.0), 0))
+		_dokunus(1, o, false)
+		_dokunus(0, o, false)
+		await get_tree().process_frame
+		_olc("ölçek sınırı", ana.olcek >= ana.EN_UZAK and ana.olcek <= ana.EN_YAKIN, str(ana.olcek))
+	# dokunma
+	await _dur()
+	var bina: Dictionary
+	for n in ana.nesneler:
+		if n.isim == "Konak III":
+			bina = n
+	var yer := _gorunen_yer(bina, b)
+	await _dokun(yer)
+	await _bekle(0.05)
+	await _dokun(yer)
+	await _bekle(0.6)
+	_olc("art arda iki dokunuş", ana.secili.get("isim") == "Konak III" and bina.dugum.scale.is_equal_approx(Vector2.ONE))
+	_olc("etiket ekranda", ana.arayuz.etiket.visible and Rect2(Vector2.ZERO, b).encloses(ana.arayuz.etiket.get_rect()))
+	ana.merkez = Vector2(2400, 1500)
+	ana.olcek = 2.0
+	await _bekle(0.1)
+	_olc("uzaktaki seçilinin etiketi görünmez", not ana.arayuz.etiket.visible)
+	await _dur()
+	var v: String = ana.vakit
+	var d: Button = ana.arayuz.vakit_d
+	await _dokun(d.position + d.size / 2.0)
+	await _bekle(0.1)
+	_olc("vakit düğmesi parmakla çalışır", ana.vakit != v, ana.vakit)
+	_olc("düğme köye geçirmez", ana.secili.is_empty() and ana.parmaklar.is_empty())
+	d = ana.arayuz.efekt_d
+	await _dokun(d.position + d.size / 2.0)
+	await _bekle(0.1)
+	_olc("efekt düğmesi parmakla çalışır", not ana.efekt_acik)
+	m = ana.merkez
+	_dokunus(0, d.position + d.size / 2.0, true)
+	_kaydir(0, o)
+	await get_tree().process_frame
+	_dokunus(0, o, false)
+	await _bekle(0.1)
+	_olc("düğmeden başlayan kaydırma köyü oynatmaz", ana.merkez == m and not ana.efekt_acik)
+	var e := InputEventScreenTouch.new()
+	_dokunus(0, yer, true)
+	await get_tree().process_frame
+	e.index = 0
+	e.position = yer
+	e.canceled = true
+	e.pressed = false
+	Input.parse_input_event(e)
+	await _bekle(0.1)
+	_olc("iptal edilen dokunuş seçmez", ana.secili.is_empty() and ana.parmaklar.is_empty())
+	var kenar: Vector4 = ana.arayuz.pay
+	var ic := Rect2(kenar.x, kenar.y, b.x - kenar.x - kenar.z, b.y - kenar.y - kenar.w)
+	for x: Control in [ana.arayuz.vakit_d, ana.arayuz.efekt_d, ana.arayuz.fps_y]:
+		_olc("arayüz güvenli alanda", ic.encloses(x.get_rect()))
+	for k in 60: # rastgele yerlerde seçilen her şeyin adı ekranda ve düğmelerden ayrı
+		ana.merkez = ana.nesneler[randi() % ana.nesneler.size()].dugum.position
+		ana.olcek = randf_range(0.3, 2.2)
+		await get_tree().process_frame
+		ana.sec(Vector2(randf(), randf()) * b)
+		await get_tree().process_frame
+		var r: Rect2 = ana.arayuz.etiket.get_rect()
+		if ana.arayuz.etiket.visible and (not ic.encloses(r) or r.intersects(ana.arayuz.vakit_d.get_rect()) or r.intersects(ana.arayuz.efekt_d.get_rect()) or r.intersects(ana.arayuz.fps_y.get_rect())):
+			_olc("etiket yeri", false, str(ana.secili.isim, r))
+	for x: Control in [ana.arayuz.vakit_d, ana.arayuz.efekt_d, ana.arayuz.fps_y]:
+		print("yoklama yer ", x.get_rect())
+	print("yoklama sonuç: ", kalan, " hata")
+	get_tree().quit(kalan)
+
+
+func _kutu(s: Sprite2D) -> Rect2: # çizimin köydeki kutusu, kenar payı hariç
+	return (s.get_global_transform() * Rect2(s.offset, s.region_rect.size)).grow(-14.0)
+
+
+func _birim() -> void:
+	RenderingServer.render_loop_enabled = false # çizim gerekmez; --fixed-fps ister
+	var onceki := {}
+	var say := {"kare": 0, "yuruyen": 0, "duvarda": 0, "sicrama": 0, "ters_yon": 0, "sira": 0, "birlik_sira": 0, "gezen": {}}
+	var ornek := {}
+	var kutular := {}
+	for i in ana.nesneler.size():
+		var n: Dictionary = ana.nesneler[i]
+		kutular[ana.koy.nesne[i].ad] = Rect2(_kutu(n.parcalar[0]).position - n.dugum.position, _kutu(n.parcalar[0]).size)
+	for k in roundi(float(A[1]) * 30.0):
+		for b: Birlik in ana.birlikler:
+			onceki[b] = [b.position, b.yon, b.ters]
+		await get_tree().process_frame
+		say.kare += 1
+		for b: Birlik in ana.birlikler:
+			var d: Vector2 = b.position - onceki[b][0]
+			if d == Vector2.ZERO:
+				continue
+			say.yuruyen += 1
+			say.gezen[b] = true
+			if maxf(absf(d.x), absf(d.y)) > b.hiz / 30.0 + 0.1:
+				say.sicrama += 1
+			# ayağın bastığı kare, koy.json'daki taban ölçüsüyle
+			var q := b.position + Vector2(0, 27) - Vector2(84, -2733)
+			var fa := (q.y / 27.0 + q.x / 54.0) / 2.0
+			var fb := (q.y / 27.0 - q.x / 54.0) / 2.0
+			var yon: int = onceki[b][1]
+			var ters: bool = onceki[b][2]
+			if yon == b.yon and ters == b.ters and (d.x < -0.01 and not ters or d.x > 0.01 and ters or d.y > 0.01 and yon < 4 or d.y < -0.01 and yon > 2):
+				say.ters_yon += 1
+			for n in ana.koy.nesne:
+				if n.ad.begins_with("granja") or absf(n.a - fa) > 12 or absf(n.b - fb) > 12:
+					continue
+				var a0: float = n.a - n.w + 0.5
+				var b0: float = n.b - n.h + 0.5
+				if fa > a0 + 0.05 and fa < n.a + 0.45 and fb > b0 + 0.05 and fb < n.b + 0.45:
+					say.duvarda += 1
+					ornek["duvarda " + b.ad + " " + n.ad] = Vector2(fa, fb)
+				var onunde: bool = fa >= n.a + 0.95 and fb > b0 or fb >= n.b + 0.95 and fa > a0 # birlik yapının önünde
+				var arkada: bool = fa <= a0 - 0.45 and fb < n.b + 0.5 or fb <= b0 - 0.45 and fa < n.a + 0.5
+				if not _kutu(b.cizim).intersects(Rect2(kutular[n.ad].position + Vector2(n.x, n.y), kutular[n.ad].size)):
+					continue
+				if onunde and b.z_index < n.z * 8 or arkada and b.z_index > n.z * 8:
+					say.sira += 1
+					ornek["sıra " + b.ad + " " + n.ad] = [Vector2(fa, fb), n.a, n.b, n.w, n.h, "önde" if onunde else "arkada"]
+		for i in range(1, ana.birlikler.size()):
+			for j in i:
+				var p: Birlik = ana.birlikler[j]
+				var r: Birlik = ana.birlikler[i]
+				if absf(p.position.x - r.position.x) < 40 and absf(p.position.y - r.position.y) < 50 and p.z_index > r.z_index and r.position.y - p.position.y > 2.0:
+					say.birlik_sira += 1
+	say.gezen = say.gezen.size()
+	print("yoklama ", say)
+	for o in ornek:
+		print("yoklama örnek ", o, " ", ornek[o])
+	get_tree().quit()

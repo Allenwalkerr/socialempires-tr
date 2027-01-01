@@ -29,6 +29,9 @@ saydam resim olarak çizdirilir. Yer, boyut ve öndelik sırası da aynı sahned
 
 - `godot --path . -- resim <dosya.png> <Gündüz|Sabah|Gün batımı|Gece> <efekt 0|1> <x> <y> <ölçek>`
 - `godot --path . -- secme`: her yapıya görünen bir noktasından dokunur, doğru yapı seçiliyor mu bakar.
+- `godot --path . --fixed-fps 30 -- jest`: kaydırma, iki parmak, sınırlar, düğmeler ve etiket; gerçek dokunma olaylarıyla.
+  `SE_EKRAN=<dpi>,<sol>,<üst>,<sağ>,<alt>` çentikli telefonu taklit eder.
+- `godot --path . --fixed-fps 30 -- birim <sn>`: birlikler duvardan geçiyor mu, yönü ve öndelik sırası doğru mu.
 - `godot --path . --fixed-fps 30 --write-movie film.avi -- film 0.62`: filmi gerçek dokunma olaylarıyla çeker. Filmdeki
   FPS sayısı çekim hızıdır, tabletin hızı değildir.
 

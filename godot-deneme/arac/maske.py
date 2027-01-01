@@ -41,5 +41,10 @@ def maske(resim, tarif):
                 q = px[x, y]
                 if q[3] > 60 and q[0] > 200 and q[1] > 90 and q[2] < 110 and q[0] > q[2] + 130:
                     cp[x, y] = 255
+    for x0, y0, r in tarif.get("kes", []):  # pencerenin önünde duran ağaç ve heykel ışımaz
+        for y in range(max(0, y0 - r), min(boy, y0 + r)):
+            for x in range(max(0, x0 - r), min(en, x0 + r)):
+                if math.dist((x, y), (x0, y0)) <= r:
+                    mp[x, y] = cp[x, y] = 0
     b = ImageFilter.GaussianBlur(0.8)
     return Image.merge("RGB", (duz.filter(b), cam.filter(b), Image.new("L", resim.size, 0)))

@@ -29,14 +29,15 @@ func kur(a: Node2D, b: Dictionary) -> void:
 	kare = ev
 	yon = int(b.yon)
 	ters = b.ters
-	hiz = 14.0 * float(b.hiz)
+	hiz = 30.0 * float(b.hiz) # istemci (IsoUnit/updateMove): her karede uzun eksende `velocity` piksel, saniyede 30 kare
 	position = Vector2(b.x, b.y)
-	aralik = int(b.z) # ilk anda oyundaki sırasının aynısı
+	_araligi_bul()
 	cizim = Sprite2D.new()
 	cizim.centered = false
 	cizim.region_enabled = true
 	add_child(cizim)
 	bekleme = randf_range(1.0, 12.0)
+	sure = randf() * 4.0 # hepsi aynı anda aynı adımı atmasın
 	_ciz(0)
 
 
@@ -57,7 +58,8 @@ func _process(delta: float) -> void:
 		return
 	var hedef: Vector2 = ana.yere(yol[0].x, yol[0].y) - Vector2(0, 27)
 	var fark := hedef - position
-	if fark.length() <= hiz * delta:
+	var uzun := maxf(absf(fark.x), absf(fark.y))
+	if uzun <= hiz * delta:
 		position = hedef
 		kare = yol.pop_front()
 		if yol.is_empty():
@@ -66,7 +68,7 @@ func _process(delta: float) -> void:
 			_don(yol[0] - kare)
 		_araligi_bul()
 		return
-	position += fark.normalized() * hiz * delta
+	position += fark / uzun * hiz * delta
 	_ciz(5)
 
 
@@ -102,10 +104,14 @@ func _don(d: Vector2i) -> void:
 
 
 func _araligi_bul() -> void:
-	var k := kare
-	if not yol.is_empty() and yol[0].x + yol[0].y > kare.x + kare.y:
-		k = yol[0] # iki karenin önde olanı: yarım adımda yapının arkasında kalmaz
-	aralik = int(ana.koy.derinlik[k.x * 100 + k.y])
+	# iki kare arasındayken arkada kalanın sırası: yapının köşesinden dönerken önüne atlamaz
+	aralik = _derinlik(kare)
+	if not yol.is_empty():
+		aralik = mini(aralik, _derinlik(yol[0]))
+
+
+func _derinlik(k: Vector2i) -> int:
+	return int(ana.koy.derinlik[k.x * 100 + k.y])
 
 
 func _ciz(durus: int) -> void:

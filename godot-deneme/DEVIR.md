@@ -4,7 +4,13 @@ Durum işaretleri: ✔ çalıştırıldı, ◐ dolaylı, ? doğrulanmadı.
 
 - ✔ 402 köy eşyasının hepsi kondu, 67 çizim türünün hepsi dönüştü, öndelik sırası farkı 0. Ruffle resmiyle kayma 0 piksel
   (`villages/Arthur32.json`; kalan fark animasyon karesi ve çıkarılan "topla" simgeleri).
-- ✔ Masaüstünde: kaydırma, iki parmak, seçme (343 yapının 334'ü; kalan 9'u örtülü/küçük, incelenmedi), dört vakit, efekt düğmesi.
+- ✔ Masaüstünde: kaydırma, iki parmak, seçme, dört vakit, efekt düğmesi.
+- ✔ Bütün köy (3900x2200, ölçek 0,7) yeni bir Ruffle resmiyle karşılaştırıldı: 343 yapının yeri, boyu, sırası aynı, kayma 0 piksel.
+- ✔ Seçilemeyen 8-9 yapı hata değil: önlerindeki yapıların arkasında tamamen ya da birkaç piksel dışında örtülüler (7-8 Beyaz Çiçekler, 1 Sur IV).
+- ✔ Birlikler oyunun kendi hızında yürür (`IsoUnit/updateMove`); duvardan geçme 0, yapıyla sıra hatası 0. İki birlik üst üste
+  gelince sıranın kısa süre yanlış olduğu anlar kalır (200 sn'de 51 çift-kare).
+- ✔ `jest` denetimi 1280x800, 2560x1600, 1920x1200 ve çentikli 2400x1080'de hatasız.
+- Bilinen: en uzak ölçekte harita kenarının dışı düz yeşildir; gövdesi hareket eden çok büyük birlikler (ejderha) tek kareye göre sıralanır.
 - ✔ APK derlendi, imzalandı, Android 11 emülatörüne kuruldu ve açıldı.
 - **Açık hata:** emülatörde efektler açıkken köy kıpkırmızı. Tahmin: sürücü, gölgelendiricideki `vec3`+`float` dizilişini
   kaydırıyor. `dunya.gdshader` ve `ana.gd` dörtlü gruplara çevrildi; **? bu son hâl henüz hiç çalıştırılmadı.**

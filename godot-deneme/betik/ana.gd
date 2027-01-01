@@ -189,13 +189,15 @@ func _isiklari_kur() -> void:
 		for i: Array in koy.isik.get(n.ad, []):
 			var ates := int(i[3]) == 1
 			var yer := Vector2(n.x + i[0], n.y + i[1])
+			if nesneler.any(func(o: Dictionary) -> bool: return o.z > nesneler[sira_no].z and o.dugum.position.distance_squared_to(yer) < 640000.0 and _degdi(o.dugum, o.parcalar, yer)):
+				continue # pencereyi öndeki yapı örtüyor: ışığı onun çatısına vurmasın
 			# duvara ve yere düşen ışık: aşağı doğru yayılır, izometrik zemine göre basıktır
 			var s := Sprite2D.new()
 			s.texture = beyaz
 			s.material = g
 			s.position = yer + Vector2(0, 26 if ates else 20)
 			s.scale = (Vector2(560, 380) if ates else Vector2(210, 150)) * (0.55 + 0.45 * float(i[2]))
-			s.modulate = Color(1.0, 0.56, 0.20, 0.62) if ates else Color(1.0, 0.68, 0.32, 0.30)
+			s.modulate = Color(1.0, 0.56, 0.20, 0.62 * float(i[2])) if ates else Color(1.0, 0.68, 0.32, 0.30)
 			isik_dunyasi.add_child(s)
 			# parıltı: ışığın kendisinin çevresindeki hafif hale
 			var h := Sprite2D.new()
@@ -217,6 +219,9 @@ func _process(delta: float) -> void:
 		fps = kare_sayaci / fps_zamani
 		kare_sayaci = 0
 		fps_zamani = 0.0
+	if parmaklar.size() == 1: # hız kare başına ölçülür: aynı karede yığılan olaylar sahte hız üretmez
+		hiz = hiz.lerp((_birikim / delta).limit_length(6000.0), 1.0 - exp(-25.0 * delta))
+	_birikim = Vector2.ZERO
 	if parmaklar.is_empty() and hiz.length() > 4.0: # parmak kalkınca kayarak durur
 		merkez -= hiz * delta / olcek
 		hiz *= exp(-4.2 * delta)
@@ -237,7 +242,7 @@ func _process(delta: float) -> void:
 				i.isik.modulate.a = i.guc * t
 				i.isik.scale = i.boy * (0.94 + 0.06 * t)
 	if not secili.is_empty():
-		arayuz.etiketi_koy(get_canvas_transform() * (secili.dugum.position + Vector2(0, secili.tepe)))
+		_seciliyi_izle()
 
 
 func _birlikleri_sirala() -> void:
@@ -270,7 +275,11 @@ func _boyut() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
-		_parmak(e.index, e.position, e.pressed)
+		if e.canceled: # sistem dokunuşu aldı (bildirim perdesi, çağrı): parmaklar artık yok, seçme de olmaz
+			parmaklar.clear()
+			hiz = Vector2.ZERO
+		else:
+			_parmak(e.index, e.position, e.pressed)
 	elif e is InputEventScreenDrag:
 		_surukle(e.index, e.position)
 	elif e is InputEventMouseButton:
@@ -282,7 +291,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_surukle(0, e.position)
 
 
-var _son_an := 0
+var _birikim := Vector2.ZERO # bu karede tek parmağın aldığı yol
 
 
 func _parmak(no: int, yer: Vector2, basili: bool) -> void:
@@ -291,7 +300,6 @@ func _parmak(no: int, yer: Vector2, basili: bool) -> void:
 			surukledi = 0.0
 			basma_ani = Time.get_ticks_msec()
 			hiz = Vector2.ZERO
-			_son_an = Time.get_ticks_usec()
 		else:
 			surukledi = 1e6 # iki parmak: dokunma sayılmaz
 		parmaklar[no] = yer
@@ -300,7 +308,7 @@ func _parmak(no: int, yer: Vector2, basili: bool) -> void:
 	if parmaklar.is_empty():
 		if surukledi < 14.0 * DisplayServer.screen_get_scale() and Time.get_ticks_msec() - basma_ani < 500:
 			sec(yer)
-		if Time.get_ticks_usec() - _son_an > 80000: # parmak durduktan sonra kalktı
+		if hiz.length() < 60.0: # parmak durduktan sonra kalktı
 			hiz = Vector2.ZERO
 	else:
 		hiz = Vector2.ZERO
@@ -315,10 +323,7 @@ func _surukle(no: int, yer: Vector2) -> void:
 		var fark := yer - eski
 		surukledi += fark.length()
 		merkez -= fark / olcek
-		var simdi := Time.get_ticks_usec()
-		var sure := maxf((simdi - _son_an) / 1e6, 0.002)
-		_son_an = simdi
-		hiz = hiz.lerp((fark / sure).limit_length(6000.0), 0.35)
+		_birikim += fark
 		return
 	var oteki: Vector2
 	for k in parmaklar:
@@ -373,16 +378,14 @@ func sec(ekran: Vector2) -> void:
 	secili.z_eski = secili.dugum.z_index
 	var m := ShaderMaterial.new()
 	m.shader = load("res://golge/secili.gdshader")
-	var tepe := 0.0
 	var kenarlar: Array[Sprite2D] = []
 	for s: Sprite2D in secili.parcalar:
 		var k := s.duplicate() as Sprite2D
 		k.material = m
 		s.get_parent().add_child(k)
+		s.get_parent().move_child(k, 0) # çizimin altında: hareketli parçaların kesim yerleri kutu gibi parlamaz
 		kenarlar.append(k)
-		tepe = minf(tepe, s.offset.y * s.scale.y)
 	secili.kenarlar = kenarlar
-	secili.tepe = tepe
 	var d: Node2D = secili.dugum
 	var t := create_tween()
 	t.tween_property(d, "scale", Vector2(1.05, 1.07), 0.09)
@@ -390,6 +393,23 @@ func sec(ekran: Vector2) -> void:
 	if d is Birlik:
 		d.bekle(4.0)
 	arayuz.goster(secili.isim)
+
+
+func _seciliyi_izle() -> void:
+	var kutu := Rect2()
+	for i in secili.kenarlar.size(): # kenar, çizimin o anki karesini izler
+		var s: Sprite2D = secili.parcalar[i]
+		var k: Sprite2D = secili.kenarlar[i]
+		if k.region_rect != s.region_rect or k.scale != s.scale or k.texture != s.texture:
+			k.texture = s.texture
+			k.region_rect = s.region_rect
+			k.offset = s.offset
+			k.scale = s.scale
+		if i == 0:
+			kutu = get_canvas_transform() * s.get_global_transform() * Rect2(s.offset, s.region_rect.size)
+	# kenar uzaktan da ekranda görünür kalınlıkta; sayfadaki 8 piksellik payı aşmaz
+	secili.kenarlar[0].material.set_shader_parameter("kalin", clampf(3.5 * arayuz.kat * 2.0 / olcek, 3.0, 7.5))
+	arayuz.etiketi_koy(Vector2(kutu.get_center().x, kutu.position.y), kutu)
 
 
 func birak() -> void:
