@@ -963,7 +963,7 @@
       "onem": "Orta",
       "durum": "onay_bekliyor",
       "isaret": "✔",
-      "kanit": "godot/betik/odul_sahneleri.gd; oyun/sahne.py PARCALAR; oyun/pencereler_koy.py dart; pencereler_teklif.py cikanlar, sayfa. Özgün 978, 2030, 1817, 2108, 506 ve openPackAnimationF resme çevrilip bakıldı. Her pencere dokunularak oynandı (dene odul): çıkan birlik, depo, nakit ve altın karşılaştırıldı. Denetim 1600x1000, 2340x1080: taşma yok; 1280x720, 2000x1200 son yazı düzeltmesinden önce bakıldı. Android'de görülmedi.",
+      "kanit": "godot/betik/odul_sahneleri.gd; oyun/sahne.py PARCALAR; oyun/pencereler_koy.py dart; pencereler_teklif.py cikanlar, sayfa. Özgün 978, 2030, 1817, 2176, 506 ve openPackAnimationF resme çevrilip bakıldı. Her pencere dokunularak oynandı (dene odul): çıkan birlik, depo, nakit ve altın karşılaştırıldı. Denetim 1600x1000, 2340x1080: taşma yok; 1280x720, 2000x1200 son yazı düzeltmesinden önce bakıldı. Android'de görülmedi.",
       "test": "tests/test_pencereler_teklif.py; tests/test_pencereler_koy.py test_dart…; tests/test_arayuz_duzeni.py test_istemciden, test_paket_acilisi. 17 bozmanın 17'si yakalandı.",
       "pr": null,
       "onay": null,
