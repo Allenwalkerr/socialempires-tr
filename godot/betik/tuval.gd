@@ -12,6 +12,7 @@ var alanlar := [] # [Rect2, Callable]: dokunulabilir yerler, çizerken yazılır
 var yazi: Font
 static var resimler := {} # ad -> Texture2D; küçük resimler "kucuk/<ad>"
 static var _istenen := {}
+static var denetim: Variant = null # dene denetim: çizilen yazılar [tuval, yazı, kutu, istenen boy, boy, ölçü, hiza, satır]
 
 
 func _init() -> void:
@@ -78,6 +79,8 @@ func yaz(metin: String, r: Rect2, boy: float, renk := KAHVE, hiza := HORIZONTAL_
 		if b <= 8 or o.x <= r.size.x and o.y <= r.size.y + 1.0:
 			break
 		b -= 1
+	if denetim != null:
+		denetim.append([c, metin, r, boy, b, o, hiza, satir])
 	var y := r.position.y + (r.size.y - o.y) / 2.0 + yazi.get_ascent(b)
 	if satir > 1:
 		c.draw_multiline_string(yazi, Vector2(r.position.x, y), metin, hiza, r.size.x, b, -1, renk)
@@ -90,9 +93,13 @@ func dugme(metin: String, r: Rect2, is_: Callable, acik := true) -> void:
 	alanlar.append([r, is_])
 
 
-func dugme_ciz(metin: String, r: Rect2, c: CanvasItem, acik := true) -> void:
+func dugme_ciz(metin: String, r: Rect2, c: CanvasItem, acik := true, para := "") -> void:
 	zemin("dugme", r, Vector4(44, 40, 50, 44), r.size.y / 85.0, c)
-	yaz(metin, Rect2(r.position + Vector2(r.size.y * 0.35, 0), r.size - Vector2(r.size.y * 0.75, r.size.y * 0.1)), r.size.y * 0.42,
+	var s := 0.0
+	if para != "": # kaynağın resmi düğmenin içinde, yazının sağında
+		s = r.size.y * 0.78
+		sigdir(para, Rect2(r.end.x - r.size.y * 0.38 - s, r.position.y + r.size.y * 0.16, s, r.size.y * 0.58), Color.WHITE, c)
+	yaz(metin, Rect2(r.position + Vector2(r.size.y * 0.35, 0), r.size - Vector2(r.size.y * 0.75 + s, r.size.y * 0.1)), r.size.y * 0.42,
 		Color.WHITE if acik else Color(1, 1, 1, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 1, c)
 
 

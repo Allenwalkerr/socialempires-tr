@@ -825,6 +825,19 @@
       "pr": null,
       "onay": null,
       "notlar": "Öteki bölümler ve depo onay bekliyor: duzen.gd RAFLI listesine bölüm numarası eklenir; ev, tarla, değirmen ve kulenin kart bilgisi yazılacak. Tente, raf ve kart zemini çizimi sahibinin izniyle (CLAUDE.md)."
+    },
+    {
+      "id": "GOD-23",
+      "baslik": "Godot pencerelerinde taşan, küçülen ve üst üste binen yazı ile düğmeler",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "dene.gd denetim: bütün pencereler, dükkânın Ordu ve Yeni bölümlerinin her kartı 1600x1000, 2340x1080, 1280x960 ve 1280x720'de ölçüldü. Bulunan ve düzeltilen: 4:3 ekranda kapat düğmesi ekrandan taşıyordu; Adalar'da yazı yelkenin üstünde okunmuyordu; eski kartlarda nakit resmi düğme yazısını örtüyor, paket sayıları 9-15 piksele iniyordu; büyü açıklaması küçülüyordu; dükkânda uzun adlar, trollerde Seviye V-VI ve resimsiz bölüm düğmeleri.",
+      "test": "Masaüstünde 'dene denetim' ile ölçüldü, ekran görüntüleriyle bakıldı; birim sınaması yok (çizim Godot'ta).",
+      "pr": null,
+      "onay": null,
+      "notlar": "Birlik takımlarında çok uzun ejderha adları düğmede küçük kalır. Boş durumda açılan pencereler (ocak, mezarlık, teklifler) yalnız boş hâliyle ölçüldü; ada savaşının üst çubuğu ve Android ölçülmedi. Trol köyünün yalnız Ordu bölümü ölçüldü."
     }
   ]
 }

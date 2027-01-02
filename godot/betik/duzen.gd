@@ -88,7 +88,7 @@ func cerceve(ic: Rect2, kat: float) -> Rect2: # sayılar üstte görünür kalı
 	if rafli():
 		return raf.cerceve(ic)
 	var bos := Rect2(ic.position + Vector2(8, 116) * kat, ic.size - Vector2(16, 122) * kat)
-	var o := minf(bos.size.x / (ALAN.x + 110.0), bos.size.y / (ALAN.y + 84.0))
+	var o := minf(bos.size.x / (ALAN.x + 110.0 + 64.0), bos.size.y / (ALAN.y + 84.0))
 	var b := (ALAN + Vector2(110, 84)) * o
 	return Rect2(Vector2(bos.get_center().x - b.x / 2.0, bos.position.y), b)
 
@@ -673,6 +673,8 @@ func _adalar(g: Rect2, o: float) -> void:
 	if deniz:
 		var k := Vector2(deniz.get_size())
 		p.draw_texture_rect_region(deniz, ic, Rect2(0, k.y * 0.3, k.x, k.x * ic.size.y / ic.size.x), Color(0.62, 0.62, 0.66))
+	var golge := Color(0.02, 0.06, 0.12, 0.78) # yazı, resmin açık renkli yerlerinde de okunsun
+	DukkanRafi._gecis(p, Rect2(ic.position, Vector2(ic.size.x, 190 * o)), golge, Color(golge, 0.0))
 	p.zemin("parcalar/altin_cerceve", s, Vector4(40, 40, 40, 40), o * 0.62)
 	var kilitli: bool = u.kilit != ""
 	var cam := Rect2(s.position + Vector2(26, 26) * o, Vector2(274, 274) * o)

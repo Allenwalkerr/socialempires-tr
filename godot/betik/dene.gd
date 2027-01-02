@@ -322,6 +322,64 @@ func _ready() -> void:
 			await _foto(A[1] + no + "c.png")
 			print(no, " ", p.visible, " bastı ", basilan, " figür farkı ", koy.figurler.size() - once)
 			p.kapat()
+	elif A[0] == "denetim": # dene denetim <önek> <pencere,...>: her pencerede taşan, küçülen, üst üste binen yazıyı ve düğmeyi sayar
+		var q: Pencere = koy.arayuz.pencere
+		q.kapat()
+		for ad: String in A[2].split(","):
+			if ad.begins_with("dukkan"):
+				Duzen.RAFLI = [3, 12]
+				q.ac("dukkan")
+			elif ad == "depo":
+				q.ac("depo")
+			elif ad == "arazi":
+				koy._arazi_sor(Vector2i(no_arazi() % 5 * 20 + 9, no_arazi() / 5 * 20 + 9))
+			elif ad == "seviye":
+				q.sor("Seviye 17!", "Yeni unvanın: %s\nÖdülün: %s %s" % ["Büyük Komutan", "10.000", "altın"], [["Tamam", func() -> void: pass, []]], "seviye")
+			elif ad == "ada_sonu":
+				q.ada_sonu({"baslik": "Geri çekildin", "kazandi": true, "zorluk": 2, "ad": "Karanlık Ejderha Mağarası", "soz": "Ejderhayı yendin, ada artık senin!",
+					"altin": 12500.0, "xp": 7500, "kayip": {510: 4}, "olen": 145, "sure": 4754, "esya": {"1": 2}, "esya_adi": {"1": "Küçük Köylü Evi"}})
+			else:
+				var dg := []
+				for y: Figur in koy.figurler:
+					if y is Yapi and (koy._penceresi(y) == ad or ad == "uretim" and y.no in [7, 15, 18, 79]):
+						dg = [y.tx, y.ty]
+				koy.pencere_ac(ad, [1] if ad == "gunluk" else dg)
+			await get_tree().create_timer(1.2).timeout
+			if ad.begins_with("dukkan"):
+				_dokun(q, "kat" + ad.right(1))
+				await get_tree().create_timer(0.3).timeout
+			var n := 0
+			while q.visible:
+				await _denetle(ad + str(n), q)
+				if OS.get_environment("FOTO") != "":
+					await get_tree().create_timer(1.3).timeout
+					await _foto(A[1] + "%s-%d.png" % [ad, n])
+				if q._kay >= q._en_cok() - 2.0 or n > 9 or q.duzen.tur() in ["gunluk", "uretim", "ada_sonu"]:
+					break
+				n += 1
+				q._kay = minf(q._en_cok(), q._kay + q._ic.size.y * 0.9)
+				q.tazele()
+			if q.duzen.rafli(): # her ürünün kartı
+				for sira: Array in q._liste.map(func(x: Dictionary) -> Array: return x.urun.map(func(y: Array) -> int: return int(y[0]))).reduce(func(t: Array, x: Array) -> Array: return t + x, []).map(func(x: int) -> Array: return [x]):
+					var s: int = sira[0]
+					for i in q._liste.size():
+						if q._liste[i].urun.any(func(x: Array) -> bool: return int(x[0]) == s):
+							q._kay = clampf(i * q._olcu()[2].y, 0.0, q._en_cok())
+					q.duzen.raf.kapat()
+					q.tazele()
+					await get_tree().process_frame
+					await get_tree().process_frame
+					q.duzen.raf.sec(s)
+					var k: Rect2 = q.duzen.raf.kart.r
+					q.duzen.raf.kart._an = 1.0
+					await _denetle("%s kart %d" % [ad, s], q)
+					if k.intersects((q.duzen.raf._yer[s] as Rect2).grow(-2.0)) or not Rect2(Vector2.ZERO, q.size).encloses(k):
+						print("KART ", s, " ", k, " yapı ", q.duzen.raf._yer[s])
+			if ad == "ada_sonu":
+				q.visible = false # gerçek ada yok, dönüş çağrılmasın
+			else:
+				q.kapat()
+		print("denetim bitti")
 	elif A[0] == "arazi": # dene arazi <önek>: ilk açılabilir araziyi açar
 		var no: int = koy.ACILABILIR.filter(func(q: int) -> bool: return not koy.veri.zemin.has(float(q)))[0] - 1
 		koy._arazi_sor(Vector2i(no % 5 * 20 + 9, no / 5 * 20 + 9))
@@ -565,3 +623,55 @@ func _ada() -> void:
 	await _foto(A[1] + "son.png")
 	print("sonuç ", p.veri)
 	p.kapat()
+
+
+func no_arazi() -> int:
+	for i in 25:
+		if not koy.veri.zemin.any(func(g: Variant) -> bool: return int(g) == i or int(g) == i + 1):
+			return i
+	return 6
+
+
+## Son çizimin yazılarını ve dokunma yerlerini denetler: BOY (istenenden çok küçüldü ya da okunmaz), TAŞTI, BİNDİ, DIŞARIDA.
+func _denetle(ad: String, q: Pencere) -> void:
+	Tuval.denetim = []
+	q.queue_redraw()
+	q._ic.queue_redraw()
+	q.duzen.raf.kart.queue_redraw()
+	koy.arayuz.egitim.queue_redraw()
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var L: Array = Tuval.denetim
+	Tuval.denetim = null
+	var ekran := Rect2(Vector2.ZERO, q.size)
+	var gercek := []
+	var gorulen := {}
+	for x: Array in L:
+		var c: CanvasItem = x[0]
+		if x[1] == "" or not c.is_visible_in_tree() or gorulen.has([c, x[1], x[2]]):
+			continue
+		gorulen[[c, x[1], x[2]]] = true
+		var r: Rect2 = x[2]
+		var o: Vector2 = x[5]
+		var s := Rect2(Vector2(r.position.x + (0.0 if x[6] == HORIZONTAL_ALIGNMENT_LEFT else r.size.x - o.x if x[6] == HORIZONTAL_ALIGNMENT_RIGHT else (r.size.x - o.x) / 2.0), r.position.y + (r.size.y - o.y) / 2.0), o)
+		s.position += (c as Control).global_position
+		if c == q._ic and not Rect2(q._ic.position, q._ic.size).intersects(s):
+			continue
+		if x[4] < 0.72 * x[3] or x[4] < q.size.y * 0.0145:
+			print("BOY ", ad, " '", x[1].left(50), "' ", roundi(x[3]), "→", x[4])
+		if o.x > r.size.x + 1.0 or o.y > r.size.y + 2.0:
+			print("TAŞTI ", ad, " '", x[1].left(50), "' ", o, " kutu ", r.size)
+		if not (c == q._ic) and not ekran.encloses(s):
+			print("DIŞARIDA ", ad, " '", x[1].left(50), "' ", s)
+		gercek.append([c, x[1], s.grow_individual(0, -o.y * 0.22, 0, -o.y * 0.22)])
+	for i in gercek.size():
+		for j in range(i + 1, gercek.size()):
+			if gercek[i][0] == gercek[j][0] and gercek[i][1] != gercek[j][1]:
+				var k: Rect2 = gercek[i][2].intersection(gercek[j][2])
+				if k.size.x > 2.0 and k.size.y > 2.0:
+					print("BİNDİ ", ad, " '", gercek[i][1].left(40), "' ile '", gercek[j][1].left(40), "' ", k.size)
+	if q.visible and not ekran.grow(1.0).encloses(q.cerceve()):
+		print("DIŞARIDA ", ad, " pencere ", q.cerceve())
+	for a: Array in q.alanlar:
+		if not ekran.grow(12.0).encloses(a[0]):
+			print("DIŞARIDA ", ad, " dokunma ", a[0], a.slice(2))

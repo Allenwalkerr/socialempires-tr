@@ -155,8 +155,10 @@ func ciz(r: Rect2) -> void:
 		p.zemin("parcalar/ahsap", s, Vector4(40, 40, 40, 44), o * 0.6)
 		if bu:
 			_gecis(p, s.grow_individual(-15 * o, -14 * o, -19 * o, -21 * o), Color(1.0, 0.62, 0.16, 0.9), Color(0.86, 0.3, 0.02, 0.85))
-		p.sigdir("asil/%d" % int(kat.simge), Rect2(s.position + Vector2(10, 7) * o, Vector2(70, 56) * o))
-		p.yaz(kat.ad, Rect2(s.position + Vector2(84, 8) * o, Vector2(116, 52) * o), 26 * o, Color.WHITE if bu else BEYAZ)
+		var bos: bool = int(kat.simge) == 0 # bu halka satılan ürünü yok
+		if not bos:
+			p.sigdir("asil/%d" % int(kat.simge), Rect2(s.position + Vector2(10, 7) * o, Vector2(70, 56) * o))
+		p.yaz(kat.ad, Rect2(s.position + Vector2(20 if bos else 84, 8) * o, Vector2(172 if bos else 116, 52) * o), 26 * o, Color.WHITE if bu else BEYAZ)
 		p.alanlar.append([s, p._kategori_sec.bind(n), ad])
 	if p._en_cok() > 4.0: # kaydırma yeri: daha raf var
 		var yol := _r(r, 1484, 250, 6, 690)
@@ -204,8 +206,8 @@ func raf_ciz(c: CanvasItem, r: Rect2, raf: Dictionary, alan: Array) -> void:
 			_gecis(c, Rect2(tahta.position + Vector2(0, y * o), Vector2(tahta.size.x, 6 * o)), Color8(0xff, 0xe0, 0x7a), Color8(0xc8, 0x86, 0x1c))
 	var yazi_ := Color(1, 1, 1, 0.45) if sonuk else Color.WHITE
 	var iki: bool = p.yazi.get_string_size(raf.ad, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(28 * o)).x > 138 * o
-	p.yaz(raf.ad, Rect2(r.position + Vector2(8, 92 if iki else 126) * o, Vector2(138, 76 if iki else 40) * o), 28 * o, (SARI if raf.ozel else BEYAZ) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 2 if iki else 1, c)
-	p.yaz(raf.alt, Rect2(r.position + Vector2(8, 164 if iki else 158) * o, Vector2(138, 32) * o), 20 * o, Color(1, 0.9, 0.72, 0.85) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+	p.yaz(raf.ad, Rect2(r.position + Vector2(8, 66 if iki else 126) * o, Vector2(138, 100 if iki else 40) * o), 28 * o, (SARI if raf.ozel else BEYAZ) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 2 if iki else 1, c)
+	p.yaz(raf.alt, Rect2(r.position + Vector2(8, 164 if iki else 158) * o, Vector2(138, 32) * o), 22 * o, Color(1, 0.9, 0.72, 0.85) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
 	var n := maxi(3 if raf.ozel else 4, raf.urun.size())
 	var en := (LISTE.size.x - ILK_X - 20.0) / n
 	for i in raf.urun.size():
@@ -242,13 +244,15 @@ func _urun(c: CanvasItem, r: Rect2, u: Dictionary, sira: Array, ozel: bool, alan
 	var on := r.position.y + (RAF_Y + 6) * o
 	var sen := en - fw - 14 * o
 	var soz: String = sira[1]
+	if en < 210.0 * o: # altı seviyeli trol kışlası
+		soz = soz.replace("Seviye ", "") # yalnız sayısı sığar
 	var soz_renk := SARI if bu else Color(1.0, 0.95, 0.82, 0.5 if secili else 1.0)
 	if sira[2] != "": # adı ve altında nasıl dövüştüğü
-		p.yaz(soz, Rect2(r.position.x + 6 * o, on - 4 * o, sen, 34 * o), 28 * o, soz_renk, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
-		p.yaz(sira[2], Rect2(r.position.x + 6 * o, on + 23 * o, sen, 25 * o), 20 * o, soz_renk * Color(1, 0.93, 0.8, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+		p.yaz(soz, Rect2(r.position.x + 6 * o, on - 5 * o, sen, 34 * o), 27 * o, soz_renk, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+		p.yaz(sira[2], Rect2(r.position.x + 6 * o, on + 21 * o, sen, 29 * o), 22 * o, soz_renk * Color(1, 0.93, 0.8, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1, c)
 		soz = ""
-	var uzun: bool = p.yazi.get_string_size(soz, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(25 * o)).x > sen * 1.3
-	p.yaz(soz, Rect2(r.position.x + 6 * o, on + 2 * o, sen, 44 * o), (19 if uzun else 25) * o, soz_renk, HORIZONTAL_ALIGNMENT_CENTER, 2 if uzun else 1, c)
+	var uzun: bool = en >= 210.0 * o and p.yazi.get_string_size(soz, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(25 * o)).x > sen * 1.3
+	p.yaz(soz, Rect2(r.position.x + 6 * o, on - 5 * o if uzun else on + 2 * o, sen, (56 if uzun else 44) * o), (20 if uzun else 25) * o, soz_renk, HORIZONTAL_ALIGNMENT_CENTER, 2 if uzun else 1, c)
 	var t := Rect2(r.end.x - fw - 2 * o, on + 2 * o, fw, 44 * o)
 	_etiket(c, t, (Color8(0xff, 0xd9, 0x3c) if bu else Color8(0xff, 0xf4, 0xd8)) * renk)
 	p.sigdir(u.tur, Rect2(t.position + Vector2(20, 8) * o, Vector2(36, 28) * o), renk, c)
@@ -366,7 +370,8 @@ class Kart extends Control:
 		var q := r.position + Vector2(232, 0) * o
 		var en := r.size.x - 250 * o
 		var k: Variant = u.kart
-		p.yaz(u.ad, Rect2(q + Vector2(0, 22) * o, Vector2(en, 56 * o)), 42 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, self)
+		var uzun: bool = p.yazi.get_string_size(u.ad, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(42 * o)).x > en * 1.2 # uzun ad iki satırda
+		p.yaz(u.ad, Rect2(q + Vector2(0, 2 if uzun else 22) * o, Vector2(en, (80 if uzun else 56) * o)), (30 if uzun else 42) * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 2 if uzun else 1, self)
 		p.yaz(k.baslik if k != null and k.baslik != "" else u.bilgi, Rect2(q + Vector2(0, 78) * o, Vector2(en, 34 * o)), 26 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, self)
 		if k != null:
 			_degerler(k, q, en, o)
@@ -375,7 +380,7 @@ class Kart extends Control:
 	func _degerler(k: Dictionary, q: Vector2, en: float, o: float) -> void:
 		var p := raf.p
 		if not k.bedel.is_empty():
-			p.yaz("Asker başına", Rect2(q + Vector2(0, 124) * o, Vector2(en, 28 * o)), 20 * o, Color(0.29, 0.15, 0.05, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 1, self)
+			p.yaz("Asker başına", Rect2(q + Vector2(0, 122) * o, Vector2(en, 30 * o)), 23 * o, Color(0.29, 0.15, 0.05, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 1, self)
 			var x := q.x
 			for b: Array in k.bedel:
 				var s := Arayuz.binlik(int(b[1]))
@@ -384,20 +389,24 @@ class Kart extends Control:
 				x += 66 * o + p.yazi.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(29 * o)).x
 		var y := r.position.y + 234 * o
 		var n: int = k.deger.size()
-		var w := (r.size.x - 36 * o - (n - 1) * 7 * o) / n
+		var bas_x := r.position.x + 18 * o
+		var pay: Array = k.deger.map(func(d: Array) -> float: return 46.0 + p.yazi.get_string_size(d[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) # kutunun eni yazısına göre
+		var birim: float = (r.size.x - 36 * o - (n - 1) * 7 * o) / pay.reduce(func(t: float, x: float) -> float: return t + x, 0.0)
 		for i in n:
 			var d: Array = k.deger[i]
-			var s := Rect2(r.position.x + 18 * o + i * (w + 7 * o), y, w, 80 * o)
+			var w: float = pay[i] * birim
+			var s := Rect2(bas_x, y, w, 80 * o)
+			bas_x += w + 7 * o
 			DukkanRafi.kutu(self, s, Color8(0xff, 0xf8, 0xe4), 12 * o, 2.5 * o, Color8(0xc8, 0x8a, 0x4c))
 			p.yaz(d[1], Rect2(s.position + Vector2(4, 8) * o, Vector2(w - 8 * o, 40 * o)), 31 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, self)
-			p.yaz((d[0] as String).left(1).to_upper() + (d[0] as String).substr(1), Rect2(s.position + Vector2(4, 46) * o, Vector2(w - 8 * o, 28 * o)), 19 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, self)
+			p.yaz((d[0] as String).left(1).to_upper() + (d[0] as String).substr(1), Rect2(s.position + Vector2(4, 43) * o, Vector2(w - 8 * o, 32 * o)), 22 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, self)
 			if d[2] != "":
-				var bw := p.yazi.get_string_size(d[2], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(19 * o)).x + 18 * o
-				var b := Rect2(s.end.x - bw + 5 * o, s.position.y - 15 * o, bw, 28 * o)
+				var bw := p.yazi.get_string_size(d[2], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(22 * o)).x + 18 * o
+				var b := Rect2(s.end.x - bw + 5 * o, s.position.y - 18 * o, bw, 32 * o)
 				DukkanRafi.kutu(self, b, Color8(0x5c, 0x9a, 0x12), 13 * o, 2 * o, Color8(0xe4, 0xf2, 0xb8))
-				p.yaz(d[2], b.grow_individual(0, 0, 0, -3 * o), 19 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1, self)
+				p.yaz(d[2], b.grow_individual(0, 0, 0, -2 * o), 22 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 1, self)
 		if k.aciklama != "":
-			p.yaz(k.aciklama, Rect2(r.position.x + 18 * o, y + 84 * o, r.size.x - 36 * o, 36 * o), 21 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, self)
+			p.yaz(k.aciklama, Rect2(r.position.x + 18 * o, y + 84 * o, r.size.x - 36 * o, 36 * o), 23 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, self)
 
 	## "Al" düğmesi; alınamıyorsa yerinde nedeni.
 	func _altlik(o: float) -> void:

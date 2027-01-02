@@ -125,17 +125,19 @@ func _genel_kart(r: Rect2, u: Dictionary) -> void:
 		sol = 126.0
 	var en := GENEL.x - sol - 14.0
 	yaz(u.ad, Rect2(r.position + Vector2(10, 3) * o, Vector2(GENEL.x - 24, 23) * o), 17 * o, KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, _ic)
-	var alt := 116.0
+	var alt := 116.0 if not u.dugme.is_empty() or u.sure > 0.0 or not u.oran.is_empty() else 158.0 # altı boşsa yazı oraya iner
 	if not u.ufak.is_empty():
 		alt -= 40.0
 		var adim := minf(58.0, en / u.ufak.size())
 		for i: int in u.ufak.size():
 			var x := sol + i * adim
-			sigdir(u.ufak[i][0], Rect2(r.position + Vector2(x, alt + 2) * o, Vector2(36, 36) * o), Color(0.35, 0.35, 0.35, 0.6) if u.ufak[i][2] else Color.WHITE, _ic)
+			var altta: bool = u.ufak[i][1] != "" and u.ufak.size() > 1 # sayısı resmin altında
+			sigdir(u.ufak[i][0], Rect2(r.position + Vector2(x, alt + 2) * o, Vector2(36, 23 if altta else 36) * o), Color(0.35, 0.35, 0.35, 0.6) if u.ufak[i][2] else Color.WHITE, _ic)
 			if u.ufak[i][1] != "":
 				var tek: bool = u.ufak.size() == 1
-				yaz(u.ufak[i][1], Rect2(r.position + Vector2(x + 38, alt + (4 if tek else 20)) * o, Vector2(120 if tek else 22, 32 if tek else 18) * o), (18 if tek else 13) * o,
-					KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, _ic)
+				var k2 := Rect2(x + 38, alt + 4, 120, 32) if tek else Rect2(x + 18 - adim / 2.0, alt + 22, adim, 19)
+				yaz(u.ufak[i][1], Rect2(r.position + k2.position * o, k2.size * o), (18 if tek else 14) * o, KAHVE,
+					HORIZONTAL_ALIGNMENT_LEFT if tek else HORIZONTAL_ALIGNMENT_CENTER, 1, _ic)
 	yaz(u.yazi, Rect2(r.position + Vector2(sol, 29) * o, Vector2(en, alt - 30) * o), 15 * o, KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 5, _ic)
 	var x2 := 14.0
 	if u.sure > 0.0:
@@ -150,16 +152,14 @@ func _genel_kart(r: Rect2, u: Dictionary) -> void:
 		yaz("%s / %s" % [Arayuz.binlik(int(u.oran[0])), Arayuz.binlik(int(u.oran[1]))], c, 15 * o, KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, _ic)
 		x2 = 172.0
 	var n: int = u.dugme.size()
-	var de := minf(190.0, (GENEL.x - x2 - 12.0) / maxi(1, n))
+	var de := minf(190.0 if n > 1 or u.dugme.is_empty() or u.dugme[0].yazi.length() < 12 else 290.0, (GENEL.x - x2 - 12.0) / maxi(1, n))
 	for i in n:
 		var d: Dictionary = u.dugme[i]
 		var k := Rect2(r.position + Vector2(GENEL.x - 10.0 - de * (n - i), 118) * o, Vector2(de - 6.0, 42) * o)
 		var yazi_: String = d.yazi
 		if not d.bedel.is_empty():
 			yazi_ += " " + Arayuz.binlik(int(d.bedel[1]))
-		dugme_ciz(yazi_, k, _ic, d.acik)
-		if not d.bedel.is_empty():
-			sigdir(d.bedel[0], Rect2(k.position + Vector2(k.size.x - 34 * o, -8 * o), Vector2(34, 26) * o), Color.WHITE, _ic)
+		dugme_ciz(yazi_, k, _ic, d.acik, "" if d.bedel.is_empty() else d.bedel[0])
 		_ic_alan.append([k.grow(3 * o), _kart_dugmesi.bind(d)])
 
 
