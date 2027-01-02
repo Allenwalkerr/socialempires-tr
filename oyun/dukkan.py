@@ -5,6 +5,8 @@ yazıldı: BuildingWindow/createButtons (liste ve sıra), Base/checkBuildingCons
 PlayerStatus/updatePopulation (nüfus), IsoBuilding/UnitTrainingStart (eğitim).
 """
 
+import re
+
 from oyun.config import get_item_from_id
 from oyun.komutlar import KAYNAK_ALANI, KUYRUK_SINIRI, RUH_KARISTIRICI, egitim_bedeli, egitim_suresi
 
@@ -119,11 +121,79 @@ def bilgi(b, binalar):
     return ""
 
 
-def sayilar(b):
-    """Dükkânda seçilen eşyanın üç sayısı, eşyanın kendi kaydından: [[sayı, ad]]. Deneyim, buy komutunun verdiğidir."""
-    L = [[str(_tam(b["attack"])), "güç"], [str(_tam(b["life"])), "can"], [str(_tam(b["population"])), "nüfus"]] if b["type"] == "u" else \
-        [[f"{_tam(b['width'])} × {_tam(b['height'])}", "yer"], [str(_tam(b["life"])), "can"], ["+" + f"{_tam(b['xp']):,}".replace(",", "."), "deneyim"]]
-    return [x for x in L if x[0] not in ("0", "+0")]
+# InfoButtonOver/updateInfo @4160-4281: kartta gösterilen değerler, oyunun sırasıyla. Son alan: büyüğü mü iyi (1), küçüğü mü (-1), fark yazılmaz (0)
+KART_DEGERLERI = (("can", "life", 1), ("hasar", "attack", 1), ("vuruş arası", "attack_interval", -1), ("hız", "velocity", 1), ("menzil", "attack_range", 1),
+                  ("nüfus", "population", 0))
+ACIKLAMA = {24: "STORE_EDIFICIO_IGLESIA_1", 1364: "STORE_EDIFICIO_IGLESIA_1", 212: "STORE_EDIFICIO_CATEDRAL", 362: "STORE_EDIFICIO_IGLESIA",  # @4311-4963
+            213: "STORE_EDIFICIO_TALLER", 215: "STORE_EDIFICIO_DEMOLICION", 370: "STORE_EDIFICIO_ELEFANTE", 393: "STORE_EDIFICIO_CUARTEL1",
+            385: "STORE_EDIFICIO_TAMBORILERO", 372: "STORE_EDIFICIO_RINOCERONTE", 371: "STORE_EDIFICIO_TORRE_MOVIL", 415: "STORE_EDIFICIO_PIRAMIDE"}
+
+
+def kart(b, onceki, harita, binalar, yazi):
+    """Dükkânın bilgi kartı (InfoButtonOver): yapının eğittiği birliğin ya da birliğin kendisinin değerleri. onceki: ailedeki bir önceki eşya.
+    {asker: no, baslik, bedel: [[kaynak, miktar]], deger: [[ad, sayı, fark yazısı]], aciklama}; birlikle ilgisi yoksa None."""
+    def birlik(x):
+        return x if x and x["type"] == "u" else binalar.get(str(x.get("trains"))) if x else None
+    u = birlik(b)
+    if u is None:
+        return None
+    o = birlik(onceki)
+    deger = []
+    for ad, alan, yon in KART_DEGERLERI:
+        fark = _tam(u[alan]) - _tam(o[alan]) if o else 0
+        deger.append([ad, str(_tam(u[alan])), f"{fark:+d}".replace("-", "−") if fark * yon > 0 else ""])
+    bedel = []
+    if b["type"] == "b":
+        para, yemek = egitim_bedeli(harita, u)
+        bedel = [x for x in ([u["cost_type"], para], ["f", 0 if u["subcat_functional"] == KOYLU else yemek]) if x[1]]
+    return {"asker": int(u["id"]), "baslik": u["name"] + " eğitir" if b["type"] == "b" else "", "bedel": bedel, "deger": deger,
+            "aciklama": yazi(ACIKLAMA[int(b["id"])]) if int(b["id"]) in ACIKLAMA else ""}
+
+
+RAF_BOYU = 5  # ailesi olmayanlardan bir rafa en çok bu kadar
+ROMA = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII")
+
+
+def _tur_sozu(b, binalar):
+    """Rafın alt yazısı: ailenin askeri nasıl dövüşür."""
+    u = b if b["type"] == "u" else binalar.get(str(b.get("trains")))
+    if u is None or not _tam(u["attack"]):
+        return ""
+    return "Kuşatma aracı" if u["subcat_functional"] == KUSATMA_BIRLIGI else "Uzaktan vurur" if _tam(u["attack_range"]) > 1 else "Yakın dövüş"
+
+
+def raflar(nolar, kategori, binalar):
+    """Bir kategorinin rafları: [{ad, alt, urun: [[no, rafın önündeki yazı]], aile}]. Aile yükseltme zinciridir (upgrades_to); kalanlar alt
+    kategorisine göre, seviye sırasıyla."""
+    satilan = set(nolar)
+    sonraki = {n: _tam(binalar[str(n)].get("upgrades_to")) for n in nolar}
+    hedef = {s for s in sonraki.values() if s in satilan}
+    kalan, aileler = set(nolar), []
+    for n in sorted((n for n in nolar if n not in hedef), key=lambda n: (_tam(binalar[str(n)]["min_level"]), n)):
+        zincir = []
+        while n in kalan:
+            zincir.append(n)
+            kalan.discard(n)
+            n = sonraki[n]
+        if len(zincir) > 1:
+            aileler.append(zincir)
+        else:
+            kalan.update(zincir)
+    sira = {_tam(a["id"]): i for i, a in enumerate(kategori["sub"])}
+
+    def altinin(n):
+        return sira.get(_tam(binalar[str(n)]["subcategory_id"]), 99)
+    L = []
+    for z in sorted(aileler, key=lambda z: (altinin(z[0]), _tam(binalar[str(z[0])]["min_level"]))):
+        kok = {re.sub(r"\s+([IVX]+|\d+)$", "", binalar[str(n)]["name"]) for n in z}
+        ayni = len(kok) == 1
+        L.append({"ad": kok.pop() if ayni else kategori["sub"][altinin(z[0])]["name"], "alt": _tur_sozu(binalar[str(z[0])], binalar), "aile": True,
+                  "urun": [[n, f"Seviye {ROMA[i]}" if ayni else binalar[str(n)]["name"]] for i, n in enumerate(z)]})
+    for i, a in enumerate(kategori["sub"]):
+        tek = sorted((n for n in kalan if altinin(n) == i), key=lambda n: (_tam(binalar[str(n)]["min_level"]), n))
+        L += [{"ad": a["name"], "alt": "", "aile": False, "urun": [[n, binalar[str(n)]["name"]] for n in tek[j:j + RAF_BOYU]]}
+              for j in range(0, len(tek), RAF_BOYU)]
+    return L
 
 
 def satis(b):
@@ -153,7 +223,7 @@ def dukkan(kayit, harita_no, ayar):
             "no": int(b["id"]), "ad": b["name"], "resim": b["img_name"], "kat": _tam(b["category_id"]), "alt": _tam(b["subcategory_id"]),
             "bedel": _tam(b["cost"]), "tur": b["cost_type"], "seviye": _tam(b["min_level"]), "kilit": kilit, "tip": b["type"],
             "engel": "" if kilit else engel(b, harita, binalar, ayar, metin.__getitem__, n), "nufus": _tam(b["population"]),
-            "bilgi": bilgi(b, binalar), "sayi": sayilar(b)}))
+            "bilgi": bilgi(b, binalar)}))
     urun.sort(key=lambda x: x[0])
     depo = [[i, binalar[str(i)]["name"], binalar[str(i)]["img_name"], a, binalar[str(i)]["type"],
              bilgi(binalar[str(i)], binalar), satis(binalar[str(i)])]
@@ -161,7 +231,11 @@ def dukkan(kayit, harita_no, ayar):
     def simge(kat):
         L = [u["no"] for _, u in urun if u["kat"] == kat]
         return SIMGE[kat] if SIMGE.get(kat) in L else L[0] if L else 0
-    return {"kategori": [{"id": int(k["id"]), "ad": k["name"], "simge": simge(int(k["id"])), "alt": [[int(a["id"]), a["name"]] for a in k["sub"]]} for k in kategoriler],
+    raf = {int(k["id"]): raflar([u["no"] for _, u in urun if u["kat"] == int(k["id"])], k, binalar) for k in kategoriler}
+    onceki = {n: r["urun"][i - 1][0] if i else 0 for L in raf.values() for r in L if r["aile"] for i, (n, _) in enumerate(r["urun"])}
+    for _, u in urun:
+        u["kart"] = kart(binalar[str(u["no"])], binalar.get(str(onceki.get(u["no"], 0))), harita, binalar, metin.__getitem__)
+    return {"kategori": [{"id": int(k["id"]), "ad": k["name"], "simge": simge(int(k["id"])), "raf": raf[int(k["id"])], "alt": [[int(a["id"]), a["name"]] for a in k["sub"]]} for k in kategoriler],
             "urun": [u for _, u in urun], "depo": depo}
 
 

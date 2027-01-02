@@ -142,6 +142,9 @@ def godot_dukkan():
     d = dukkan.dukkan(kayit, 0, ayar)
     binalar = {i["id"]: i for i in ayar["items"]}
     d["tanim"] = {str(n): tanim_satiri(binalar[str(n)], binalar) for n in [u["no"] for u in d["urun"]] + [x[0] for x in d["depo"]]}
+    for u in d["urun"]:  # kartta yürüyen asker
+        if u["kart"]:
+            u["kart"]["cizim"] = binalar[str(u["kart"]["asker"])]["img_name"]
     return d
 
 

@@ -35,12 +35,7 @@ PARCALAR = {
     "tik": ("StepRewardMC tick", 2626, 2, None),
     "kilit": ("NewQuestIslandButtonMC mcLevelLock", 3144, 2, None),
     "tac": ("GoalLinkMC", 758, 2, None),
-    "levha": ("2697: ahşap levha", 2697, 2, None),
-    "altin_levha": ("1525: altın kart", 1525, 2, None),
-    "turuncu": ("2731: turuncu şerit", 2731, 2, None),
-    "etiket": ("1837: altın kenarlı beyaz etiket", 1837, 3, None),
-    "koyu_etiket": ("423: kahverengi etiket", 423, 3, None),
-    "krem": ("1322: krem zemin", 1322, 3, None),
+    "ahsap": ("ahşap düğme (kahverengi)", 789, 2, None),
 }
 KENAR = 320  # kare kesitin kenarı
 ONDEN = 3  # duran birliğin sağ öne bakan karesi: duruş 0 + yön 4 - 1 (godot/betik/birlik.gd)
@@ -216,16 +211,6 @@ def godot_asil(no):
     e = next((i for i in get_client_game_config(OYUN_DILI)["items"] if i["id"] == str(no)), None)
     yol = asil(e) if e else None
     return send_file(yol) if yol else ("", 404)
-
-
-@app.route("/godot/parcalar/cim.png")
-def godot_cim():
-    """Köyün çimi: dükkân kartının zemini."""
-    yol = os.path.join(godot.CIZIM_DIR, "parca-cim.png")
-    with _kilit:
-        if not os.path.isfile(yol):
-            _sakla(yol, _cim())
-    return send_file(yol)
 
 
 @app.route("/godot/parcalar/<ad>.png")

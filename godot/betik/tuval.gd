@@ -75,7 +75,7 @@ func yaz(metin: String, r: Rect2, boy: float, renk := KAHVE, hiza := HORIZONTAL_
 	var o := Vector2.ZERO
 	while true:
 		o = yazi.get_multiline_string_size(metin, hiza, r.size.x, b) if satir > 1 else yazi.get_string_size(metin, hiza, -1, b)
-		if b <= 8 or o.x <= r.size.x + 1.0 and o.y <= r.size.y + 1.0:
+		if b <= 8 or o.x <= r.size.x and o.y <= r.size.y + 1.0:
 			break
 		b -= 1
 	var y := r.position.y + (r.size.y - o.y) / 2.0 + yazi.get_ascent(b)

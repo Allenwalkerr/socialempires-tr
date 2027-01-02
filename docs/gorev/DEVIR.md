@@ -18,7 +18,7 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 ## Sıradaki adım
 
-0. Dükkânın Ordu bölümü yapıldı (GOD-21), onaylanınca öteki bölümler ve depo: `docs/gorev/DUKKAN_ISTEGI.md`. Şimdi görev adaları: `oyun/adalar.py`, `godot/betik/ada.gd`,
+0. Dükkânın Ordu bölümü raflı yapıldı (GOD-22), onaylanınca öteki bölümler ve depo: `docs/gorev/DUKKAN_ISTEGI.md`. Şimdi görev adaları: `oyun/adalar.py`, `godot/betik/ada.gd`,
    `ada_ustu.gd` yazıldı, derleniyor; **hiç oynatılmadı, testi yok** (`dene ada <önek> <no> <zorluk>`, `tests/test_adalar.py` yazılacak, GOD-22).
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
 2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).

@@ -9,7 +9,8 @@ Gerekirse en fazla **oyunun kendi görselleri** kullanılır: oyun varlıkları
 (`/default01.static.socialpointgames.com/static/socialempires/...`, ör.
 `images_new/`, `externalized/`, `buildingthumbs/`) ve depodaki
 `templates/img/` resimleri. Bunlar da yeniden çizilmez, olduğu gibi kullanılır.
-Tek istisna (sahibi, 1 Ocak 2027): mobil uygulamada **yalnızca haritaya** ışık, gölge ve parçacık efekti. Yeni figür
+İstisna (sahibi, 2 Ocak 2027): Godot dükkânının tentesi, rafı ve kart zemini sade çizilebilir.
+İstisna (sahibi, 1 Ocak 2027): mobil uygulamada **yalnızca haritaya** ışık, gölge ve parçacık efekti. Yeni figür
 yine yok; menü ve yazıların rengi değişmez.
 
 ## Kararlar

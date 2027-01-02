@@ -133,17 +133,39 @@ class Dukkan(unittest.TestCase):
         self.assertEqual([dukkan.bilgi(b[n], b) for n in ("1", "29", "38", "5", "62", "501")],
                          ["+3 nüfus", "Güç 4, can 300", b["509"]["name"] + " eğitir", "250 erzak üretir", "", "Güç 6, can 25"])
 
-    def test_secilenin_sayilari(self):
-        """Kışla IV (136) config kaydında 3x3, can 550; deneyim buy komutunun verdiğidir. Birlikte güç, can, nüfus (501: 6, 25, 1)."""
-        from oyun import komutlar
+    def test_raflar(self):
+        """Aile upgrades_to zinciridir (config): 38>39>40>136>390, 41>...>391, 44>...>392, 48>...>51. Kalanlar alt kategorisine göre; her ürün tek rafta."""
+        for irk in "ht":
+            d = self.kur(irk=irk)
+            for k in d["kategori"]:
+                self.assertEqual(sorted(n for r in k["raf"] for n, _ in r["urun"]), sorted(u["no"] for u in d["urun"] if u["kat"] == k["id"]), (irk, k["ad"]))
+        raf = next(k for k in self.kur()["kategori"] if k["id"] == 3)["raf"]
+        self.assertEqual([(r["ad"], r["alt"], [n for n, _ in r["urun"]]) for r in raf if r["aile"]], [
+            ("Kışla", "Yakın dövüş", [38, 39, 40, 136, 390]), ("Okçu Ocağı", "Uzaktan vurur", [41, 42, 43, 137, 391]),
+            ("Ahır", "Yakın dövüş", [44, 45, 46, 138, 392]), ("Atölye", "Kuşatma aracı", [48, 49, 50, 51])])
+        self.assertEqual([y for _, y in raf[0]["urun"]], ["Seviye I", "Seviye II", "Seviye III", "Seviye IV", "Seviye V"])
+        self.assertEqual([r["ad"] for r in raf if not r["aile"]], ["Süvari", "Kuşatma Araçları", "Özel"])
+        self.assertTrue(all(len(r["urun"]) <= 5 for r in raf))
+
+    def test_bilgi_karti(self):
+        """InfoButtonOver @4160-4281: can, hasar, vuruş arası, hız, menzil, nüfus eğitilen birliğindir. Sayılar config'ten: Uzun Kılıççı 55/18,
+        Güçlü Kılıççı 175/22 (sahibinin resmindeki +120 ve +4). Güçlü Okçu'nun vuruş arası 35'ten 30'a iner: iyileşmedir."""
+        u = {x["no"]: x["kart"] for x in self.kur()["urun"]}
+        self.assertEqual([x[1:] for x in u[136]["deger"]], [["175", "+120"], ["22", "+4"], ["35", ""], ["3", ""], ["1", ""], ["1", ""]])
+        self.assertEqual([x[1:] for x in u[137]["deger"]], [["150", "+110"], ["10", "+1"], ["30", "−5"], ["3", ""], ["7", ""], ["1", ""]])
+        self.assertEqual([x[2] for x in u[41]["deger"]], [""] * 6)  # ailenin ilki
+        self.assertEqual([x[2] for x in u[49]["deger"]], ["", "", "", "", "+7", ""])  # can 75'ten 40'a, vuruş arası 75'ten 175'e: kötüleşen yazılmaz
+        self.assertEqual((u[136]["bedel"], u[136]["asker"]), ([["g", 300], ["f", 600]], int(next(i["trains"] for i in get_client_game_config("tr")["items"] if i["id"] == "136"))))
+        self.assertIn("sersemletir", u[370]["aciklama"])
+        self.assertEqual((u[9101]["asker"], u[9101]["bedel"], u[9101]["baslik"]), (9101, [], ""))
+        self.assertIsNone(u[1])
+
+    def test_kart_bedeli_egitimin_aldigidir(self):
+        """Demirci varken kart da indirimi gösterir: egitim_bedeli tek kaynaktır (BuildingQueueData/returnCost, %10)."""
         b = {i["id"]: i for i in get_client_game_config("tr")["items"]}
-        self.assertEqual(dukkan.sayilar(b["136"])[:2], [["3 × 3", "yer"], ["550", "can"]])
-        self.assertEqual(dukkan.sayilar(b["501"]), [["6", "güç"], ["25", "can"], ["1", "nüfus"]])
-        for no in ("136", "392"):
-            h = {"items": [], "xp": 0, "level": 50, "coins": 10 ** 6, "wood": 10 ** 6, "food": 0, "stone": 0}
-            komutlar.KOMUTLAR["buy"]({"playerInfo": {"cash": 0}, "maps": [h], "privateState": {}},
-                                     komutlar.Arg([int(no), 5, 5, 0, 0, 0, 1, b[no]["cost_type"]]))
-            self.assertEqual(int(dukkan.sayilar(b[no])[2][0].replace(".", "")), h["xp"], no)
+        demirci = next(int(i) for i in b if b[i]["subcat_functional"] == "131")  # SUBCATFUNC_BUILDING_* (komutlar.DEMIRCI)
+        k = dukkan.kart(b["136"], None, {"items": [[demirci, 0, 0, 0, 0, 0]]}, b, lambda a: a)
+        self.assertEqual(k["bedel"], [["g", 270], ["f", 540]])
 
     def test_bolum_dugmesinin_resmi_o_bolumden(self):
         for irk in "ht":

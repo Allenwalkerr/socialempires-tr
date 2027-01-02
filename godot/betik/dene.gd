@@ -226,24 +226,32 @@ func _ready() -> void:
 		_dokun(q, "kat2")
 		await get_tree().create_timer(6.0).timeout
 		await _foto(A[1] + "1.png")
-		for no: int in [136, 38, 390]:
-			for u: Dictionary in q._liste:
-				if int(u.no) == no:
-					q.duzen._urun_sec(u)
-					await get_tree().create_timer(1.5).timeout
-					await _foto(A[1] + "s%d.png" % no)
-		q.veri.urun.filter(func(u: Dictionary) -> bool: return int(u.no) == 38)[0].engel = koy.veri.yazi.get("kule_dolu", "Sınıra ulaştın") # görünüş için: gerçekte kışlanın sınırı yok
-		q._suz()
-		q._kay = q._en_cok()
-		q.duzen._urun_sec(q._liste[-1])
-		await get_tree().create_timer(4.0).timeout
-		await _foto(A[1] + "son.png")
+		var orta := func(ad: String) -> Vector2:
+			for a: Array in q._ic_alan:
+				if a[2] == ad:
+					return (a[0] as Rect2).get_center() + q._ic.position
+			return Vector2.ZERO
+		for no: int in [136, 41, 40, 43, 390]: # dokunarak; sonuncusu kilitli
+			await _bas(orta.call("u%d" % no))
+			await get_tree().create_timer(1.3).timeout
+			print(no, " seçili ", q.duzen.raf.secili, " kart ", q.duzen.raf.kart.r, " al ", q.duzen.raf.kart.al.size)
+			await _foto(A[1] + "k%d.png" % no)
+		await _bas(Vector2(q._ic.position.x + 60 * q.duzen.raf._o, q._ic.position.y + 20))
+		print("boşa dokundu: seçili ", q.duzen.raf.secili, " açık ", q.visible)
+		for i in [2, 4, 6]:
+			q._kay = minf(q._en_cok(), i * q.duzen.raf.SATIR * q.duzen.raf._o)
+			q.tazele()
+			await get_tree().create_timer(2.5).timeout
+			await _foto(A[1] + "r%d.png" % i)
+		await _bas(orta.call("u371"))
+		await get_tree().create_timer(1.3).timeout
+		await _foto(A[1] + "k371.png")
 		q._kay = 0.0
-		var al: Dictionary = q._liste[0]
-		q.duzen._urun_sec(al)
+		q.duzen.raf.kapat()
+		await get_tree().create_timer(0.3).timeout
+		await _bas(orta.call("u38"))
 		await get_tree().create_timer(0.5).timeout
-		print("liste ", q._liste.map(func(u: Dictionary) -> Array: return [u.ad, u.kilit, u.engel != ""]))
-		_dokun(q, "al")
+		await _bas(q.duzen.raf.kart.al.get_center())
 		await get_tree().create_timer(1.5).timeout
 		print("taşınan ", koy.tasinan.isim if koy.tasinan else "yok", " açık ", q.visible)
 	elif A[0] == "satis": # dene satis <önek>: dükkânın üç kategorisi, kaydırma, alma; depoda satma ve yerleştirme

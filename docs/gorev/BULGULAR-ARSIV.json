@@ -3099,6 +3099,19 @@
       "pr": null,
       "onay": "Sahibi, 1.1.2027: 'Onay VERİYORUM. Projenin tamamını Godota geçir. Oyun hem akıcı hem de 120 FPSydi'; yineledi: 'Oyunla ilgili ne varsa tamamını Godota geçir. Eski yavaş oyun motorunu istemiyorum.'",
       "notlar": "Aşamalar ve kapılar: docs/YOL_HARITASI_GODOT.md. Sunucunun ve kaydın aynı kalması ile aşama sırası uygulayanın önerisidir."
+    },
+    {
+      "id": "GOD-21",
+      "baslik": "Godot: dükkânın Ordu bölümü sahibinin örnek resmine göre",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "karar_verildi",
+      "isaret": "✔",
+      "kanit": "godot/betik/duzen.gd (_yeni_dukkan, _sag, _yeni_urun), oyun/sahne.py asil (buildingsprites'ın zeminsiz yapı karesi) ve altı yeni istemci parçası, oyun/dukkan.py sayilar ve simge. Masaüstü Godot'ta 1600x1000'de açma, seçme, kaydırma, kilitli, sınırda ve 'Al' düğmesi denendi. Sınırda görünüşü için bir ürünün engeli elle yazıldı. Android'de görülmedi.",
+      "test": "tests/test_dukkan.py, tests/test_arayuz_duzeni.py; 3 bozmanın 3'ü yakalandı. Çizim ekran görüntüsüyle denetlendi.",
+      "pr": null,
+      "onay": "sahibi, 2 Ocak 2027",
+      "notlar": "Sahibi yeni tasarım gönderdi; bu düzen kaldırıldı, yerine GOD-22 geçti."
     }
   ]
 }

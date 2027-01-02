@@ -213,6 +213,7 @@ func _sec(s: Array) -> void:
 func kapat() -> void:
 	visible = false
 	_basili = false
+	duzen.raf.kapat()
 	if tur == "ada_sonu":
 		tur = ""
 		koy.ada.koye_don()
@@ -240,8 +241,9 @@ func _suz() -> void:
 	else:
 		var k: Dictionary = veri.kategori[kategori]
 		_liste = veri.urun.filter(func(u: Dictionary) -> bool: return int(u.kat) == int(k.id) and (alt == 0 or int(u.alt) == alt))
-		if duzen.yeni_dukkan(): # sınıra ulaşanlar en sona
-			_liste = _liste.filter(func(u: Dictionary) -> bool: return u.engel == "") + _liste.filter(func(u: Dictionary) -> bool: return u.engel != "")
+		duzen.raf.kapat()
+		if duzen.rafli():
+			_liste = duzen.raf.raflari_kur()
 	tazele()
 
 
@@ -249,10 +251,13 @@ func _duzenli() -> bool:
 	return duzen.tur() != ""
 
 
-func cerceve() -> Rect2:
-	var b := size
+func duzen_alani() -> Rect2: # ekranın çentik ve kenar payı dışı
 	var p: Vector4 = koy.arayuz.pay
-	var ic := Rect2(p.x, p.y, b.x - p.x - p.z, b.y - p.y - p.w)
+	return Rect2(p.x, p.y, size.x - p.x - p.z, size.y - p.y - p.w)
+
+
+func cerceve() -> Rect2:
+	var ic := duzen_alani()
 	if tur == "soru":
 		var s := Vector2(minf(ic.size.x - 16 * kat, 680 * kat), minf(ic.size.y - 20 * kat, (480 if veri.resim != "" else 360) * kat))
 		return Rect2(ic.get_center() - s / 2.0, s)
@@ -410,7 +415,11 @@ func bas(nokta: Vector2) -> void:
 	_basilan = nokta
 	_surukledi = 0.0
 	_hiz = 0.0
-	if _duzenli():
+	if duzen.raf.acik() and duzen.raf.kart.r.has_point(nokta): # kartın altındakine geçmez
+		if duzen.raf.kart.al.has_point(nokta):
+			duzen.bas("al")
+			duzen.raf.kart.queue_redraw()
+	elif _duzenli():
 		for a: Array in alanlar + _ic_alan.map(func(b: Array) -> Array: return [Rect2(b[0].position + _ic.position, b[0].size), b[1], b[2]]):
 			if (a[0] as Rect2).has_point(nokta):
 				duzen.bas(a[2])
@@ -423,6 +432,7 @@ func surukle(nokta: Vector2, fark: Vector2) -> void:
 	if Rect2(_ic.position, _ic.size).has_point(_basilan) and _surukledi > 10.0 * kat:
 		_kay = clampf(_kay - fark.y, 0.0, _en_cok())
 		_son += fark.y
+		duzen.raf.kapat()
 		_ic.queue_redraw()
 
 
@@ -434,6 +444,12 @@ func birak(nokta: Vector2) -> void:
 	if _surukledi > 14.0 * kat:
 		return
 	_hiz = 0.0
+	var acikti := duzen.raf.acik()
+	if acikti and duzen.raf.kart.r.has_point(nokta):
+		duzen.raf.kart.queue_redraw()
+		if duzen.raf.kart.al.has_point(nokta):
+			_urune_bas(duzen.raf.kart.u)
+		return
 	var f := dokunulan(nokta)
 	if Rect2(_ic.position, _ic.size).has_point(nokta):
 		f = Callable()
@@ -442,8 +458,10 @@ func birak(nokta: Vector2) -> void:
 				f = a[1]
 	elif not f.is_valid() and not cerceve().grow(40 * kat if _duzenli() else 0.0).has_point(nokta):
 		f = kapat
-	if f.is_valid():
+	if f.is_valid() and not (acikti and f == kapat and not cerceve().has_point(nokta)):
 		f.call()
+	elif acikti: # boş yere dokununca yalnız kart kapanır
+		duzen.raf.kapat()
 
 
 func _process(delta: float) -> void:
