@@ -133,6 +133,26 @@ class Dukkan(unittest.TestCase):
         self.assertEqual([dukkan.bilgi(b[n], b) for n in ("1", "29", "38", "5", "62", "501")],
                          ["+3 nüfus", "Güç 4, can 300", b["509"]["name"] + " eğitir", "250 erzak üretir", "", "Güç 6, can 25"])
 
+    def test_secilenin_sayilari(self):
+        """Kışla IV (136) config kaydında 3x3, can 550; deneyim buy komutunun verdiğidir. Birlikte güç, can, nüfus (501: 6, 25, 1)."""
+        from oyun import komutlar
+        b = {i["id"]: i for i in get_client_game_config("tr")["items"]}
+        self.assertEqual(dukkan.sayilar(b["136"])[:2], [["3 × 3", "yer"], ["550", "can"]])
+        self.assertEqual(dukkan.sayilar(b["501"]), [["6", "güç"], ["25", "can"], ["1", "nüfus"]])
+        for no in ("136", "392"):
+            h = {"items": [], "xp": 0, "level": 50, "coins": 10 ** 6, "wood": 10 ** 6, "food": 0, "stone": 0}
+            komutlar.KOMUTLAR["buy"]({"playerInfo": {"cash": 0}, "maps": [h], "privateState": {}},
+                                     komutlar.Arg([int(no), 5, 5, 0, 0, 0, 1, b[no]["cost_type"]]))
+            self.assertEqual(int(dukkan.sayilar(b[no])[2][0].replace(".", "")), h["xp"], no)
+
+    def test_bolum_dugmesinin_resmi_o_bolumden(self):
+        for irk in "ht":
+            d = self.kur(irk=irk)
+            kat = {u["no"]: u["kat"] for u in d["urun"]}
+            for k in d["kategori"]:
+                if k["id"] in kat.values():
+                    self.assertEqual(kat[k["simge"]], k["id"], (irk, k["ad"]))
+
     def test_satis_yazisi_gercek_iadeyle_ayni(self):
         """sell_gift: bedelin %5'i döner, nakitle alınan dönmez; karttaki sayı komutun verdiğidir."""
         from oyun.komutlar import satis_iadesi

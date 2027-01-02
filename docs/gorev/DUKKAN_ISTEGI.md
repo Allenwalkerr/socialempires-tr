@@ -1,6 +1,6 @@
 # Dükkân ve depo: sahibinin isteği (1 Ocak 2027)
 
-Kod yazılmadı. **Sıradaki ilk iş budur**, ardından görev adaları. Sahibinin sözleri:
+Ordu bölümü yapıldı (GOD-21), onay bekliyor. Öteki bölümler ve depo onaydan sonra. Sahibinin sözleri:
 
 > Dükkân ve depo ekteki resim gibi olsun. Ölçüler:
 >

@@ -35,9 +35,16 @@ PARCALAR = {
     "tik": ("StepRewardMC tick", 2626, 2, None),
     "kilit": ("NewQuestIslandButtonMC mcLevelLock", 3144, 2, None),
     "tac": ("GoalLinkMC", 758, 2, None),
+    "levha": ("2697: ahşap levha", 2697, 2, None),
+    "altin_levha": ("1525: altın kart", 1525, 2, None),
+    "turuncu": ("2731: turuncu şerit", 2731, 2, None),
+    "etiket": ("1837: altın kenarlı beyaz etiket", 1837, 3, None),
+    "koyu_etiket": ("423: kahverengi etiket", 423, 3, None),
+    "krem": ("1322: krem zemin", 1322, 3, None),
 }
 KENAR = 320  # kare kesitin kenarı
 ONDEN = 3  # duran birliğin sağ öne bakan karesi: duruş 0 + yön 4 - 1 (godot/betik/birlik.gd)
+ASIL_KENAR = 640  # dükkân kartındaki çizimin uzun kenarı
 CIM = "terreno"  # 1000 numaralı eşyanın çizimi: köyün çimi
 
 
@@ -81,8 +88,8 @@ def _sakla(yol, r):
     godot._yaz(os.path.basename(yol), lambda d: r.save(d, "PNG", compress_level=6))
 
 
-def _film(img, kare=0, ic=0):
-    """Yapı ya da birlik çiziminin bir karesi (ic: içindeki filmlerin karesi), kendi sınırına kırpılmış. 2 kat büyük boyanır."""
+def _film(img, kare=0, ic=0, kat=2, kenar=900):
+    """Yapı ya da birlik çiziminin bir karesi (ic: içindeki filmlerin karesi), kendi sınırına kırpılmış. En çok kat kadar büyür, kenarı aşmaz."""
     from oyun import cizim_boya
     from oyun.cizim import Cizim
     with open(varlik_yolu(f"buildingsprites/{img}.swf"), "rb") as d:
@@ -91,7 +98,7 @@ def _film(img, kare=0, ic=0):
     k = [1e9, 1e9, -1e9, -1e9]
     kare = kare if kare < len(c.film[no]["kare"]) else 0
     cizim_boya._sinir(c, no, kare, [1, 0, 0, 1, 0, 0], k)
-    o = min(2, 900 / max(k[2] - k[0], k[3] - k[1]))
+    o = min(kat, kenar / max(k[2] - k[0], k[3] - k[1]))
     kutu = [int(k[0] * o) - 1, int(k[1] * o) - 1 - 120, int((k[2] - k[0]) * o) + 3, int((k[3] - k[1]) * o) + 3 + 120]  # içteki film sınırın üstüne taşabilir
     r = _ciz(c, no, kutu, o, kare=kare, ic=ic)
     return r.crop(r.getbbox())
@@ -185,6 +192,40 @@ def _kesit_yap(yol, nolar, binalar):
         zemin = cizim_boya.ust_uste(zemin, kat)
     _sakla(yol, zemin.convert("RGB"))
     return True
+
+
+def asil(e):
+    """Eşyanın zeminsiz asıl çizimi (buildingsprites), dükkân kartı için. İlk kare bitmiş yapıdır: inşaat iskelesi ayrı dosyadadır. Yoksa None."""
+    yol = os.path.join(godot.CIZIM_DIR, f"asil-{e['id']}.png")
+    with _kilit:
+        if not os.path.isfile(yol):
+            kaynak = varlik_yolu(f"buildingsprites/{e['img_name']}.swf")
+            if kaynak and os.path.getsize(kaynak):
+                from oyun import cizim_boya
+                r = cizim_boya.carpmayi_geri_al(_film(e["img_name"], 0 if e["type"] == "b" else ONDEN, kat=6, kenar=ASIL_KENAR))
+            else:
+                r = _esya_resmi(e["img_name"], 0, 0)
+            if r is None:
+                return None
+            _sakla(yol, r)
+    return yol
+
+
+@app.route("/godot/asil/<int:no>.png")
+def godot_asil(no):
+    e = next((i for i in get_client_game_config(OYUN_DILI)["items"] if i["id"] == str(no)), None)
+    yol = asil(e) if e else None
+    return send_file(yol) if yol else ("", 404)
+
+
+@app.route("/godot/parcalar/cim.png")
+def godot_cim():
+    """Köyün çimi: dükkân kartının zemini."""
+    yol = os.path.join(godot.CIZIM_DIR, "parca-cim.png")
+    with _kilit:
+        if not os.path.isfile(yol):
+            _sakla(yol, _cim())
+    return send_file(yol)
 
 
 @app.route("/godot/parcalar/<ad>.png")

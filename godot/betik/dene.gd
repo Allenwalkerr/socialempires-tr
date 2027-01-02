@@ -218,6 +218,34 @@ func _ready() -> void:
 				if ad == "s2":
 					await _foto(A[1] + "ur%d_s2.png" % y.no)
 			print("uretim ", y.no, " açık ", q.visible)
+	elif A[0] == "ordu": # dene ordu <önek>: dükkânın Ordu bölümü: açılış, seçme, kaydırma, kilitli, sınırdaki, alma
+		var q: Pencere = koy.arayuz.pencere
+		q.kapat()
+		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))
+		await get_tree().create_timer(2.0).timeout
+		_dokun(q, "kat2")
+		await get_tree().create_timer(6.0).timeout
+		await _foto(A[1] + "1.png")
+		for no: int in [136, 38, 390]:
+			for u: Dictionary in q._liste:
+				if int(u.no) == no:
+					q.duzen._urun_sec(u)
+					await get_tree().create_timer(1.5).timeout
+					await _foto(A[1] + "s%d.png" % no)
+		q.veri.urun.filter(func(u: Dictionary) -> bool: return int(u.no) == 38)[0].engel = koy.veri.yazi.get("kule_dolu", "Sınıra ulaştın") # görünüş için: gerçekte kışlanın sınırı yok
+		q._suz()
+		q._kay = q._en_cok()
+		q.duzen._urun_sec(q._liste[-1])
+		await get_tree().create_timer(4.0).timeout
+		await _foto(A[1] + "son.png")
+		q._kay = 0.0
+		var al: Dictionary = q._liste[0]
+		q.duzen._urun_sec(al)
+		await get_tree().create_timer(0.5).timeout
+		print("liste ", q._liste.map(func(u: Dictionary) -> Array: return [u.ad, u.kilit, u.engel != ""]))
+		_dokun(q, "al")
+		await get_tree().create_timer(1.5).timeout
+		print("taşınan ", koy.tasinan.isim if koy.tasinan else "yok", " açık ", q.visible)
 	elif A[0] == "satis": # dene satis <önek>: dükkânın üç kategorisi, kaydırma, alma; depoda satma ve yerleştirme
 		var q: Pencere = koy.arayuz.pencere
 		q.kapat()

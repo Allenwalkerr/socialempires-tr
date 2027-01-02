@@ -217,7 +217,7 @@ func kapat() -> void:
 		tur = ""
 		koy.ada.koye_don()
 	for ad: String in resimler.keys(): # kesitler büyüktür: bellekte kalmasın, sunucu saklar
-		if ad.begins_with("kesit/"):
+		if ad.begins_with("kesit/") or ad.begins_with("asil/"):
 			resimler.erase(ad)
 			_istenen.erase(ad)
 
@@ -240,6 +240,8 @@ func _suz() -> void:
 	else:
 		var k: Dictionary = veri.kategori[kategori]
 		_liste = veri.urun.filter(func(u: Dictionary) -> bool: return int(u.kat) == int(k.id) and (alt == 0 or int(u.alt) == alt))
+		if duzen.yeni_dukkan(): # sınıra ulaşanlar en sona
+			_liste = _liste.filter(func(u: Dictionary) -> bool: return u.engel == "") + _liste.filter(func(u: Dictionary) -> bool: return u.engel != "")
 	tazele()
 
 

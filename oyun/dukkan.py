@@ -100,6 +100,7 @@ def engel(bina, harita, binalar, ayar, yazi, nufus_=(0, 10 ** 9)):
     return ""
 
 
+SIMGE = {1: 1, 2: 29, 3: 39, 4: 129, 5: 53, 12: 240}  # kategorinin düğmesindeki eşya; ırkın dükkânında yoksa kategorinin ilki
 KAYNAK_ADI = {"g": "altın", "w": "odun", "f": "erzak", "s": "taş", "c": "nakit", "p": "iksir"}
 
 
@@ -116,6 +117,13 @@ def bilgi(b, binalar):
     if veren and float(b.get("activation") or 0) > 0 and b.get("collect_type") in KAYNAK_ADI:
         return f"{veren} {KAYNAK_ADI[b['collect_type']]} üretir"
     return ""
+
+
+def sayilar(b):
+    """Dükkânda seçilen eşyanın üç sayısı, eşyanın kendi kaydından: [[sayı, ad]]. Deneyim, buy komutunun verdiğidir."""
+    L = [[str(_tam(b["attack"])), "güç"], [str(_tam(b["life"])), "can"], [str(_tam(b["population"])), "nüfus"]] if b["type"] == "u" else \
+        [[f"{_tam(b['width'])} × {_tam(b['height'])}", "yer"], [str(_tam(b["life"])), "can"], ["+" + f"{_tam(b['xp']):,}".replace(",", "."), "deneyim"]]
+    return [x for x in L if x[0] not in ("0", "+0")]
 
 
 def satis(b):
@@ -145,12 +153,15 @@ def dukkan(kayit, harita_no, ayar):
             "no": int(b["id"]), "ad": b["name"], "resim": b["img_name"], "kat": _tam(b["category_id"]), "alt": _tam(b["subcategory_id"]),
             "bedel": _tam(b["cost"]), "tur": b["cost_type"], "seviye": _tam(b["min_level"]), "kilit": kilit, "tip": b["type"],
             "engel": "" if kilit else engel(b, harita, binalar, ayar, metin.__getitem__, n), "nufus": _tam(b["population"]),
-            "bilgi": bilgi(b, binalar)}))
+            "bilgi": bilgi(b, binalar), "sayi": sayilar(b)}))
     urun.sort(key=lambda x: x[0])
     depo = [[i, binalar[str(i)]["name"], binalar[str(i)]["img_name"], a, binalar[str(i)]["type"],
              bilgi(binalar[str(i)], binalar), satis(binalar[str(i)])]
             for i, a in enumerate(kayit["privateState"].get("gifts") or []) if _tam(a) > 0 and str(i) in binalar]
-    return {"kategori": [{"id": int(k["id"]), "ad": k["name"], "alt": [[int(a["id"]), a["name"]] for a in k["sub"]]} for k in kategoriler],
+    def simge(kat):
+        L = [u["no"] for _, u in urun if u["kat"] == kat]
+        return SIMGE[kat] if SIMGE.get(kat) in L else L[0] if L else 0
+    return {"kategori": [{"id": int(k["id"]), "ad": k["name"], "simge": simge(int(k["id"])), "alt": [[int(a["id"]), a["name"]] for a in k["sub"]]} for k in kategoriler],
             "urun": [u for _, u in urun], "depo": depo}
 
 

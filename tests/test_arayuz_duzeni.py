@@ -222,6 +222,26 @@ class Parcalar(unittest.TestCase):
             self.assertIsNone(sahne.kesit(["999999"], BINALAR))
         self.assertEqual(app.test_client().get("/godot/kesit/..%2f1.png").status_code, 404)
 
+    def test_dukkandaki_asil_cizim(self):
+        """Sahibinin ölçüsü: zemini yok, kesik değil (sınırına kadar dolu), iskelesiz. İçteki film 640 sınırını biraz aşabilir. buildingsprites'ın yapı karesi köyde duran yapının aynısıdır."""
+        from oyun.cizim import Cizim
+        from oyun.varliklar import varlik_yolu
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            for no in ("38", "136", "370", "9101"):
+                with Image.open(sahne.asil(BINALAR[no])) as r:
+                    self.assertEqual((r.mode, max(r.size) < 680, r.getbbox()), ("RGBA", True, (0, 0, *r.size)), no)
+                    self.assertGreater(max(r.size), 500, no)
+                    self.assertEqual([r.getpixel((x, y))[3] for x in (0, r.width - 1) for y in (0, r.height - 1)], [0] * 4, no)
+                with open(varlik_yolu(f"buildingsprites/{BINALAR[no]['img_name']}.swf"), "rb") as s:
+                    c = Cizim(s.read())
+                f = c.ad.get(BINALAR[no]["img_name"]) or c.kok["kare"][0][0]["no"]
+                k = [1e9, 1e9, -1e9, -1e9]
+                from oyun import cizim_boya
+                cizim_boya._sinir(c, f, 0 if no != "9101" else sahne.ONDEN, [1, 0, 0, 1, 0, 0], k)
+                self.assertAlmostEqual(r.width / r.height, (k[2] - k[0]) / (k[3] - k[1]), delta=0.12, msg=no)  # ezilmedi
+            self.assertIsNone(sahne.asil({"id": "0", "img_name": "yok", "type": "b"}))
+        self.assertEqual(app.test_client().get("/godot/asil/999999.png").status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main()
