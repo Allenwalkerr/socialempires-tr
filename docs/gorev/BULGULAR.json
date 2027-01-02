@@ -1059,6 +1059,19 @@
       "pr": null,
       "onay": null,
       "notlar": ""
+    },
+    {
+      "id": "GOD-41",
+      "baslik": "Depoda Bahamut Yüreği'nin Yerleştir ve Sat düğmesi olmamalı",
+      "sinif": "hata",
+      "onem": "Düşük",
+      "durum": "acik",
+      "isaret": "◐",
+      "kanit": "Özgün depo görüntüsünde (YouTube O7BWan8DGHU) 1410'un altında düğme yok, komşularında var. Bizim depoda özel durum yazılmamış. Bayt kodundan doğrulanacak.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "Çizim dosyası (1410_bahamut_heart.swf) iki GitHub kopyasında da boş (AcidCaos, Yew02): hiç çizilmemiş sayılır."
     }
   ]
 }
