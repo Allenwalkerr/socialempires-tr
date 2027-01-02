@@ -76,7 +76,7 @@ func sunucudan(ad: String, deger := []) -> void:
 		koy.arayuz.bildir("Açılamadı, yeniden dene.", 2.5)
 		return
 	veri = v
-	_liste = v.kart
+	_liste = v.get("liste", v.kart)
 	_kay = clampf(_kay, 0.0, _en_cok())
 	tazele()
 
@@ -104,9 +104,7 @@ func _kart_dugmesi(d: Dictionary) -> void:
 		koy.sunucu.komutlar(komutlar)
 		await koy.sunucu.uygulandi
 		_bekliyor = false
-	if d.ac == "fps":
-		koy.arayuz.fps_y.visible = not koy.arayuz.fps_y.visible
-	elif d.ac == "-":
+	if d.ac == "-":
 		kapat()
 	elif d.ac != "":
 		var p: PackedStringArray = d.ac.split("?")
@@ -186,6 +184,17 @@ func ada_sonu(v: Dictionary) -> void:
 	tazele()
 
 
+## Yeni seviye (PopupLevelUp). v: {seviye, unvan, odul: [tür, miktar], yapi: [[no, ad]...]}
+func seviye_atladi(v: Dictionary) -> void:
+	tur = "seviye"
+	visible = true
+	_kay = 0.0
+	_liste = []
+	veri = v.merged({"baslik": "Seviye atladın!"})
+	duzen.sifirla()
+	tazele()
+
+
 func _soru_ciz(r: Rect2) -> void:
 	yaz(veri.baslik, Rect2(r.position + Vector2(40, 14) * kat, Vector2(r.size.x - 120 * kat, 52 * kat)), 30 * kat)
 	var n: int = veri.secenek.size()
@@ -220,7 +229,7 @@ func kapat() -> void:
 		tur = ""
 		koy.ada.koye_don()
 	for ad: String in resimler.keys(): # kesitler büyüktür: bellekte kalmasın, sunucu saklar
-		if ad.begins_with("kesit/") or ad.begins_with("asil/"):
+		if ["kesit", "asil", "parlak", "siluet"].has(ad.get_slice("/", 0)):
 			resimler.erase(ad)
 			_istenen.erase(ad)
 
@@ -345,18 +354,28 @@ func _olcu() -> Array: # [sütun, kart boyu, adım]
 	return [n, k, Vector2(_ic.size.x / n, k.y + 12 * kat)]
 
 
+func _yatay() -> bool: # kazanın birlik sırası yana kayar
+	return duzen.tur() == "kazan"
+
+
 func _en_cok() -> float:
 	var o := _olcu()
+	if _yatay():
+		return maxf(0.0, _liste.size() * o[2].x - _ic.size.x)
 	return maxf(0.0, ceilf(_liste.size() / float(o[0])) * o[2].y - _ic.size.y)
 
 
 func _ic_ciz() -> void:
 	_ic_alan.clear()
-	if veri.is_empty() or tur == "soru" or duzen.tur() in ["gunluk", "uretim", "ada_sonu"]:
+	if veri.is_empty() or tur == "soru" or duzen.tur() in Duzen.KAYMAZ:
 		return
 	var o := _olcu()
 	for i in _liste.size():
 		var p := Vector2(i % o[0] * o[2].x + (o[2].x - o[1].x) / 2.0, i / o[0] * o[2].y - _kay)
+		if _yatay():
+			p = Vector2(i * o[2].x - _kay, 2.0 * kat)
+			if p.x > _ic.size.x or p.x + o[1].x < 0.0:
+				continue
 		if p.y > _ic.size.y or p.y + o[1].y < 0.0:
 			continue
 		if _duzenli():
@@ -432,8 +451,9 @@ func surukle(nokta: Vector2, fark: Vector2) -> void:
 		return
 	_surukledi += fark.length()
 	if Rect2(_ic.position, _ic.size).has_point(_basilan) and _surukledi > 10.0 * kat:
-		_kay = clampf(_kay - fark.y, 0.0, _en_cok())
-		_son += fark.y
+		var f := fark.x if _yatay() else fark.y
+		_kay = clampf(_kay - f, 0.0, _en_cok())
+		_son += f
 		duzen.raf.kapat()
 		_ic.queue_redraw()
 
@@ -480,12 +500,12 @@ func _process(delta: float) -> void:
 		if duzen.canli():
 			duzen.ilerle(delta)
 			tazele()
-	if tur == "kartlar" and not _bekliyor: # geri sayım; süre dolunca pencere yeniden istenir
+	if tur == "kartlar" and not _bekliyor and not veri.is_empty(): # geri sayım; süre dolunca pencere yeniden istenir
 		_saniye += delta
-		if _saniye >= 1.0 and _liste.any(func(u: Dictionary) -> bool: return u.sure > 0.0):
+		if _saniye >= 1.0 and veri.kart.any(func(u: Dictionary) -> bool: return u.sure > 0.0):
 			_saniye = 0.0
 			_ic.queue_redraw()
-			if _liste.any(func(u: Dictionary) -> bool: return u.sure > 0.0 and u.sure <= koy.simdi()):
-				for u: Dictionary in _liste:
+			if veri.kart.any(func(u: Dictionary) -> bool: return u.sure > 0.0 and u.sure <= koy.simdi()):
+				for u: Dictionary in veri.kart:
 					u.sure = 0.0
 				sunucudan(_ad, _deger)

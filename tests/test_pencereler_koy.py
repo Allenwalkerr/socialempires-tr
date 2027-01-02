@@ -154,10 +154,38 @@ class Pencere(PencereTemel):
         once = self.ps["mana"]
         self.komut("buy_magic", 2, 0, 0)
         self.assertEqual(self.ps["mana"], once + 5)
-        self.assertEqual(next(k for k in self.ac("buyuler")["kart"][1:] if "Biliyorsun" in k["yazi"])["dugme"], [])
+        self.harita["level"] = 40
+        k = {x["no"]: x for x in self.ac("buyuler")["kart"]}
+        self.assertEqual((k[2]["durum"], k[2]["dugme"]), ("bilinen", []))
+        # PopupWizardry/sortMagicEntries: seviyesine göre; seviyesi yeten büyü altınla ya da nakitle öğrenilir, bedeli config'teki
+        self.assertEqual([x["seviye"] for x in k.values()], sorted(x["seviye"] for x in k.values()))
+        self.assertEqual({x["durum"] for x in k.values() if x["seviye"] > 40}, {"kilitli"})
+        for m in Ortam(self.kayit).ayar["magics"]:
+            if int(m["level"]) <= 40 and m["id"] != 2:
+                self.assertEqual([d["bedel"] for d in k[int(m["id"])]["dugme"]], [["g", int(m["gold"])], ["c", int(m["cash"])]], m["name"])
         self.harita["level"] = 34  # Ateş Fırtınası 35. seviyede
         self.ps["magics"] = {}
-        self.assertFalse(any(k["dugme"] for k in self.ac("buyuler")["kart"][1:]))
+        self.assertFalse(any(k["dugme"] for k in self.ac("buyuler")["kart"]))
+
+    def test_kitaptan_mana(self):  # PopupBuyMana: COST_MANA_GOLD 20000 altın ya da COST_MANA_CASH 1 nakit, MANA_PER_PURCHASE 5
+        for d, bedel in zip(self.ac("buyuler")["hepsi"], (["g", 20000], ["c", 1])):
+            once, para = self.ps["mana"], self.var(bedel[0])
+            self.assertEqual(d["bedel"], bedel)
+            self.bas(d)
+            self.assertEqual((self.ps["mana"], self.var(bedel[0])), (once + 5, para - bedel[1]))
+
+    def test_menudeki_sayi_bekleyen_oduldur(self):
+        def rozet():
+            return {k["ad"]: k["rozet"] for k in self.ac("menu")["kart"]}
+        self.ps["collections"] = [[0] * 6 for _ in range(30)]
+        for k in self.ac("menu")["kart"]:
+            self.assertEqual(app.test_client().get("/godot/" + k["resim"]).status_code, 200, k["ad"])
+        once = rozet()
+        self.assertEqual(once["Koleksiyonlar"], 0)
+        self.ps["collections"][2] = [0, 1, 1, 1, 1, 1]
+        self.ps["collections"][4] = [0, 1, 1, 1, 1, 0]
+        self.assertEqual(rozet(), {**once, "Koleksiyonlar": 1})  # dört parçalı olan sayılmaz
+        self.assertEqual(once["Görevler"], sum(bool(k["dugme"]) for k in self.ac("gorevler")["kart"]))
 
     def test_dart(self):
         """PopupDarts: dağılım 1-1-4-4-7-8; karıştırma Park-Miller üreteci (1 tohumuyla bilinen dizisi 16807, 282475249, 1622650073)."""

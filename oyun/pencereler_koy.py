@@ -109,16 +109,17 @@ def buyuler(o):
     """PopupWizardry, SelectedMagic/onBuyWith*, PopupBuyMana. Büyü savaşta kullanılır."""
     g, seviye = o.ayar["globals"], _say(o.harita.get("level"))
     bilinen = o.ps.get("magics") if isinstance(o.ps.get("magics"), dict) else {}
-    k = [kart("Mana", "resim/m", f"Elinde: {_say(o.ps.get('mana'))}. Her alışta {g['MANA_PER_PURCHASE']} mana.", dugmeler=[
-        dugme("Al", [("buy_mana_new", [o.no, 0])], ("g", int(g["COST_MANA_GOLD"]))),
-        dugme("Al", [("buy_mana_new", [o.no, 1])], ("c", int(g["COST_MANA_CASH"])))])]
+    mana = [dugme("Al", [("buy_mana_new", [o.no, 0])], ("g", int(g["COST_MANA_GOLD"]))),
+            dugme("Al", [("buy_mana_new", [o.no, 1])], ("c", int(g["COST_MANA_CASH"])))]
+    k = []
     for m in sorted(o.ayar["magics"], key=lambda m: _say(m["level"])):
-        d = []
-        if str(m["id"]) not in bilinen and seviye >= _say(m["level"]):
-            d = [dugme("Öğren", [("buy_magic", [int(m["id"]), o.no, n])], (t, _say(m[a]))) for n, t, a in ((0, "g", "gold"), (1, "c", "cash"))]
-        durum = "Biliyorsun." if str(m["id"]) in bilinen else "" if d else f"{m['level']}. seviyede açılır."
-        k.append(kart(m["name"], f"v/{m['img_name']}.jpg", f"{m['description']} {durum}".strip(), ufak=[("resim/m", str(m["mana"]), False)], dugmeler=d))
-    return {"baslik": "Büyü Kitabı", "kart": k}
+        durum = "bilinen" if str(m["id"]) in bilinen else "acik" if seviye >= _say(m["level"]) else "kilitli"
+        d = [dugme("Öğren", [("buy_magic", [int(m["id"]), o.no, n])], (t, _say(m[a]))) for n, t, a in
+             ((0, "g", "gold"), (1, "c", "cash"))] if durum == "acik" else []
+        k.append({**kart(m["name"], f"v/{m['img_name']}.jpg", m["description"], dugmeler=d), "no": int(m["id"]), "durum": durum,
+                  "seviye": _say(m["level"]), "mana": _say(m["mana"]), "buyuk": f"v/prev_{m['img_name']}.jpg"})
+    return {"baslik": "Büyü Kitabı", "duzen": "buyu", "kart": k, "metin": f"Manan: {_say(o.ps.get('mana'))}. Her alışta {g['MANA_PER_PURCHASE']} mana.",
+            "hepsi": mana}
 
 
 # --- kahramanlar ve mezarlık

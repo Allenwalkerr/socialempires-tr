@@ -18,8 +18,8 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 ## Sıradaki adım
 
-0. Köy ekranı (GOD-24, `docs/gorev/KOY_EKRANI_ISTEGI.md`) onay bekliyor. Şimdi `docs/gorev/PENCERE_SAHNELERI.md` 1. grup: Ruh Kazanı, Büyü Kitabı, Menü,
-   Seviye atlama; görüntüsü atılır, onaysız 2. gruba geçilmez. Sonra dükkânın öteki bölümleri (`DUKKAN_ISTEGI.md`), boş durumlar. Görev adaları (`oyun/adalar.py`,
+0. Köy ekranı (GOD-24) ve `PENCERE_SAHNELERI.md` 1. grup (GOD-27: Ruh Kazanı, Büyü Kitabı, Menü, seviye atlama; `sahneler.gd`) onay bekliyor.
+   Onaysız 2. gruba (dart, ilk alım, paketler, kampanyalar, haftalık) geçilmez. GOD-28 sahibine soruldu. Sonra dükkânın öteki bölümleri (`DUKKAN_ISTEGI.md`), boş durumlar. Görev adaları (`oyun/adalar.py`,
    `ada.gd`) açılıyor, ilk ada baştan sona oynandı; öbür ada türleri oynanmadı, `tests/test_adalar.py` yazılacak.
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
 2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).

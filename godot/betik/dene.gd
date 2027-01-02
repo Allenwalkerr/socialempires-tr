@@ -392,6 +392,50 @@ func _ready() -> void:
 			await _foto(A[1] + no + "c.png")
 			print(no, " ", p.visible, " bastı ", basilan, " figür farkı ", koy.figurler.size() - once)
 			p.kapat()
+	elif A[0] == "sahnehiz": # dene sahnehiz: saniyedeki kare, 1. grubun pencereleri açıkken
+		for ad: String in ["", "menu", "kazan", "buyuler", "seviye"]:
+			var q: Pencere = koy.arayuz.pencere
+			q.kapat()
+			if ad == "seviye":
+				q.seviye_atladi({"seviye": 17, "unvan": "-", "odul": ["g", 10], "yapi": koy.veri.asama[5]})
+			elif ad != "":
+				var y: Yapi = koy.yapilar.filter(func(z: Yapi) -> bool: return z.no == 1529)[0]
+				koy.pencere_ac(ad, [y.tx, y.ty] if ad == "kazan" else [])
+			await get_tree().create_timer(2.5).timeout
+			var n0 := Engine.get_frames_drawn()
+			await get_tree().create_timer(3.0).timeout
+			print("hiz %s: %.1f kare/sn, çizim çağrısı %d" % [ad if ad else "köy", (Engine.get_frames_drawn() - n0) / 3.0,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	elif A[0] == "kazan": # dene kazan <önek>: Ruh Kazanı'nı baştan sona dokunarak dener
+		var q: Pencere = koy.arayuz.pencere
+		var y: Yapi = koy.yapilar.filter(func(z: Yapi) -> bool: return z.no == 1529)[0]
+		koy.pencere_ac("kazan", [y.tx, y.ty])
+		await get_tree().create_timer(4.0).timeout
+		await _foto(A[1] + "0-sec.png")
+		var once: int = koy.figurler.size()
+		for i: String in ["1-biri", "2-hazir"]:
+			_dokun(q, q._ic_alan[0 if i[0] == "1" else 2][2])
+			await get_tree().create_timer(3.0).timeout
+			await _foto(A[1] + i + ".png")
+			print("kazan ", i, " ", y.icinde, " ", q.veri.durum, " birlik ", koy.figurler.size() - once)
+		_dokun(q, "ruh0")
+		await get_tree().create_timer(2.0).timeout
+		print("kazan çıkar ", y.icinde, " ", q.veri.durum, " birlik ", koy.figurler.size() - once)
+		_dokun(q, q._ic_alan[1][2])
+		await get_tree().create_timer(2.0).timeout
+		for i: String in ["guclendir", "karistir"]:
+			_dokun(q, i)
+			await get_tree().create_timer(3.0).timeout
+			await _foto(A[1] + "3-" + i + ".png")
+			print("kazan ", i, " ", q.veri.durum, " nakit ", koy.kaynak.c, " ", q.veri.kart[0])
+		_dokun(q, "hemen")
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "4-al.png")
+		print("kazan hemen ", q.veri.durum, " nakit ", koy.kaynak.c)
+		_dokun(q, "al")
+		await get_tree().create_timer(3.0).timeout
+		await _foto(A[1] + "5-koy.png")
+		print("kazan al açık mı ", q.visible, " ", y.icinde, " birlik ", koy.figurler.size() - once)
 	elif A[0] == "denetim": # dene denetim <önek> <pencere,...>: her pencerede taşan, küçülen, üst üste binen yazıyı ve düğmeyi sayar
 		var q: Pencere = koy.arayuz.pencere
 		q.kapat()
@@ -404,7 +448,7 @@ func _ready() -> void:
 			elif ad == "arazi":
 				koy._arazi_sor(Vector2i(no_arazi() % 5 * 20 + 9, no_arazi() / 5 * 20 + 9))
 			elif ad == "seviye":
-				q.sor("Seviye 17!", "Yeni unvanın: %s\nÖdülün: %s %s" % ["Büyük Komutan", "10.000", "altın"], [["Tamam", func() -> void: pass, []]], "seviye")
+				q.seviye_atladi({"seviye": int(koy.veri.seviye) + 1, "unvan": koy.veri.asama[4], "odul": [koy.veri.asama[2], koy.veri.asama[3]], "yapi": koy.veri.asama[5]})
 			elif ad == "ada_sonu":
 				q.ada_sonu({"baslik": "Geri çekildin", "kazandi": true, "zorluk": 2, "ad": "Karanlık Ejderha Mağarası", "soz": "Ejderhayı yendin, ada artık senin!",
 					"altin": 12500.0, "xp": 7500, "kayip": {510: 4}, "olen": 145, "sure": 4754, "esya": {"1": 2}, "esya_adi": {"1": "Küçük Köylü Evi"}})
@@ -424,7 +468,7 @@ func _ready() -> void:
 				if OS.get_environment("FOTO") != "":
 					await get_tree().create_timer(1.3).timeout
 					await _foto(A[1] + "%s-%d.png" % [ad, n])
-				if q._kay >= q._en_cok() - 2.0 or n > 9 or q.duzen.tur() in ["gunluk", "uretim", "ada_sonu"]:
+				if q._kay >= q._en_cok() - 2.0 or n > 9 or q.duzen.tur() in Duzen.KAYMAZ:
 					break
 				n += 1
 				q._kay = minf(q._en_cok(), q._kay + q._ic.size.y * 0.9)

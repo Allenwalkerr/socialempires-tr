@@ -288,10 +288,13 @@ def arazi_bedeli(kayit, harita, ayar):
 
 
 def seviye_bilgisi(harita, ayar):
-    """PlayerStatus/checkForLevelUp: [alt eşik, sonraki eşik, sonraki seviyenin ödülünün türü, miktarı, adı]; son seviyede ödül yoktur."""
+    """PlayerStatus/checkForLevelUp: [alt eşik, sonraki eşik, sonraki seviyenin ödülünün türü, miktarı, adı, açılan yapılar]; son seviyede
+    ödül yoktur. Yapılar PopupLevelUp/_getUnlockedBuildings'teki gibi süzülür; ırk, oyuncununkidir (istemci hep insanınkini gösterir)."""
     sv = int(harita.get("level") or 1)
     o = ayar["levels"][sv] if sv < en_yuksek_seviye() else {}
-    return [*seviye_araligi(sv), o.get("reward_type") or "", int(o.get("reward_amount") or 0), o.get("name") or ""]
+    return [*seviye_araligi(sv), o.get("reward_type") or "", int(o.get("reward_amount") or 0), o.get("name") or "",
+            [[int(i["id"]), i["name"]] for i in ayar["items"] if i["type"] == "b" and i["race"] == harita.get("race", "h") and int(i.get("in_store") or 0) > 0
+             and int(i.get("min_level") or 0) == sv + 1] if o else []]
 
 
 def _hal(esya, bina, sosyal, simdi, degiskenler, tema=0):

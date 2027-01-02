@@ -82,7 +82,13 @@ class AraziSeviye(unittest.TestCase):
     def test_seviye(self):  # PlayerStatus/checkForLevelUp: arLevelList[iLevel].exp_required; ödül yeni seviyenin satırında
         ham = AYAR["levels"]
         a = godot.seviye_bilgisi({"level": 1}, AYAR)
-        self.assertEqual(a, [ham[0]["exp_required"], 29, "w", 50, ham[1]["name"]])
+        self.assertEqual(a[:5], [ham[0]["exp_required"], 29, "w", 50, ham[1]["name"]])
+        # PopupLevelUp/_getUnlockedBuildings: min_level yeni seviye, tür yapı, in_store > 0, ırk insan (istemci config'inin 16. seviyesi elle sayıldı)
+        b = {int(i["id"]): i for i in AYAR["items"]}
+        acilan = godot.seviye_bilgisi({"level": 15}, AYAR)[5]
+        self.assertEqual(len(acilan), 4)
+        self.assertEqual({(b[n]["min_level"], b[n]["type"], b[n]["race"], b[n]["in_store"]) for n, _ in acilan}, {("16", "b", "h", "1")})
+        self.assertEqual({b[n]["race"] for n, _ in godot.seviye_bilgisi({"level": 7, "race": "t"}, AYAR)[5]}, {"t"})
         self.assertEqual(godot.seviye_bilgisi({"level": 99}, AYAR)[2], "")
 
     def test_atlandirma(self):  # IsoUnit/updateMove @1164-1276; @934: ahırda at yoksa giremez

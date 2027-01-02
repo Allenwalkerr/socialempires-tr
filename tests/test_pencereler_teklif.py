@@ -95,6 +95,43 @@ class Kazan(TeklifTemel):
         self.assertEqual(cikan, sorted([511, 512, sonuc]))  # onBtnGet: popAll, koyduğun birlikler geri döner
         self.assertEqual(next(e for e in self.harita["items"] if e[0] == 1529)[6], [])
 
+    def test_pencereden_secilen_birlik(self):
+        """PopupGenericUnitSelector/getArmy: yalnız breeding_order > 0 olan birlikler, türüne göre. onUnitSelected -> PushUnit, onBtnRemove -> PopUnit."""
+        self.koy()
+        self.harita["items"] = [e for e in self.harita["items"] if e[0] == 1529] + [[511, 1, 1, 0, 0, 0], [511, 2, 1, 0, 0, 0], [512, 3, 1, 0, 0, 0],
+                                                                                [1, 9, 9, 0, 0, 0], [500, 5, 1, 0, 0, 0]]
+        koylu = Ortam(self.kayit).esya(500)
+        self.assertLessEqual(int(koylu.get("breeding_order") or 0), 0)
+        v = self.ac("kazan", 60, 60)
+        self.assertEqual((v["durum"], sorted([a[0], a[2]] for a in v["liste"])), ("sec", [[511, 2], [512, 1]]))
+        self.komut("push_unit", 1, 1, 511, 60, 60, 0)
+        v = self.ac("kazan", 60, 60)
+        self.assertEqual((v["durum"], [i[0] for i in v["icinde"]], sorted([a[0], a[2]] for a in v["liste"])), ("sec", [511], [[511, 1], [512, 1]]))
+        self.komut("push_unit", 3, 1, 512, 60, 60, 0)
+        v = self.ac("kazan", 60, 60)
+        self.assertEqual((v["durum"], v["liste"]), ("hazir", []))  # iki yer de dolu: seçilecek kalmaz
+        self.assertEqual(v["kart"][0]["ad"], Ortam(self.kayit).esya(v["sonuc"])["name"])
+        self.komut("pop_unit", 60, 60, 0, 511, 7, 7, 0)
+        self.assertEqual(self.ac("kazan", 60, 60)["durum"], "sec")
+
+    def test_halleri(self):
+        self.koy(2048, 511)
+        self.harita["level"] = 19
+        self.harita["items"].append([511, 1, 1, 0, 0, 0])
+        v = self.ac("kazan", 60, 60)
+        self.assertEqual((v["durum"], v["kart"], v["liste"]), ("kilitli", [], []))  # iki yer dolu: seçilecek yok
+        self.koy(511, 512)
+        self.bas(self.dugmesi("kazan", "Karıştır", 60, 60)[0])
+        v = self.ac("kazan", 60, 60)
+        self.assertEqual(v["durum"], "pisiyor")
+        self.assertEqual(v["kart"][0]["sure"] - timestamp_now(), v["toplam"])  # çubuk boştan başlar
+        for k in self.ps["barracksQueues"].values():
+            k["ts"] = 1
+        self.assertEqual(self.ac("kazan", 60, 60)["durum"], "al")
+        self.harita["items"] = [e for e in self.harita["items"] if e[0] != 1529]
+        v = self.ac("kazan", 60, 60)
+        self.assertEqual((v["durum"], v["kart"], v["liste"]), ("yok", [], []))
+
     def test_pencereyi_acip_kapamak_sonucu_degistirmez(self):
         self.koy(511, 512)
         self.assertEqual(len({self.ac("kazan", 60, 60, 2)["kart"][0]["ad"] for _ in range(8)}), 1)

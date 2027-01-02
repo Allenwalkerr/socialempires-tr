@@ -1234,7 +1234,7 @@ func _seviyeye_bak() -> void:
 	_seviye_bekliyor = true
 	var sv := int(veri.seviye) + 1
 	sunucu.komut("rt_level_up", [sv])
-	arayuz.pencere.sor("Seviye %d!" % sv, "Yeni unvanın: %s\nÖdülün: %s %s" % [a[4], Arayuz.binlik(int(a[3])), veri.yazi.get(a[2], "")], [["Tamam", func() -> void: pass, []]], "seviye")
+	arayuz.pencere.seviye_atladi({"seviye": sv, "unvan": a[4], "odul": [a[2], a[3]], "yapi": a[5]})
 
 
 func acik_arazi(k: Vector2i) -> bool:

@@ -7,6 +7,8 @@ gösterir), görev ödülü GoalsManager/rewardMission komutları, şekil numara
 import copy
 import io
 import json
+import re
+import pathlib
 import tempfile
 import unittest
 from datetime import date
@@ -227,6 +229,32 @@ class Parcalar(unittest.TestCase):
                 self.assertGreater(min(satir[ilk + 2][:3]), 235, ad)  # dıştan girince önce beyaz çizgi
                 self.assertLess(min(satir[r.width // 2][:3]), 200, ad)  # ortası resmin kendisi
             self.assertEqual(app.test_client().get("/godot/cevreli/yok.png").status_code, 404)
+
+    def test_ruhun_isigi_ve_golgesi(self):
+        """Ruh Kazanı: gölge tek renktir (birliğin kendisi görünmez), ışıklıda birliğin renkleri durur; ikisinin boyu aynıdır, üst üste çizilir."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            r = {}
+            for tur in ("parlak", "siluet"):
+                with Image.open(io.BytesIO(app.test_client().get(f"/godot/{tur}/509.png").data)) as x:
+                    r[tur] = x.convert("RGBA")
+            self.assertEqual(r["parlak"].size, r["siluet"].size)
+            ic = [(x, y) for x in range(0, r["siluet"].width, 7) for y in range(0, r["siluet"].height, 7) if r["siluet"].getpixel((x, y))[3] == 255]
+            govde = [p for p in ic if r["siluet"].getpixel(p)[:3] == sahne.SILUET]
+            self.assertGreater(len(govde), len(ic) * 0.9)
+            self.assertGreater(len({r["parlak"].getpixel(p)[:3] for p in govde}), 20)
+            self.assertEqual(app.test_client().get("/godot/siluet/999999.png").status_code, 404)
+            with Image.open(sahne.parca_resmi("gri")) as x:
+                self.assertEqual(len(set(x.convert("RGBA").getpixel((x.width // 2, x.height // 2))[:3])), 1)  # basılamayan düğme renksizdir
+
+    def test_pencere_sahnelerinin_resimleri(self):
+        """Sahneler.gd'nin istediği her resim oyunun varlıklarında vardır ve sunulur."""
+        kod = pathlib.Path(__file__).parents[1].joinpath("godot/betik/sahneler.gd").read_text("utf-8")
+        L = {a.replace("%d", str(n)) for a in re.findall(r'"(v/[^"]+)"', kod) for n in range(1, 7)}
+        self.assertGreater(len(L), 12)
+        for ad in L:
+            self.assertEqual(app.test_client().get("/godot/" + ad).status_code, 200, ad)
+        for ad in re.findall(r'"parcalar/(\w+)"', kod):
+            self.assertIn(ad, sahne.PARCALAR)
 
     def test_kesit(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):

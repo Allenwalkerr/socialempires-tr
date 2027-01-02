@@ -4,7 +4,8 @@ extends RefCounted
 ## burada yalnız yerleri ve boyları belirlenir. Ölçüler 1220 x 700 birimlik alana göredir, alan küçülünce hepsi birlikte küçülür.
 
 const ALAN := Vector2(1220, 700)
-const SUNUCUDAN := {"gunluk": "gunluk", "gorevler": "gorev", "koleksiyonlar": "koleksiyon", "uretim": "uretim", "adalar": "adalar"} # pencere adı -> düzen
+const SUNUCUDAN := {"gunluk": "gunluk", "gorevler": "gorev", "koleksiyonlar": "koleksiyon", "uretim": "uretim", "adalar": "adalar",
+	"menu": "menu", "kazan": "kazan", "buyuler": "buyu"} # pencere adı -> düzen
 const KREM := Color(1.0, 0.97, 0.88)
 const ALTIN := Color(1.0, 0.87, 0.45)
 
@@ -16,26 +17,34 @@ var _secili := 0 # üstte büyük duran koleksiyon; 0: listenin ilki
 var _haber := "" # alınan ödülün adı; birkaç saniye sayaç satırında durur
 var _haber_sure := 0.0
 var raf: DukkanRafi
+var sahne: Sahneler
 var _ada_no := "" # üstte duran ada
 var _zorluk := 0
 var _takim_adasi := {} # takımı seçilen ada
 var _takim := {} # birlik no -> seçilen adet
+const KAYMAZ := ["gunluk", "uretim", "ada_sonu", "menu", "seviye"] # kaydırılan bölümü olmayanlar
 static var _son_sure := 1 # en son seçilen üretim süresinin sırası
 
 
 func _init(pencere: Pencere) -> void:
 	p = pencere
 	raf = DukkanRafi.new(p)
+	sahne = Sahneler.new(self)
 
 
 ## Çizilen düzen; "" ise pencere eski kartlarla çizilir.
 func tur() -> String:
 	if not _takim_adasi.is_empty() and p.tur == "kartlar":
 		return "takim"
-	return p.tur if p.tur in ["dukkan", "depo", "ada_sonu"] else SUNUCUDAN.get(p._ad, "") if p.tur == "kartlar" else ""
+	return p.tur if p.tur in ["dukkan", "depo", "ada_sonu", "seviye"] else SUNUCUDAN.get(p._ad, "") if p.tur == "kartlar" else ""
+
+
+func sahneli() -> bool:
+	return tur() in Sahneler.TURLER
 
 
 func sifirla() -> void:
+	sahne._buyu = 0
 	_secili = 0
 	_ada_no = ""
 	_zorluk = 0
@@ -51,7 +60,7 @@ func haber(metin: String, sure := 3.5) -> void:
 
 
 func canli() -> bool: # her karede yeniden çizilsin mi
-	return _basilan != "" or not _an.is_empty() or _haber_sure > 0.0 or tur() in ["gunluk", "koleksiyon", "uretim", "adalar", "ada_sonu"]
+	return _basilan != "" or not _an.is_empty() or _haber_sure > 0.0 or tur() in ["gunluk", "koleksiyon", "uretim", "adalar", "ada_sonu", "kazan", "seviye"]
 
 
 func ilerle(delta: float) -> void:
@@ -88,6 +97,8 @@ func cerceve(ic: Rect2, kat: float) -> Rect2: # sayılar üstte görünür kalı
 	if rafli():
 		return raf.cerceve(ic)
 	var bos := Rect2(ic.position + Vector2(8, 116) * kat, ic.size - Vector2(16, 122) * kat)
+	if tur() == "buyu":
+		return sahne.cerceve(bos, kat)
 	var o := minf(bos.size.x / (ALAN.x + 110.0 + 64.0), bos.size.y / (ALAN.y + 84.0))
 	var b := (ALAN + Vector2(110, 84)) * o
 	return Rect2(Vector2(bos.get_center().x - b.x / 2.0, bos.position.y), b)
@@ -119,15 +130,25 @@ func ciz(r: Rect2) -> void:
 		raf.ciz(r)
 		return
 	var o := olcek(r)
-	p.zemin("parcalar/cerceve", r, Vector4(110, 110, 110, 110), o * 0.62)
+	if sahneli():
+		sahne.zemin(r, o)
+		if not p.veri.is_empty():
+			sahne.ciz(r, o)
+		if tur() in ["kazan", "seviye"]:
+			sahne.kenar(r, o)
+	else:
+		p.zemin("parcalar/cerceve", r, Vector4(110, 110, 110, 110), o * 0.62)
 	var t := Rect2(r.get_center().x - 330 * o, r.position.y - 62 * o, 660 * o, 118 * o)
-	p.zemin("parcalar/tomar", t, Vector4(110, 60, 110, 60), t.size.y / 161.0)
-	p.yaz(p.veri.get("baslik", {"dukkan": "Dükkân", "depo": "Depo"}.get(tur(), "")), Rect2(t.position + Vector2(110, 22) * o, Vector2(440, 66) * o), 46 * o)
+	if tur() != "buyu": # kitabın adı kendi sayfasındadır
+		p.zemin("parcalar/tomar", t, Vector4(110, 60, 110, 60), t.size.y / 161.0)
+		p.yaz(p.veri.get("baslik", {"dukkan": "Dükkân", "depo": "Depo"}.get(tur(), "")), Rect2(t.position + Vector2(110, 22) * o, Vector2(440, 66) * o), 46 * o)
 	var k := Rect2(r.end.x - 52 * o, r.position.y - 28 * o, 76 * o, 76 * o)
 	p.sigdir("kapat", _esne("kapat", k))
 	p.alanlar.append([k.grow(8 * o), p.kapat, "kapat"])
 	if p.veri.is_empty():
 		p.yaz("Açılıyor…", govde(r), 34 * o)
+		return
+	if sahneli():
 		return
 	match tur():
 		"dukkan":
@@ -288,6 +309,8 @@ func liste_alani(r: Rect2) -> Rect2:
 	if rafli():
 		return raf.liste_alani(r)
 	var o := olcek(r)
+	if sahneli():
+		return sahne.liste_alani(r, o)
 	var g := govde(r)
 	var ust := 88.0
 	match tur():
@@ -306,6 +329,8 @@ func kart_olcusu(r: Rect2) -> Array: # [sütun, kart boyu, adım]
 	if rafli():
 		return raf.kart_olcusu(r)
 	var o := olcek(r)
+	if sahneli():
+		return sahne.kart_olcusu(o)
 	if tur() in ["dukkan", "depo", "takim"]:
 		return [5, Vector2(236, 262) * o, Vector2(ALAN.x / 5.0, 268) * o]
 	if tur() in ["koleksiyon", "adalar"]:
@@ -316,6 +341,8 @@ func kart_olcusu(r: Rect2) -> Array: # [sütun, kart boyu, adım]
 func kart(c: CanvasItem, r: Rect2, u: Variant, sira: int, alan: Array) -> void:
 	if rafli():
 		raf.raf_ciz(c, r, u, alan)
+	elif sahneli():
+		sahne.kart(c, r, u, alan)
 	elif tur() == "dukkan":
 		_urun(c, r, u, alan)
 	elif tur() == "depo":

@@ -86,7 +86,8 @@ def godot_varlik(dosya):
         on, _, ad = dosya.partition("-")
         klasor = {"paket": "externalized/UnitPacks/buttons/", "ocak": "externalized/IslandForge/",
                   "gun": "externalized/DailyBonus/imgs/", "hazine": "externalized/UnitPacks/",
-                  "pvp": "externalized/popup_elements/popup_pvp/"}.get(on)
+                  "pvp": "externalized/popup_elements/popup_pvp/", "kazan": "externalized/SoulMixer/",
+                  "seviye": "externalized/PopupLevelUp/"}.get(on)
         yol = varlik_yolu(klasor + ad if klasor and ad else ("externalized/RecuadroInfo/" if dosya in DUGME_RESMI else "images_new/") + dosya)
     return send_file(yol) if yol else ("", 404)
 
@@ -109,14 +110,14 @@ def godot_parca(c, p):
 
 @pencere("menu")
 def menu(o):
-    return {"baslik": "Menü", "kart": [
-        kart("Görevler", "v/goal_001.jpg", dugmeler=[dugme("Aç", ac="gorevler")]),
-        kart("Koleksiyonlar", "v/cofre.png", dugmeler=[dugme("Aç", ac="koleksiyonlar")]),
-        kart("Teklifler", "v/paket-gladiators.png", dugmeler=[dugme("Aç", ac="teklifler")]),
-        kart("Birlik takımları", "v/goal_010.jpg", dugmeler=[dugme("Aç", ac="birlikler")]),
-        kart("Dart", "v/caja200.png", dugmeler=[dugme("Aç", ac="dart")]),
-        kart("Günlük ödül", "v/caja200.png", dugmeler=[dugme("Aç", ac="gunluk")]),
-        kart("FPS sayacı", "sure", "Saniyede çizilen kare sayısını köşede gösterir.", dugmeler=[dugme("Aç / Kapat", ac="fps")])]}
+    """Köy ekranında düğmesi olmayan pencereler, oyunun kendi resimleriyle. rozet: alınmayı bekleyen ödül sayısı."""
+    gorev = sum(hedefler.bitti(o.kayit, h) for h in hedefler.etkin(o.kayit, o.harita, o.ayar))
+    parca = sum(bool(koleksiyon.takas(o.kayit, c)) for c in range(1, len(koleksiyon.tablo()) + 1))
+    return {"baslik": "Menü", "duzen": "menu", "kart": [
+        {**kart(ad, f"v/{resim}.jpg", dugmeler=[dugme("Aç", ac=ac)]), "rozet": n} for ad, resim, ac, n in (
+            ("Görevler", "quest_siege", "gorevler", gorev), ("Koleksiyonlar", "quest_treasure", "koleksiyonlar", parca),
+            ("Birlik takımları", "alert_allies", "birlikler", 0), ("Teklifler", "tournament_weekly_gold", "teklifler", 0),
+            ("Dart", "help_dragon_nest", "dart", 0), ("Günlük ödül", "TESORO", "gunluk", 0))]}
 
 
 @pencere("gorevler")

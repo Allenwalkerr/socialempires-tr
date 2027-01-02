@@ -877,6 +877,45 @@
       "pr": null,
       "onay": null,
       "notlar": "'Hasar' yalnız büyü ve patlamanın verdiği zarar için kaldı."
+    },
+    {
+      "id": "GOD-27",
+      "baslik": "Godot: Ruh Kazanı, Büyü Kitabı, Menü ve seviye atlama sahneli pencere oldu",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "onay_bekliyor",
+      "isaret": "✔",
+      "kanit": "godot/betik/sahneler.gd; oyun/sahne.py /godot/parlak, /godot/siluet; oyun/pencereler.py menu, pencereler_koy.py buyuler, pencereler_teklif.py kazan (durum, liste), godot.py seviye_bilgisi. Özgün şekiller 3727, 2673, 1915, 83 resme çevrilip bakıldı. Kazan dokunarak baştan sona denendi (dene kazan): seçme, çıkarma, güçlendirme, karıştırma, hızlandırma, alma. Denetim 1600x1000, 2340x1080, 1280x960, 1280x720, 1920x1200: taşma yok. Android'de görülmedi.",
+      "test": "tests/test_pencereler_teklif.py test_pencereden_secilen_birlik, test_halleri; tests/test_pencereler_koy.py test_buyu_ogrenince_mana_gelir, test_kitaptan_mana, test_menudeki_sayi_bekleyen_oduldur; tests/test_dogal.py test_seviye; tests/test_arayuz_duzeni.py test_ruhun_isigi_ve_golgesi, test_pencere_sahnelerinin_resimleri. 15 bozmanın 15'i yakalandı.",
+      "pr": null,
+      "onay": null,
+      "notlar": "Örnek resimde 17. seviyede mavi kanatlı birlikler var; özgün kod (PopupLevelUp$/preloadUnits) ceil(seviye/10) der: 11-20 demir miğferli, mavi kanatlılar 31-40. Koda uyuldu."
+    },
+    {
+      "id": "GOD-28",
+      "baslik": "36. seviyeden sonra seviye atlayınca gelen 2 mana kayda yazılmıyor; büyünün kaç kez kullanıldığı da sayılmıyor",
+      "sinif": "hata",
+      "onem": "Düşük",
+      "durum": "acik",
+      "isaret": "◐",
+      "kanit": "MagicManager/onLevelUp: iLevel >= START_LEVEL_MANA_REWARD (36) ise iMana += MANA_REWARD_PER_LEVEL (2), komut yollamaz; oyun/komutlar.py rt_level_up mana vermiyor. MagicSpell/get spellLevel iSpellUses'a bakar, use_magic saymıyor.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "SNK-01 ve GOD-16 ile aynı tür. Kayıt ve kural değişikliği olduğu için sahibine sorulacak; pencere bu manayı göstermiyor."
+    },
+    {
+      "id": "GOD-29",
+      "baslik": "Godot savaşında öğrenilen büyü kullanılamıyor",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "acik",
+      "isaret": "✔",
+      "kanit": "godot/betik içinde use_magic yok; Büyü Kitabı büyü öğretir ve mana satar.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "Savaş ekranına büyü kutusu (magicBox) gerekir; G3/G4'ün işi."
     }
   ]
 }

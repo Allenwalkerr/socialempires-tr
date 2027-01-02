@@ -30,6 +30,7 @@ PARCALAR = {
     "cubuk": ("kompuGacha.ProgressBarMC", 2291, 2, None),
     "cubuk_dolu": ("kompuGacha.ProgressBarMC", 2289, 2, None),
     "yesil": ("ButtonGetPrize", 445, 3, None),
+    "gri": ("ButtonGetPrize, basılamazken", 445, 3, None),
     "mavi": ("BotonAzul", 450, 2, None),
     "serit": ("PanelCollection", 251, 2, None),
     "tik": ("StepRewardMC tick", 2626, 2, None),
@@ -63,6 +64,10 @@ def parca_resmi(ad):
             kutu = [int(k[0] * olcek) - 1, int(k[1] * olcek) - 1, int((k[2] - k[0]) * olcek) + 3, int((k[3] - k[1]) * olcek) + 3]
             r = cizim_boya.carpmayi_geri_al(_ciz(c, no, kutu, olcek))
             r = r.crop(r.getbbox())
+            if ad_ == "gri":
+                alfa = r.getchannel("A")
+                r = r.convert("L").convert("RGBA")
+                r.putalpha(alfa)
             if kes:
                 r = r.crop([round(a * b) for a, b in zip(kes, r.size * 2)])
             _sakla(os.path.join(godot.CIZIM_DIR, f"parca-{ad_}.png"), r)
@@ -240,6 +245,43 @@ def _cevreli(r, en_cok=280):
     s.putalpha(alfa.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1)))
     s.alpha_composite(r, (8, 8))
     return s
+
+
+SILUET = (98, 70, 138)  # Ruh Kazanı'nın dumanının koyu moru
+
+
+def _isikli(r, tur, en_cok=420):
+    """Ruh Kazanı: arkasında ışık duran birlik ("parlak") ya da aynı birliğin düz gölgesi ("siluet")."""
+    from PIL import Image, ImageFilter
+    kat = en_cok / max(r.size)
+    r = r.resize((round(r.width * kat), round(r.height * kat)), Image.Resampling.LANCZOS)
+    pay = 36
+    alfa = Image.new("L", (r.width + 2 * pay, r.height + 2 * pay), 0)
+    govde = r.getchannel("A").point(lambda v: 255 if v > 150 else 0)  # gölgesi ışığa karışmaz
+    alfa.paste(govde, (pay, pay))
+    s = Image.new("RGBA", alfa.size, (255, 244, 200) if tur == "parlak" else (176, 120, 232))
+    s.putalpha(alfa.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(11)).point(lambda v: v if tur == "parlak" else v * 3 // 5))
+    if tur == "siluet":
+        r = Image.new("RGBA", r.size, SILUET)
+        r.putalpha(govde.filter(ImageFilter.GaussianBlur(0.8)))
+    s.alpha_composite(r, (pay, pay))
+    return s
+
+
+@app.route("/godot/<any(parlak,siluet):tur>/<int:no>.png")
+def godot_isikli(tur, no):
+    e = next((i for i in get_client_game_config(OYUN_DILI)["items"] if i["id"] == str(no)), None)
+    kaynak = asil(e) if e else None
+    if kaynak is None:
+        return "", 404
+    from PIL import Image
+    yol = os.path.join(godot.CIZIM_DIR, f"{tur}-{no}.png")
+    with _kilit:
+        if not os.path.isfile(yol):
+            with Image.open(kaynak) as d:
+                r = d.convert("RGBA")
+            _sakla(yol, _isikli(r.crop(r.getchannel("A").point(lambda v: 255 if v > 150 else 0).getbbox()), tur))
+    return send_file(yol)
 
 
 @app.route("/godot/cevreli/<ad>.png")
