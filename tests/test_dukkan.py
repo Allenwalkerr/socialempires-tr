@@ -138,13 +138,21 @@ class Dukkan(unittest.TestCase):
         for irk in "ht":
             d = self.kur(irk=irk)
             for k in d["kategori"]:
-                self.assertEqual(sorted(n for r in k["raf"] for n, _ in r["urun"]), sorted(u["no"] for u in d["urun"] if u["kat"] == k["id"]), (irk, k["ad"]))
+                self.assertEqual(sorted(n for r in k["raf"] for n, *_ in r["urun"]), sorted(u["no"] for u in d["urun"] if u["kat"] == k["id"]), (irk, k["ad"]))
         raf = next(k for k in self.kur()["kategori"] if k["id"] == 3)["raf"]
-        self.assertEqual([(r["ad"], r["alt"], [n for n, _ in r["urun"]]) for r in raf if r["aile"]], [
+        self.assertEqual([(r["ad"], r["alt"], [n for n, *_ in r["urun"]]) for r in raf if r["aile"]], [
             ("Kışla", "Yakın dövüş", [38, 39, 40, 136, 390]), ("Okçu Ocağı", "Uzaktan vurur", [41, 42, 43, 137, 391]),
             ("Ahır", "Yakın dövüş", [44, 45, 46, 138, 392]), ("Atölye", "Kuşatma aracı", [48, 49, 50, 51])])
-        self.assertEqual([y for _, y in raf[0]["urun"]], ["Seviye I", "Seviye II", "Seviye III", "Seviye IV", "Seviye V"])
-        self.assertEqual([r["ad"] for r in raf if not r["aile"]], ["Süvari", "Kuşatma Araçları", "Özel"])
+        self.assertEqual([y for _, y, _ in raf[0]["urun"]], ["Seviye I", "Seviye II", "Seviye III", "Seviye IV", "Seviye V"])
+        # upgrades_to'su olmayan ocaklar: süvari 47 ve 370, kuşatma 1293, 215 ve 216, özel 371; 9101-9103 hazır birlik
+        self.assertEqual([(r["ad"], r["ozel"], [n for n, *_ in r["urun"]]) for r in raf if not r["aile"]], [
+            ("Özel Ocaklar", True, [47, 370, 1293]), ("Özel Ocaklar", True, [215, 216, 371]), ("Özel Birlikler", True, [9101, 9102, 9103])])
+        self.assertEqual(raf[4]["urun"][0], [47, "Atlı Okçu Ahırı", "Uzaktan vurur"])
+        yeni = next(k for k in self.kur()["kategori"] if k["id"] == 12)["raf"]
+        tur = {n: alt for r in yeni if r["ozel"] for n, _, alt in r["urun"]}
+        self.assertEqual((tur[1235], tur[1225]), ("Yakın dövüş", "Uzaktan vurur"))  # config attack_range: paladin 3, mızraklı 7
+        trol = next(k for k in self.kur(irk="t")["kategori"] if k["id"] == 3)["raf"]
+        self.assertEqual([[n for n, *_ in r["urun"]] for r in trol if r["ozel"]], [[386, 331, 372, 385]])  # dördü tek rafta
         self.assertTrue(all(len(r["urun"]) <= 5 for r in raf))
 
     def test_bilgi_karti(self):

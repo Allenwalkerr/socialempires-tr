@@ -535,7 +535,7 @@ func _sure_sec(i: int) -> void:
 # --- dükkân: kategoriler üstte, ürünün köydeki hâli kartta, fiyatı düğmede
 
 ## Yeni raflı düzen (dukkan_rafi.gd). Önce yalnız Ordu (3); onaylanınca öteki bölümler de buna geçer.
-const RAFLI := [3]
+static var RAFLI := [3]
 
 func rafli() -> bool:
 	return tur() == "dukkan" and not p.veri.is_empty() and RAFLI.has(int(p.veri.kategori[p.kategori].id))

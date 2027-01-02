@@ -199,17 +199,20 @@ func raf_ciz(c: CanvasItem, r: Rect2, raf: Dictionary, alan: Array) -> void:
 	_gecis(c, Rect2(tahta.position, Vector2(tahta.size.x, 14 * o)), Color8(0xe2, 0x9c, 0x58), Color8(0xc2, 0x7a, 0x3c))
 	_gecis(c, Rect2(tahta.position + Vector2(0, 14 * o), tahta.size - Vector2(0, 14 * o)), Color8(0xa8, 0x62, 0x2e), Color8(0x74, 0x3d, 0x18))
 	c.draw_rect(Rect2(tahta.position, Vector2(tahta.size.x, maxf(1.0, 2 * o))), Color(1, 0.88, 0.65, 0.6))
+	if raf.ozel: # özel raf altın kenarlı
+		for y: float in [0.0, RAF_BOY - 6.0]:
+			_gecis(c, Rect2(tahta.position + Vector2(0, y * o), Vector2(tahta.size.x, 6 * o)), Color8(0xff, 0xe0, 0x7a), Color8(0xc8, 0x86, 0x1c))
 	var yazi_ := Color(1, 1, 1, 0.45) if sonuk else Color.WHITE
 	var iki: bool = p.yazi.get_string_size(raf.ad, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(28 * o)).x > 138 * o
-	p.yaz(raf.ad, Rect2(r.position + Vector2(8, 92 if iki else 126) * o, Vector2(138, 76 if iki else 40) * o), 28 * o, BEYAZ * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 2 if iki else 1, c)
+	p.yaz(raf.ad, Rect2(r.position + Vector2(8, 92 if iki else 126) * o, Vector2(138, 76 if iki else 40) * o), 28 * o, (SARI if raf.ozel else BEYAZ) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 2 if iki else 1, c)
 	p.yaz(raf.alt, Rect2(r.position + Vector2(8, 164 if iki else 158) * o, Vector2(138, 32) * o), 20 * o, Color(1, 0.9, 0.72, 0.85) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
-	var n := maxi(4, raf.urun.size())
+	var n := maxi(3 if raf.ozel else 4, raf.urun.size())
 	var en := (LISTE.size.x - ILK_X - 20.0) / n
 	for i in raf.urun.size():
-		_urun(c, Rect2(r.position + Vector2(ILK_X + i * en, 0) * o, Vector2(en, SATIR) * o), urunler[int(raf.urun[i][0])], raf.urun[i][1], alan)
+		_urun(c, Rect2(r.position + Vector2(ILK_X + i * en, 0) * o, Vector2(en, SATIR) * o), urunler[int(raf.urun[i][0])], raf.urun[i], raf.ozel, alan)
 
 
-func _urun(c: CanvasItem, r: Rect2, u: Dictionary, soz: String, alan: Array) -> void:
+func _urun(c: CanvasItem, r: Rect2, u: Dictionary, sira: Array, ozel: bool, alan: Array) -> void:
 	var o := _o
 	var no := int(u.no)
 	var bu := no == secili
@@ -221,7 +224,7 @@ func _urun(c: CanvasItem, r: Rect2, u: Dictionary, soz: String, alan: Array) -> 
 	var b := e.size.x / r.size.x # esneyince tabanı rafta kalır
 	var taban := r.position.y + (RAF_Y + 7.0) * o
 	var en := r.size.x
-	var yapi := Rect2(e.position.x + 4 * o, taban - 232 * o * b, en * (0.82 if asker else 0.9) * b, 232 * o * b)
+	var yapi := Rect2(e.position.x + 4 * o, taban - 232 * o * b, en * (0.66 if ozel and asker else 0.82 if asker else 0.9) * b, 232 * o * b)
 	_yer[no] = Rect2(r.position + p._ic.position + Vector2(0, 50 * o), Vector2(en, (RAF_Y + RAF_BOY - 50) * o))
 	var isik := Rect2(Vector2(yapi.get_center().x, taban - 105 * o) - Vector2(190, 170) * o, Vector2(380, 340) * o)
 	c.draw_texture_rect(_isik, isik, false, Color(1, 1, 1, 0.95 if bu else 0.0 if secili else 0.28))
@@ -229,7 +232,8 @@ func _urun(c: CanvasItem, r: Rect2, u: Dictionary, soz: String, alan: Array) -> 
 	yapi_renk.a = 1.0
 	var boy := _dur(c, "asil/%d" % no, yapi, yapi_renk)
 	if asker:
-		_dur(c, "asil/%d" % asker, Rect2(e.end.x - en * 0.34 * b, taban - 116 * o * b, en * 0.33 * b, 120 * o * b), yapi_renk)
+		var a := Vector2(0.45, 176) if ozel else Vector2(0.33, 120) # özel ocakta asıl merak edilen askeridir: büyük ve önde
+		_dur(c, "asil/%d" % asker, Rect2(e.end.x - en * (a.x + 0.01) * b, taban - (a.y - 4) * o * b, en * a.x * b, a.y * o * b), yapi_renk)
 	if u.kilit:
 		p.sigdir("parcalar/kilit", Rect2(Vector2(yapi.get_center().x - 26 * o, taban - boy / 2.0 - 32 * o), Vector2(52, 64) * o), renk, c)
 	# rafın önü: seviye ve fiyat
@@ -237,8 +241,14 @@ func _urun(c: CanvasItem, r: Rect2, u: Dictionary, soz: String, alan: Array) -> 
 	var fw := p.yazi.get_string_size(fiyat, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(24 * o)).x + 72 * o
 	var on := r.position.y + (RAF_Y + 6) * o
 	var sen := en - fw - 14 * o
+	var soz: String = sira[1]
+	var soz_renk := SARI if bu else Color(1.0, 0.95, 0.82, 0.5 if secili else 1.0)
+	if sira[2] != "": # adı ve altında nasıl dövüştüğü
+		p.yaz(soz, Rect2(r.position.x + 6 * o, on - 4 * o, sen, 34 * o), 28 * o, soz_renk, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+		p.yaz(sira[2], Rect2(r.position.x + 6 * o, on + 23 * o, sen, 25 * o), 20 * o, soz_renk * Color(1, 0.93, 0.8, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+		soz = ""
 	var uzun: bool = p.yazi.get_string_size(soz, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(25 * o)).x > sen * 1.3
-	p.yaz(soz, Rect2(r.position.x + 6 * o, on + 2 * o, sen, 44 * o), (19 if uzun else 25) * o, SARI if bu else Color(1.0, 0.95, 0.82, 0.5 if secili else 1.0), HORIZONTAL_ALIGNMENT_CENTER, 2 if uzun else 1, c)
+	p.yaz(soz, Rect2(r.position.x + 6 * o, on + 2 * o, sen, 44 * o), (19 if uzun else 25) * o, soz_renk, HORIZONTAL_ALIGNMENT_CENTER, 2 if uzun else 1, c)
 	var t := Rect2(r.end.x - fw - 2 * o, on + 2 * o, fw, 44 * o)
 	_etiket(c, t, (Color8(0xff, 0xd9, 0x3c) if bu else Color8(0xff, 0xf4, 0xd8)) * renk)
 	p.sigdir(u.tur, Rect2(t.position + Vector2(20, 8) * o, Vector2(36, 28) * o), renk, c)

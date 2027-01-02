@@ -246,6 +246,15 @@ func _ready() -> void:
 		await _bas(orta.call("u371"))
 		await get_tree().create_timer(1.3).timeout
 		await _foto(A[1] + "k371.png")
+		if OS.get_environment("SE_YENI") != "": # onaydan önce öteki bölümde görünüş: SE_YENI=5
+			Duzen.RAFLI.append(int(q.veri.kategori[5].id))
+			_dokun(q, "kat5")
+			for i in 4:
+				await get_tree().create_timer(4.0).timeout
+				await _foto(A[1] + "y%d.png" % i)
+				q._kay = minf(q._en_cok(), (i + 1) * 2 * q.duzen.raf.SATIR * q.duzen.raf._o)
+				q.tazele()
+			return get_tree().quit()
 		q._kay = 0.0
 		q.duzen.raf.kapat()
 		await get_tree().create_timer(0.3).timeout

@@ -150,21 +150,23 @@ def kart(b, onceki, harita, binalar, yazi):
             "aciklama": yazi(ACIKLAMA[int(b["id"])]) if int(b["id"]) in ACIKLAMA else ""}
 
 
+OZELLI = (3, 12)  # özel ocakları ayrı raflarda duran bölümler: Ordu, Yeni
 RAF_BOYU = 5  # ailesi olmayanlardan bir rafa en çok bu kadar
 ROMA = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII")
 
 
 def _tur_sozu(b, binalar):
-    """Rafın alt yazısı: ailenin askeri nasıl dövüşür."""
+    """Rafın alt yazısı: ailenin askeri nasıl dövüşür. Menzili 2-3 olanlar iri ya da uzun silahlı yakın dövüşçüdür."""
     u = b if b["type"] == "u" else binalar.get(str(b.get("trains")))
     if u is None or not _tam(u["attack"]):
         return ""
-    return "Kuşatma aracı" if u["subcat_functional"] == KUSATMA_BIRLIGI else "Uzaktan vurur" if _tam(u["attack_range"]) > 1 else "Yakın dövüş"
+    return "Kuşatma aracı" if u["subcat_functional"] == KUSATMA_BIRLIGI else "Uzaktan vurur" if _tam(u["attack_range"]) > 3 else "Yakın dövüş"
 
 
 def raflar(nolar, kategori, binalar):
-    """Bir kategorinin rafları: [{ad, alt, urun: [[no, rafın önündeki yazı]], aile}]. Aile yükseltme zinciridir (upgrades_to); kalanlar alt
-    kategorisine göre, seviye sırasıyla."""
+    """Bir kategorinin rafları: [{ad, alt, urun: [[no, rafın önündeki yazı, altındaki küçük yazı]], aile, ozel}]. Aile yükseltme zinciridir
+    (upgrades_to). Ailesi olmayan ocaklar "Özel Ocaklar", hazır satılan birlikler "Özel Birlikler" raflarındadır; kalanlar alt kategorisine
+    göre. Hepsi türüne, sonra seviyesine göre sıralanır."""
     satilan = set(nolar)
     sonraki = {n: _tam(binalar[str(n)].get("upgrades_to")) for n in nolar}
     hedef = {s for s in sonraki.values() if s in satilan}
@@ -187,11 +189,20 @@ def raflar(nolar, kategori, binalar):
     for z in sorted(aileler, key=lambda z: (altinin(z[0]), _tam(binalar[str(z[0])]["min_level"]))):
         kok = {re.sub(r"\s+([IVX]+|\d+)$", "", binalar[str(n)]["name"]) for n in z}
         ayni = len(kok) == 1
-        L.append({"ad": kok.pop() if ayni else kategori["sub"][altinin(z[0])]["name"], "alt": _tur_sozu(binalar[str(z[0])], binalar), "aile": True,
-                  "urun": [[n, f"Seviye {ROMA[i]}" if ayni else binalar[str(n)]["name"]] for i, n in enumerate(z)]})
+        L.append({"ad": kok.pop() if ayni else kategori["sub"][altinin(z[0])]["name"], "alt": _tur_sozu(binalar[str(z[0])], binalar), "aile": True, "ozel": False,
+                  "urun": [[n, f"Seviye {ROMA[i]}" if ayni else binalar[str(n)]["name"], ""] for i, n in enumerate(z)]})
+    def sirali(nolar):
+        return sorted(nolar, key=lambda n: (altinin(n), _tam(binalar[str(n)]["min_level"]), n))
+    if int(kategori["id"]) in OZELLI:
+        for ad, L2 in (("Özel Ocaklar", [n for n in kalan if binalar[str(n)]["type"] == "b" and _tam(binalar[str(n)].get("trains"))]),
+                       ("Özel Birlikler", [n for n in kalan if binalar[str(n)]["type"] == "u"])):
+            kalan.difference_update(L2)
+            boy = 4 if len(L2) == 4 else 3  # dört taneyse tek rafta; yoksa üçer üçer
+            L += [{"ad": ad, "alt": "", "aile": False, "ozel": True, "urun": [[n, binalar[str(n)]["name"], _tur_sozu(binalar[str(n)], binalar)]
+                                                                              for n in sirali(L2)[j:j + boy]]} for j in range(0, len(L2), boy)]
     for i, a in enumerate(kategori["sub"]):
         tek = sorted((n for n in kalan if altinin(n) == i), key=lambda n: (_tam(binalar[str(n)]["min_level"]), n))
-        L += [{"ad": a["name"], "alt": "", "aile": False, "urun": [[n, binalar[str(n)]["name"]] for n in tek[j:j + RAF_BOYU]]}
+        L += [{"ad": a["name"], "alt": "", "aile": False, "ozel": False, "urun": [[n, binalar[str(n)]["name"], ""] for n in tek[j:j + RAF_BOYU]]}
               for j in range(0, len(tek), RAF_BOYU)]
     return L
 
@@ -232,7 +243,7 @@ def dukkan(kayit, harita_no, ayar):
         L = [u["no"] for _, u in urun if u["kat"] == kat]
         return SIMGE[kat] if SIMGE.get(kat) in L else L[0] if L else 0
     raf = {int(k["id"]): raflar([u["no"] for _, u in urun if u["kat"] == int(k["id"])], k, binalar) for k in kategoriler}
-    onceki = {n: r["urun"][i - 1][0] if i else 0 for L in raf.values() for r in L if r["aile"] for i, (n, _) in enumerate(r["urun"])}
+    onceki = {n: r["urun"][i - 1][0] if i else 0 for L in raf.values() for r in L if r["aile"] for i, (n, *_) in enumerate(r["urun"])}
     for _, u in urun:
         u["kart"] = kart(binalar[str(u["no"])], binalar.get(str(onceki.get(u["no"], 0))), harita, binalar, metin.__getitem__)
     return {"kategori": [{"id": int(k["id"]), "ad": k["name"], "simge": simge(int(k["id"])), "raf": raf[int(k["id"])], "alt": [[int(a["id"]), a["name"]] for a in k["sub"]]} for k in kategoriler],

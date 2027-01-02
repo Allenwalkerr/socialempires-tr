@@ -820,7 +820,7 @@
       "onem": "Orta",
       "durum": "onay_bekliyor",
       "isaret": "✔",
-      "kanit": "godot/betik/dukkan_rafi.gd; oyun/dukkan.py raflar (upgrades_to zinciri) ve kart (InfoButtonOver/updateInfo @4160-4281: can, hasar, vuruş arası, hız, menzil, nüfus; eğitim bedeli komutlar.egitim_bedeli). Masaüstü Godot'ta 1600x1000 ve 2000x900'de dokunarak denendi: kart açma, başka yapıya geçme, boşa dokununca kapanma, kilitli, kaydırma, 'Al' ile yerleştirme. Trol köyünde ve Android'de ekranı görülmedi.",
+      "kanit": "godot/betik/dukkan_rafi.gd; oyun/dukkan.py raflar (upgrades_to zinciri) ve kart (InfoButtonOver/updateInfo @4160-4281: can, hasar, vuruş arası, hız, menzil, nüfus; eğitim bedeli komutlar.egitim_bedeli). Özel ocaklar ve hazır birlikler ayrı raflarda. Masaüstü Godot'ta 1600x1000 ve 2000x900'de dokunarak denendi: kart açma, başka yapıya geçme, boşa dokununca kapanma, kilitli, kaydırma, 'Al' ile yerleştirme. Trol köyünde ve Android'de ekranı görülmedi.",
       "test": "tests/test_dukkan.py (test_raflar, test_bilgi_karti, test_kart_bedeli_egitimin_aldigidir); 7 bozmanın 7'si yakalandı. Çizim ve dokunma ekran görüntüsüyle denetlendi.",
       "pr": null,
       "onay": null,
