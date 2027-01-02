@@ -60,6 +60,8 @@ def olaylar(cmd, a, binalar):
     if cmd == "pop_queue_unit":  # [kuyruk, x, y, bina]
         birim = _tam(binalar.get(str(al(3)), {}).get("trains"))
         return [("egit", {"no": birim, "islev": islev(birim), "bina": _tam(al(3))}, 1)]
+    if cmd == "push_queue_unit" and _tam(al(2)) == 1529:  # PopupSoulMixer/onBtnMix: SIG_UNIT_MIXED
+        return [("karistir", {}, 1)]
     if cmd == "collect_new":
         return [("topla", {"no": _tam(al(3)), "islev": islev(al(3))}, 1)]
     if cmd == "push_unit":  # [x, y, birim, bina_x, bina_y, kasaba]; bina eklenir: komut_olaylari

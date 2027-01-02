@@ -10,7 +10,7 @@ import random
 import time
 
 from oyun import dukkan
-from oyun.config import teklif_pencereleri
+from oyun.config import get_item_from_id, teklif_pencereleri
 from oyun.ekonomi import timestamp_now
 from oyun.komutlar import (ADA_DAVET_MALZEMESI, ADA_VIRAL_TEKLIFI, COLLECT_MINUTES, _ada_miktari, ada_paket_bedeli, egitim_suresi, kuyruklar, paket_bedeli)
 from oyun.pencereler import dugme, kart, pencere
@@ -93,16 +93,22 @@ def _kazan(o, guc):
     return e, icinde, kazan_sonucu(o.ayar["items"], icinde, guc, o.ayar["globals"]["SOUL_MIXER_POWERUPS_LEVELS"], zar.uniform)
 
 
+def _ruh_suresi(no):
+    """Komutların kullandığı süre: o.esya istemcinin config'idir, orada süre zaten zaman ölçeğine bölünmüştür."""
+    return egitim_suresi(get_item_from_id(int(no)), True)
+
+
 def _guc_bedeli(o, guc):
     L = o.ayar["globals"]["SOUL_MIXER_POWERUPS_LEVELS"]
     return sum(_say(L[min(i, len(L) - 1)]["cash_cost"]) for i in range(guc))
 
 
 def _adaylar(o):
-    """PopupGenericUnitSelector/getArmy: köydeki, karışabilen (breeding_order > 0) birlikler, türüne göre: [no, ad, kaç tane]."""
+    """PopupGenericUnitSelector/getArmy: köydeki, karışabilen (breeding_order > 0) birlikler, türüne göre: [no, ad, kaç tane, kilitli mi (checkLegacy)]."""
     sayi = collections.Counter(int(e[0]) for e in o.harita["items"])
     guc = {no: _say(b.get("breeding_order")) for no in sayi if (b := o.binalar.get(str(no))) and b["type"] == "u"}
-    return [[no, o.esya(no)["name"], sayi[no]] for no in sorted((n for n, g in guc.items() if g > 0), key=lambda n: (guc[n], n))]
+    genc = _say(o.harita.get("level")) < ESKI_SEVIYE
+    return [[no, o.esya(no)["name"], sayi[no], genc and no in ESKI_EJDERHA] for no in sorted((n for n, g in guc.items() if g > 0), key=lambda n: (guc[n], n))]
 
 
 @pencere("kazan")
@@ -114,14 +120,17 @@ def kazan(o):
     guc = min(20, max(0, o.deger[2])) if len(o.deger) > 2 else 0
     e, icinde, sonuc = _kazan(o, guc)
     if e is None:
-        return {**ortak, "metin": f"Önce kazanı kurmalısın. Dükkânda {b['min_level']}. seviyede açılır."}
+        alt = _say(o.ayar["globals"]["SOUL_MIXER_MIN_LEVEL"])
+        depoda = _say(((o.ps.get("gifts") or []) + [0] * (KAZAN + 1))[KAZAN]) > 0
+        return {**ortak, "kucuk": [f"asil/{KAZAN}", "Kazanın depoda. Köyüne kurunca çalışır." if depoda else f"{alt}. seviyede köyüne bedava gelir."
+                                   if _say(o.harita.get("level")) < alt else "Köyünde boş yer açınca bedava gelir."]}
     yer = f"{e[1]},{e[2]}"
     ortak.update(yer=[int(e[1]), int(e[2])], icinde=[[i, o.esya(i)["name"]] for i in icinde])
     qid = str((e[7] if len(e) > 7 and isinstance(e[7], dict) else {}).get("bq"))
     kuyruk = kuyruklar(o.kayit).get(qid)
     if kuyruk:
         b = o.esya(kuyruk["unit"])
-        sure = egitim_suresi(b, True)
+        sure = _ruh_suresi(kuyruk["unit"])
         bitis = _say(kuyruk.get("ts")) + sure
         kalan = bitis - timestamp_now()
         if kalan > 0:
@@ -135,16 +144,17 @@ def kazan(o):
     if sonuc is None:
         ortak["liste"] = _adaylar(o) if len(icinde) < 2 else []
         kilitli = len(icinde) > 1
-        metin = f"Bu ejderha {ESKI_SEVIYE}. seviyede karışır." if kilitli else "İki birlik seç, ruhlarından yenisi doğsun." if icinde or ortak["liste"] else \
-            "Köyünde karışacak birlik yok. Ocaklarda birlik eğit."
+        if not icinde and not ortak["liste"]:  # tek cümlelik iş: resimli küçük pencere
+            return {**ortak, "durum": "sec", "kucuk": [f"asil/{KAZAN}", "Kazana iki birlik gerekir. Önce ocaklarda birlik eğit."]}
+        metin = f"Bu ejderha {ESKI_SEVIYE}. seviyede karışır." if kilitli else "İki birlik seç, ruhlarından yenisi doğsun."
         return {**ortak, "durum": "kilitli" if kilitli else "sec", "metin": metin}
     b, bedel = o.esya(sonuc), _guc_bedeli(o, guc)
-    sure = egitim_suresi(b, True)
+    sure = _ruh_suresi(sonuc)
     saat, dk = divmod(math.ceil(sure / 60), 60)
     sure = f"{saat} saat {dk} dakikada" if saat and dk else f"{saat} saatte" if saat else f"{dk} dakikada"
     engel = dukkan.engel(b, o.harita, o.binalar, o.ayar, lambda ad: ad, (0, 10 ** 6))
     ek = _guc_bedeli(o, guc + 1) - bedel
-    return {**ortak, "durum": "hazir", "sonuc": int(sonuc), "metin": "Güçlendirirsen daha iyi birlik çıkar." if not engel else
+    return {**ortak, "durum": "hazir", "sonuc": int(sonuc), "metin": (f"{guc} kez güçlendi. Birlik değişirse güçlendirme silinir." if guc else "Güçlendirirsen daha iyi birlik çıkar.") if not engel else
             "Bu birlikten daha fazla alamazsın.", "kart": [
         kart(b["name"], _resim(b), f"Can {b['life']}, saldırı {b['attack']}. {sure} çıkar.", dugmeler=[
             dugme("Karıştır", [_is("karistir", guc, int(e[1]), int(e[2]))], ("c", bedel) if bedel else (), acik=not engel),

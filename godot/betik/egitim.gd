@@ -121,6 +121,11 @@ func _durumu() -> String:
 	var kalan: float = yapi.hazir - koy.simdi()
 	if yapi.mesgul == 2:
 		return "Yapımı sürüyor"
+	var karisan: Dictionary = koy.veri.get("karisan", {})
+	var yeri := "%d,%d" % [yapi.tx, yapi.ty]
+	if karisan.has(yeri):
+		var ruh: float = karisan[yeri] - koy.simdi()
+		return "Ruhlar karışıyor: %s" % sure_yaz(ruh) if ruh > 0.0 else "Yeni birlik hazır, dokun ve al"
 	if yapi.egitim != null:
 		return "%d asker sırada" % int(yapi.egitim.adet) if int(yapi.egitim.adet) > 0 else ""
 	if kalan > 0.0:

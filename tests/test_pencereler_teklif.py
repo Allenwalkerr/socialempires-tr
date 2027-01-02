@@ -2,16 +2,19 @@
 1.4.07 istemcisinin bayt kodu (belge dizelerinde adı geçen işlevler) ve config'tir; ana değişmez: düğmede yazan bedel kayıttan düşer."""
 
 import json
+import math
 import time
 import unittest
 from unittest import mock
 
 from test_pencereler_koy import PencereTemel
 
-from oyun import godot, komutlar, pencereler_teklif as pt
+from oyun import godot, hedefler, komutlar, pencereler_teklif as pt
+from oyun.config import get_item_from_id
 from oyun.ekonomi import timestamp_now
 from oyun.pencereler import Ortam
 from oyun.sunucu import app
+from oyun.zaman import zaman_olcegi
 
 GUN = 86400
 
@@ -131,6 +134,56 @@ class Kazan(TeklifTemel):
         self.harita["items"] = [e for e in self.harita["items"] if e[0] != 1529]
         v = self.ac("kazan", 60, 60)
         self.assertEqual((v["durum"], v["kart"], v["liste"]), ("yok", [], []))
+
+    def test_sure_ve_hizlandirma_sunucununkiyle_ayni(self):
+        """Süre ve "Hemen"in bedeli: kuyruğun kendisi (sm_training_time / zaman ölçeği), başlamış her saat bir nakit (GOD-31)."""
+        self.koy(515, 569)
+        self.bas(self.dugmesi("kazan", "Karıştır", 60, 60)[0])
+        k = next(iter(self.ps["barracksQueues"].values()))
+        sure = int(float(get_item_from_id(int(k["unit"]))["sm_training_time"]) / zaman_olcegi())
+        v = self.ac("kazan", 60, 60)["kart"][0]
+        self.assertEqual(v["sure"], k["ts"] + sure)
+        self.assertEqual(godot.koy_bilgisi(self.kayit)["karisan"], {"60,60": k["ts"] + sure})
+        nakit = self.var("c")
+        self.bas(v["dugme"][0])
+        self.assertEqual(nakit - self.var("c"), v["dugme"][0]["bedel"][1])
+        self.assertEqual(nakit - self.var("c"), math.ceil(sure / 3600))
+
+    def test_bedava_kazan(self):
+        """IsoEngine/checkSoulMixer: SOUL_MIXER_MIN_LEVEL (8); haritada ya da depoda varsa verilmez."""
+        self.koy()
+        kazan = lambda: godot.koy_bilgisi(self.kayit)["kazan"]  # noqa: E731
+        self.harita["level"] = 8
+        self.assertEqual(kazan(), [])
+        self.harita["items"] = [e for e in self.harita["items"] if e[0] != 1529]
+        self.assertEqual(kazan(), [1529, 59, 59])
+        self.assertIn("1529", godot.koy_bilgisi(self.kayit)["gerekli"])
+        self.assertIn("boş yer", self.ac("kazan")["kucuk"][1])
+        self.harita["level"] = 7
+        self.assertEqual(kazan(), [])
+        self.assertIn("8. seviyede", self.ac("kazan")["kucuk"][1])
+        self.harita["level"] = 8
+        self.ps["gifts"] = [0] * 1529 + [1]
+        self.assertEqual(kazan(), [])
+        self.assertIn("depoda", self.ac("kazan")["kucuk"][1])
+
+    def test_kazan_ne_zaman_kucuk_pencere(self):
+        self.koy()
+        self.harita["items"] = [e for e in self.harita["items"] if e[0] == 1529] + [[2048, 1, 1, 0, 0, 0]]
+        self.harita["level"] = 19
+        v = self.ac("kazan", 60, 60)
+        self.assertEqual(([a[3] for a in v["liste"]], "kucuk" in v), ([True], False))  # checkLegacy: 20'den önce kilitli görünür
+        self.harita["level"] = 20
+        self.assertEqual([a[3] for a in self.ac("kazan", 60, 60)["liste"]], [False])
+        self.harita["items"].pop()
+        self.assertIn("ocaklarda", self.ac("kazan", 60, 60)["kucuk"][1])
+
+    def test_karistirmak_gorevi_sayar(self):
+        """PopupSoulMixer/onBtnMix @124: SIG_UNIT_MIXED -> GoalSoulMixerGet/onMix."""
+        o = hedefler.olaylar("push_queue_unit", [60, 60, 1529, 574, 1, 0], {})
+        self.assertEqual(o, [("karistir", {}, 1)])
+        self.assertTrue(hedefler.sayar("soulmixer_mix_unit", {}, o[0][0], o[0][1]))
+        self.assertEqual(hedefler.olaylar("push_queue_unit", [60, 60, 47, 510, 1, 1], {}), [])
 
     def test_pencereyi_acip_kapamak_sonucu_degistirmez(self):
         self.koy(511, 512)

@@ -87,7 +87,8 @@ def godot_varlik(dosya):
         klasor = {"paket": "externalized/UnitPacks/buttons/", "ocak": "externalized/IslandForge/",
                   "gun": "externalized/DailyBonus/imgs/", "hazine": "externalized/UnitPacks/",
                   "pvp": "externalized/popup_elements/popup_pvp/", "kazan": "externalized/SoulMixer/",
-                  "seviye": "externalized/PopupLevelUp/"}.get(on)
+                  "seviye": "externalized/PopupLevelUp/",
+                  "yardim": "externalized/popup_elements/popup_help_soul_mixer/"}.get(on)
         yol = varlik_yolu(klasor + ad if klasor and ad else ("externalized/RecuadroInfo/" if dosya in DUGME_RESMI else "images_new/") + dosya)
     return send_file(yol) if yol else ("", 404)
 

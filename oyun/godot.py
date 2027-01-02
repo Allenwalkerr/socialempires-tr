@@ -13,12 +13,12 @@ import threading
 from flask import request, send_file, send_from_directory
 
 from oyun import dogal, dukkan, gunluk_odul, hedefler, koleksiyon, savas
-from oyun.config import en_yuksek_seviye, get_client_game_config, seviye_araligi
+from oyun.config import en_yuksek_seviye, get_client_game_config, get_item_from_id, seviye_araligi
 from oyun.ekonomi import timestamp_now
 from oyun.istemci import _oturumdaki_kayit, kaynak_bayraklari, kaynak_yenilendi
 from oyun.kayit import neighbors, save_lock, save_session
 from oyun.kaynaklar import ISTEMCI_YOLU
-from oyun.komutlar import Arg, add_collectable, command, yer_bildir
+from oyun.komutlar import RUH_KARISTIRICI, Arg, add_collectable, command, egitim_suresi, seviye_manasi, yer_bildir
 from oyun.oyuncu import giris_gunu_say
 from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import INDIRILEN_DIR, varlik_yolu
@@ -254,10 +254,11 @@ def koy_bilgisi(kayit, harita_no=0):
              *_hal(e, binalar.get(str(e[0])), sosyal, simdi, degiskenler, int(harita.get("skin") or 0)), mesgul(e, kuyruklar),
              dukkan.egitim(e, binalar.get(str(e[0])), harita, kuyruklar, binalar), dukkan._icindekiler(e),
              dukkan.girebilenler(binalar.get(str(e[0])), dukkan._icindekiler(e), birimler)] for e in harita["items"]]
+    kazan = bedava_kazan(kayit, harita, ayar)
     arazi = str(ARAZI + int(harita.get("skin") or 0))
     metinler = {int(m["id"]): m["text"] for m in ayar["localization_strings"]}
     saldiri = savas.saldiri_bilgisi(harita, metinler)
-    koyde = {str(e[0]) for e in esya} | {arazi}
+    koyde = {str(e[0]) for e in esya} | {arazi} | {str(n) for n in kazan[:1]}
     gerekli = koyde | {str(i) for e in esya for i in e[10]} | {str(i) for i in saldiri["tum"]} \
         | {str(n) for n in dogal.YENILENEN} | {str(dukkan.BINICI[n]) for n in {int(e[0]) for e in esya} & set(dukkan.BINICI)}
     tanim = {kimlik: tanim_satiri(binalar[kimlik], binalar) for kimlik in gerekli & set(binalar)}
@@ -265,10 +266,26 @@ def koy_bilgisi(kayit, harita_no=0):
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
             "depo": sum(max(0, int(a or 0)) for a in (kayit.get("privateState") or {}).get("gifts") or []), "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
             "savas": saldiri, "binici": dukkan.BINICI, "arazi_bedeli": arazi_bedeli(kayit, harita, ayar), "asama": seviye_bilgisi(harita, ayar),
-            "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "degisken": sorted(degiskenler), "pencereli": _pencereli(koyde, binalar), "gerekli": sorted(koyde & set(tanim)),
+            "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "degisken": sorted(degiskenler), "pencereli": _pencereli(koyde, binalar), "kazan": kazan, "karisan": {f"{e[1]},{e[2]}": n for e in harita["items"] if (n := kazan_bitisi(e, kuyruklar))}, "gerekli": sorted(koyde & set(tanim)),
             "kuyruk_no": max([int(k) for k in kuyruklar or {} if str(k).isdigit()], default=0),
             "nufus": dukkan.nufus(harita, kuyruklar, binalar), "azami_nufus": dukkan.EN_COK_NUFUS,
             "yazi": {k: " ".join(metinler[n].split()) for k, n in YAZILAR.items()}}
+
+
+def bedava_kazan(kayit, harita, ayar):
+    """IsoEngine/checkSoulMixer: seviyesi yeten, köyünde ve deposunda Ruh Kazanı olmayan oyuncuya bir tane bedava kurulur (59, 59 çevresi).
+    Yerini Godot bulur ve istemcinin komutunu yollar: buy [1529, x, y, 0, kasaba, 1, 1, "b"]. [no, x, y] ya da []."""
+    depo = (kayit.get("privateState") or {}).get("gifts") or []
+    if int(harita.get("level") or 1) < int(ayar["globals"]["SOUL_MIXER_MIN_LEVEL"]) or any(int(e[0]) == RUH_KARISTIRICI for e in harita["items"]) \
+            or len(depo) > RUH_KARISTIRICI and int(depo[RUH_KARISTIRICI] or 0) > 0:
+        return []
+    return [RUH_KARISTIRICI, 59, 59]
+
+
+def kazan_bitisi(e, kuyruklar):
+    """Kazanda karışan birliğin hazır olacağı an; karışan yoksa 0."""
+    k = dukkan.kuyrugu(e, kuyruklar) if int(e[0]) == RUH_KARISTIRICI else None
+    return int(k["ts"]) + egitim_suresi(get_item_from_id(int(k["unit"])), True) if k and int(k.get("amount") or 0) > 0 else 0
 
 
 def _pencereli(nolar, binalar):
@@ -288,13 +305,13 @@ def arazi_bedeli(kayit, harita, ayar):
 
 
 def seviye_bilgisi(harita, ayar):
-    """PlayerStatus/checkForLevelUp: [alt eşik, sonraki eşik, sonraki seviyenin ödülünün türü, miktarı, adı, açılan yapılar]; son seviyede
+    """PlayerStatus/checkForLevelUp: [alt eşik, sonraki eşik, sonraki seviyenin ödülünün türü, miktarı, adı, açılan yapılar, mana]; son seviyede
     ödül yoktur. Yapılar PopupLevelUp/_getUnlockedBuildings'teki gibi süzülür; ırk, oyuncununkidir (istemci hep insanınkini gösterir)."""
     sv = int(harita.get("level") or 1)
     o = ayar["levels"][sv] if sv < en_yuksek_seviye() else {}
     return [*seviye_araligi(sv), o.get("reward_type") or "", int(o.get("reward_amount") or 0), o.get("name") or "",
             [[int(i["id"]), i["name"]] for i in ayar["items"] if i["type"] == "b" and i["race"] == harita.get("race", "h") and int(i.get("in_store") or 0) > 0
-             and int(i.get("min_level") or 0) == sv + 1] if o else []]
+             and int(i.get("min_level") or 0) == sv + 1] if o else [], seviye_manasi(sv + 1) if o else 0]
 
 
 def _hal(esya, bina, sosyal, simdi, degiskenler, tema=0):
@@ -445,4 +462,4 @@ def godot_komut():
     with save_lock:
         olanlar = _olaylari_isle(uid, kayit, veri)
         koy = koy_bilgisi(kayit)
-        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "depo", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi", "arazi_bedeli", "asama", "pencereli")}}
+        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "depo", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi", "arazi_bedeli", "asama", "pencereli", "kazan", "karisan")}}

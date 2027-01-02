@@ -50,6 +50,7 @@ var grup: Array[Birlik] = [] # birlikte yürütülen askerler; secili ilkidir
 var _son_dokunus := 0
 var _yakalama := 0.0
 var _onceki: Figur # üretim penceresi açılmış olan: ikinci dokunuşta yapı seçilir
+var _kazan_geliyor := false
 var _seviye_bekliyor := false
 var _kare := 0
 var _fps_zamani := 0.0
@@ -141,6 +142,30 @@ func yukle() -> void:
 	savas.saldirilari_baslat()
 	if v.gunluk_odul:
 		pencere_ac("gunluk", [1])
+	_kazani_kur()
+
+
+## Seviyesi yetene Ruh Kazanı bedava gelir (IsoEngine/checkSoulMixer): boş yer varsa köyün ortasına yakın kurulur, yoksa yer açılınca.
+func _kazani_kur() -> void:
+	var h: Array = veri.kazan
+	if h.is_empty() or _kazan_geliyor or ada or tasinan:
+		return
+	_kazan_geliyor = true
+	var no := int(h[0])
+	var t: Array = veri.tanim[str(no)]
+	if cizimler.get(t[0]) == null:
+		await _getir(t[0], [1])
+	var k := Vector2i(int(h[1]), int(h[2]))
+	var f := _figur_yap([no, k.x, k.y, 0, 1, 0, 0, 1, 0, null, [], []], false)
+	if f:
+		k = _bos_yer(f, k)
+		var sigdi := yerlesir(f, k)
+		f.free()
+		if sigdi:
+			sunucu.komut("buy", [no, k.x, k.y, 0, int(veri.kasaba), 1, 1, t[2]])
+			arayuz.bildir("%s köyüne geldi!" % t[1], 4.0)
+			await sunucu.uygulandi
+	_kazan_geliyor = false
 
 
 ## Oyun sürerken gereken çizimler arkadan gelir.
@@ -1234,7 +1259,7 @@ func _seviyeye_bak() -> void:
 	_seviye_bekliyor = true
 	var sv := int(veri.seviye) + 1
 	sunucu.komut("rt_level_up", [sv])
-	arayuz.pencere.seviye_atladi({"seviye": sv, "unvan": a[4], "odul": [a[2], a[3]], "yapi": a[5]})
+	arayuz.pencere.seviye_atladi({"seviye": sv, "unvan": a[4], "odul": [a[2], a[3]], "yapi": a[5], "mana": a[6]})
 
 
 func acik_arazi(k: Vector2i) -> bool:
@@ -1300,6 +1325,8 @@ func _yanit(v: Dictionary) -> void:
 	veri.tanim.merge(v.tanim, true)
 	_araziyi_tazele(v.zemin, v.arazi)
 	veri.pencereli = v.pencereli
+	veri.kazan = v.kazan
+	veri.karisan = v.karisan
 	var yeni := {} # (no, x, y) -> [eşya...]: aynı karede aynı birlikten iki tane olabilir
 	for e: Array in v.esya:
 		yeni.get_or_add(Vector3i(int(e[0]), int(e[1]), int(e[2])), []).append(e)
@@ -1331,3 +1358,4 @@ func _yanit(v: Dictionary) -> void:
 				siraya_koy(f, f.sira)
 	if secili and is_instance_valid(secili):
 		arayuz.egitim.ac(secili)
+	_kazani_kur()

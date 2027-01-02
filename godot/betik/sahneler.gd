@@ -7,10 +7,14 @@ const TURLER := ["menu", "kazan", "buyu", "seviye"]
 const KREM := Color(1.0, 0.95, 0.85)
 const MOR := Color(0.85, 0.7, 1.0)
 const KITAP := 760.0 / 496.0 # llibre.png
+const YARDIM := [["Kazana iki birlik koy.", "", Rect2()], ["Güçlendir, daha iyi birlik çıksın.", "v/yardim-2.png", Rect2(10, 16, 212, 170)],
+	["Beklemek istemezsen hemen bitir.", "v/yardim-3.png", Rect2(10, 12, 80, 78)], ["Birliğini al. Koyduğun iki birlik de geri döner.", "v/yardim-4.png", Rect2(12, 14, 190, 84)]] # resimlerin yazısız yerleri
+const DUMAN := Vector2(290, 330) # sunucudaki karenin boyu (oyun/sahne.py DUMAN)
 const GOLGELER := [509, 511] # boş iki yerin gölgesi: mızrakçı ve okçu
 
 var d: Duzen
 var p: Pencere
+var yardim := false # kazanın "Nasıl çalışır?" sayfası
 var _buyu := 0 # sağ sayfadaki büyü; 0: öğrenilebilen ilk büyü
 
 
@@ -28,7 +32,7 @@ func cerceve(bos: Rect2, kat: float) -> Rect2: # yalnız kitap: tomarı ve kenar
 
 func liste_alani(r: Rect2, o: float) -> Rect2:
 	match d.tur():
-		"kazan":
+		"kazan" when not p._liste.is_empty() and not yardim: # boşken yer tutmaz: altındaki düğmelerin dokunuşunu alırdı
 			return Rect2(r.position + Vector2(44, 604) * o, Vector2(896, 136) * o)
 		"buyu":
 			return Rect2(r.position + Vector2(84, 128) * o, Vector2(552, 592) * o)
@@ -146,11 +150,16 @@ func _fps() -> void:
 func _kazan(r: Rect2, o: float) -> void:
 	var v: Dictionary = p.veri
 	var n: int = v.icinde.size()
+	if yardim:
+		_yardim(r, o)
+		return
 	DukkanRafi._gecis(p, Rect2(r.position + Vector2(9, 9) * o, Vector2(r.size.x - 18 * o, 150 * o)), Color(0.05, 0.02, 0.05, 0.75), Color(0.05, 0.02, 0.05, 0.0))
 	DukkanRafi._gecis(p, Rect2(r.position + Vector2(9 * o, 470 * o), Vector2(r.size.x - 18 * o, r.size.y - 479 * o)), Color(0.1, 0.02, 0.16, 0.0), Color(0.1, 0.02, 0.16, 0.96))
 	_golgeli(v.metin, Rect2(r.position + Vector2(150, 64) * o, Vector2(r.size.x - 300 * o, 50 * o)), 33 * o)
 	for i in 2:
 		_ruh(Rect2(r.position + Vector2(160 if i == 0 else 860, 170) * o, Vector2(310, 330) * o), i, v.icinde[i] if i < n else [], o)
+	var soru := Rect2(r.position + Vector2(34, 50) * o, Vector2(264, 72) * o)
+	_mavi("yardim", "Nasıl çalışır?", soru, _yardim_ac.bind(true))
 	var orta := Rect2(r.position + Vector2(505, 130) * o, Vector2(320, 320) * o)
 	var alt := r.position + Vector2(0, 604) * o
 	var is_ := Rect2(alt + Vector2(970, 20) * o, Vector2(316, 92) * o)
@@ -165,6 +174,7 @@ func _kazan(r: Rect2, o: float) -> void:
 		"pisiyor":
 			var kalan := maxf(0.0, float(q.sure) - p.koy.simdi())
 			var oran := clampf(1.0 - kalan / maxf(1.0, float(v.toplam)), 0.0, 1.0)
+			_duman(Vector2(orta.get_center().x, r.position.y + 500 * o), 1.75 * o)
 			_cikan(orta, int(v.sonuc), oran * 0.85)
 			_golgeli(q.ad, Rect2(alt + Vector2(50, 0) * o, Vector2(600, 50) * o), 34 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 			d._cubuk(p, Rect2(alt + Vector2(50, 60) * o, Vector2(860, 56) * o), oran, Tuval.sure_yaz(kalan), o)
@@ -177,6 +187,47 @@ func _kazan(r: Rect2, o: float) -> void:
 			if v.durum != "sec":
 				p.sigdir("parcalar/kilit", Rect2(orta.get_center() - Vector2(52, 90) * o, Vector2(104, 126) * o))
 			_dugme("karistir", "Karıştır", {"bedel": []}, is_, "gri")
+
+
+func _duman(dip: Vector2, b: float) -> void:
+	var t := p.resim("ruh/duman")
+	if t:
+		var i := int(d._saat * 24.0) % 28
+		p.draw_texture_rect_region(t, Rect2(dip - Vector2(140, 290) * b, DUMAN * b), Rect2(Vector2(i % 7, i / 7) * DUMAN, DUMAN))
+
+
+func _mavi(ad: String, yazi: String, k: Rect2, f: Callable) -> void:
+	d._yesil(p, ad, yazi, k, false, true)
+	p.alanlar.append([k.grow(4.0), f, ad])
+
+
+func _yardim_ac(acik: bool) -> void:
+	yardim = acik
+	p.tazele()
+
+
+## PopupSoulMixer/openPopupHelp: dört adım, oyunun yardım resimleriyle.
+func _yardim(r: Rect2, o: float) -> void:
+	p.draw_rect(r.grow(-9 * o), Color(0.08, 0.02, 0.12, 0.72))
+	for i in 4:
+		var y := r.position.y + (76 + i * 138) * o
+		var k := Rect2(r.position.x + 150 * o, y, 250 * o, 124 * o)
+		if i == 0:
+			for j in 2:
+				p.sigdir("siluet/%d" % GOLGELER[j], Rect2(k.position.x + j * 125 * o, y, 125 * o, 124 * o))
+		else:
+			var t := p.resim(YARDIM[i][1])
+			if t:
+				var b: Rect2 = YARDIM[i][2]
+				var s := b.size * minf(k.size.x / b.size.x, k.size.y / b.size.y)
+				var ic := Rect2(k.get_center() - s / 2.0, s)
+				p.draw_texture_rect_region(t, ic.grow(-5 * o), b)
+				p.zemin("parcalar/altin_cerceve", ic, Vector4(40, 40, 40, 40), o * 0.45)
+		_golgeli("%d" % (i + 1), Rect2(r.position.x + 70 * o, y, 70 * o, 124 * o), 54 * o, MOR)
+		_golgeli(YARDIM[i][0], Rect2(r.position.x + 440 * o, y, 830 * o, 124 * o), 36 * o, KREM, HORIZONTAL_ALIGNMENT_LEFT)
+	var b2 := Rect2(r.get_center().x - 130 * o, r.end.y - 126 * o, 260 * o, 88 * o)
+	d._yesil(p, "anladim", "Anladım", b2)
+	p.alanlar.append([b2.grow(8 * o), _yardim_ac.bind(false), "anladim"])
 
 
 ## Kazana giren birlik; boşsa mor gölge. Dokununca geri çıkar.
@@ -213,12 +264,18 @@ func _aday(c: CanvasItem, r: Rect2, u: Array, alan: Array) -> void:
 	s.set_border_width_all(maxi(1, roundi(2 * o)))
 	s.set_corner_radius_all(roundi(12 * o))
 	c.draw_style_box(s, r)
-	p.sigdir("asil/%d" % int(u[0]), r.grow(-9 * o), Color.WHITE, c)
+	p.sigdir("asil/%d" % int(u[0]), r.grow(-9 * o), Color(0.5, 0.5, 0.5) if u[3] else Color.WHITE, c)
+	if u[3]:
+		p.sigdir("parcalar/kilit", Rect2(r.get_center() - Vector2(24, 30) * o, Vector2(48, 60) * o), Color.WHITE, c)
 	if int(u[2]) > 1:
 		var k := Rect2(r.end - Vector2(58, 40) * o, Vector2(50, 36) * o)
 		p.yaz("x%d" % int(u[2]), Rect2(k.position + Vector2(0, 2 * o), k.size), 25 * o, Color(0.05, 0.0, 0.08), HORIZONTAL_ALIGNMENT_RIGHT, 1, c)
 		p.yaz("x%d" % int(u[2]), k, 25 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 1, c)
-	alan.append([r, _sok.bind(int(u[0])), ad])
+	alan.append([r, _kilitli if u[3] else _sok.bind(int(u[0])), ad])
+
+
+func _kilitli() -> void:
+	p.koy.arayuz.bildir("Bu ejderha 20. seviyede karışır.", 2.5)
 
 
 func _yapi() -> Yapi:
@@ -338,6 +395,9 @@ func _seviye(r: Rect2, o: float) -> void:
 	var odul := "+" + Arayuz.binlik(int(v.odul[1]))
 	var en := p.yazi.get_string_size(odul, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(42 * o)).x
 	p.sigdir(v.odul[0], Rect2(x - (en + 88 * o) / 2.0, y + 360 * o, 76 * o, 56 * o))
+	if int(v.get("mana", 0)) > 0: # START_LEVEL_MANA_REWARD: asıl ödülün yanında
+		p.sigdir("m", Rect2(x + (en + 88 * o) / 2.0 + 30 * o, y + 362 * o, 50 * o, 52 * o))
+		_golgeli("+%d" % int(v.mana), Rect2(x + (en + 88 * o) / 2.0 + 88 * o, y + 358 * o, 90 * o, 58 * o), 42 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 	_golgeli(odul, Rect2(x - (en + 88 * o) / 2.0 + 88 * o, y + 358 * o, en + 4.0, 58 * o), 42 * o, Color.WHITE)
 	if not yapi.is_empty(): # _addUnlockedBuildings: en çok dördü
 		var n := mini(4, yapi.size())

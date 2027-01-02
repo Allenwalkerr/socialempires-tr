@@ -229,7 +229,7 @@ func kapat() -> void:
 		tur = ""
 		koy.ada.koye_don()
 	for ad: String in resimler.keys(): # kesitler büyüktür: bellekte kalmasın, sunucu saklar
-		if ["kesit", "asil", "parlak", "siluet"].has(ad.get_slice("/", 0)):
+		if ["kesit", "asil", "parlak", "siluet", "ruh"].has(ad.get_slice("/", 0)):
 			resimler.erase(ad)
 			_istenen.erase(ad)
 
@@ -367,7 +367,7 @@ func _en_cok() -> float:
 
 func _ic_ciz() -> void:
 	_ic_alan.clear()
-	if veri.is_empty() or tur == "soru" or duzen.tur() in Duzen.KAYMAZ:
+	if veri.is_empty() or tur == "soru" or duzen.tur() in Duzen.KAYMAZ or duzen.sahne.yardim:
 		return
 	var o := _olcu()
 	for i in _liste.size():

@@ -130,6 +130,23 @@ class RtLevelUp(KomutTesti):
         self.assertEqual(self.cash, nakit + ESIK_ODUL[4][1])
         self.assertEqual(ESIK_ODUL[4][0], "c")
 
+    def test_seviye_manasi(self):
+        """MagicManager/onLevelUp: iLevel >= START_LEVEL_MANA_REWARD (36) ise iMana += MANA_REWARD_PER_LEVEL (2); komut gitmez (GOD-28)."""
+        ps = self.kayit["privateState"]
+        self.harita.update(level=34)
+        ps.update(odul_seviyesi=34, mana=5)
+        self.komut("rt_level_up", 35)
+        self.assertEqual(ps["mana"], 5)
+        self.komut("rt_level_up", 36)
+        self.assertEqual(ps["mana"], 7)
+        self.komut("rt_level_up", 36)  # aynı seviye ikinci kez vermez
+        self.assertEqual(ps["mana"], 7)
+        self.komut("rt_level_up", 38)
+        self.assertEqual(ps["mana"], 11)
+        ps.update(odul_seviyesi=34)
+        self.komut("rt_level_up", 36)  # 35 vermez, 36 verir
+        self.assertEqual(ps["mana"], 13)
+
     def test_odul_baska_yol_seviyeyi_yukseltse_de_bir_kez(self):
         """#45 incelemesi: rt_publish_score eşiği geçirip seviyeyi önce yükseltirse ödül kaybolmamalı; seviye
         düşüp yeniden çıkınca ödül yinelenmemeli. Ödüller config levels[1..3]: 50 odun, 50 yemek, 400 odun."""

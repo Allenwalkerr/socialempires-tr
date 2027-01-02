@@ -1254,6 +1254,12 @@ def _odul_seviyesi(save):
     return ps["odul_seviyesi"]
 
 
+def seviye_manasi(seviye):
+    """MagicManager/onLevelUp: bu seviyeye çıkana verilen mana. İstemci yalnız ekranda ekler, komut göndermez (GOD-28)."""
+    g = globals_()
+    return int(g["MANA_REWARD_PER_LEVEL"]) if seviye >= int(g["START_LEVEL_MANA_REWARD"]) else 0
+
+
 @komut("rt_level_up")
 def rt_level_up(save, a):
     """[seviye]"""
@@ -1268,6 +1274,7 @@ def rt_level_up(save, a):
     for s in range(odulu_verilen + 1, seviye + 1):
         odul = seviyeler[s - 1]
         kaynak_ekle(save, h, odul.get("reward_type"), int(odul.get("reward_amount") or 0))
+        kaynak_ekle(save, h, "m", seviye_manasi(s))
     save["privateState"]["odul_seviyesi"] = max(odulu_verilen, seviye)
     # XP en az seviyenin alt eşiği (OYN-14: eskiden bir sonraki seviyenin eşiğiydi, yeniden açılışta +1 seviye)
     tavan = int(get_game_config()["levels"][-1]["exp_required"])

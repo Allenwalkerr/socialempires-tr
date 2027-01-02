@@ -90,6 +90,7 @@ class AraziSeviye(unittest.TestCase):
         self.assertEqual({(b[n]["min_level"], b[n]["type"], b[n]["race"], b[n]["in_store"]) for n, _ in acilan}, {("16", "b", "h", "1")})
         self.assertEqual({b[n]["race"] for n, _ in godot.seviye_bilgisi({"level": 7, "race": "t"}, AYAR)[5]}, {"t"})
         self.assertEqual(godot.seviye_bilgisi({"level": 99}, AYAR)[2], "")
+        self.assertEqual([godot.seviye_bilgisi({"level": n}, AYAR)[6] for n in (34, 35, 99)], [0, 2, 0])  # MagicManager/onLevelUp: 36. seviyeden
 
     def test_atlandirma(self):  # IsoUnit/updateMove @1164-1276; @934: ahırda at yoksa giremez
         ahir = get_item_from_id(227)

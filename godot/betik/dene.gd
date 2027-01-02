@@ -397,7 +397,7 @@ func _ready() -> void:
 			var q: Pencere = koy.arayuz.pencere
 			q.kapat()
 			if ad == "seviye":
-				q.seviye_atladi({"seviye": 17, "unvan": "-", "odul": ["g", 10], "yapi": koy.veri.asama[5]})
+				q.seviye_atladi({"seviye": 17, "unvan": "-", "odul": ["g", 10], "yapi": koy.veri.asama[5], "mana": koy.veri.asama[6]})
 			elif ad != "":
 				var y: Yapi = koy.yapilar.filter(func(z: Yapi) -> bool: return z.no == 1529)[0]
 				koy.pencere_ac(ad, [y.tx, y.ty] if ad == "kazan" else [])
@@ -427,7 +427,9 @@ func _ready() -> void:
 			_dokun(q, i)
 			await get_tree().create_timer(3.0).timeout
 			await _foto(A[1] + "3-" + i + ".png")
-			print("kazan ", i, " ", q.veri.durum, " nakit ", koy.kaynak.c, " ", q.veri.kart[0])
+			print("kazan ", i, " ", q.veri.durum, " nakit ", koy.kaynak.c, " ", q.veri.metin, " ", q.veri.kart[0].dugme[0].bedel)
+			if i == "guclendir" and q.veri.kart[0].dugme[0].bedel.is_empty():
+				print("HATA: Güçlendir düğmesi çalışmadı")
 		_dokun(q, "hemen")
 		await get_tree().create_timer(3.0).timeout
 		await _foto(A[1] + "4-al.png")
@@ -448,7 +450,7 @@ func _ready() -> void:
 			elif ad == "arazi":
 				koy._arazi_sor(Vector2i(no_arazi() % 5 * 20 + 9, no_arazi() / 5 * 20 + 9))
 			elif ad == "seviye":
-				q.seviye_atladi({"seviye": int(koy.veri.seviye) + 1, "unvan": koy.veri.asama[4], "odul": [koy.veri.asama[2], koy.veri.asama[3]], "yapi": koy.veri.asama[5]})
+				q.seviye_atladi({"seviye": int(koy.veri.seviye) + 1, "unvan": koy.veri.asama[4], "odul": [koy.veri.asama[2], koy.veri.asama[3]], "yapi": koy.veri.asama[5], "mana": koy.veri.asama[6]})
 			elif ad == "ada_sonu":
 				q.ada_sonu({"baslik": "Geri çekildin", "kazandi": true, "zorluk": 2, "ad": "Karanlık Ejderha Mağarası", "soz": "Ejderhayı yendin, ada artık senin!",
 					"altin": 12500.0, "xp": 7500, "kayip": {510: 4}, "olen": 145, "sure": 4754, "esya": {"1": 2}, "esya_adi": {"1": "Küçük Köylü Evi"}})
@@ -458,6 +460,9 @@ func _ready() -> void:
 					if y is Yapi and (koy._penceresi(y) == ad or ad == "uretim" and y.no in [7, 15, 18, 79]):
 						dg = [y.tx, y.ty]
 				koy.pencere_ac(ad, [1] if ad == "gunluk" else dg)
+				if ad == "kazan" and OS.get_environment("YARDIM") != "":
+					await get_tree().create_timer(1.0).timeout
+					_dokun(q, "yardim")
 			await get_tree().create_timer(1.2).timeout
 			if ad.begins_with("dukkan"):
 				_dokun(q, "kat" + ad.right(1))
@@ -787,5 +792,7 @@ func _denetle(ad: String, q: Pencere) -> void:
 	if q.visible and not ekran.grow(1.0).encloses(q.cerceve()):
 		print("DIŞARIDA ", ad, " pencere ", q.cerceve())
 	for a: Array in q.alanlar:
+		if q._ic.size.x > 0.0 and Rect2(q._ic.position, q._ic.size).has_point((a[0] as Rect2).get_center()) and not q.duzen.tur() in Duzen.KAYMAZ:
+			print("DOKUNULMAZ ", ad, " listenin altında kalan düğme ", a[0], " ", a[2] if a.size() > 2 else "")
 		if not ekran.grow(12.0).encloses(a[0]):
 			print("DIŞARIDA ", ad, " dokunma ", a[0], a.slice(2))

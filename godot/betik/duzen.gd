@@ -22,7 +22,8 @@ var _ada_no := "" # üstte duran ada
 var _zorluk := 0
 var _takim_adasi := {} # takımı seçilen ada
 var _takim := {} # birlik no -> seçilen adet
-const KAYMAZ := ["gunluk", "uretim", "ada_sonu", "menu", "seviye"] # kaydırılan bölümü olmayanlar
+const KUCUK := Vector2(780, 560) # tek cümlelik pencere (boş hâller)
+const KAYMAZ := ["kucuk", "gunluk", "uretim", "ada_sonu", "menu", "seviye"] # kaydırılan bölümü olmayanlar
 static var _son_sure := 1 # en son seçilen üretim süresinin sırası
 
 
@@ -36,6 +37,8 @@ func _init(pencere: Pencere) -> void:
 func tur() -> String:
 	if not _takim_adasi.is_empty() and p.tur == "kartlar":
 		return "takim"
+	if p.tur == "kartlar" and p.veri.has("kucuk"):
+		return "kucuk"
 	return p.tur if p.tur in ["dukkan", "depo", "ada_sonu", "seviye"] else SUNUCUDAN.get(p._ad, "") if p.tur == "kartlar" else ""
 
 
@@ -45,6 +48,7 @@ func sahneli() -> bool:
 
 func sifirla() -> void:
 	sahne._buyu = 0
+	sahne.yardim = false
 	_secili = 0
 	_ada_no = ""
 	_zorluk = 0
@@ -100,12 +104,14 @@ func cerceve(ic: Rect2, kat: float) -> Rect2: # sayılar üstte görünür kalı
 	if tur() == "buyu":
 		return sahne.cerceve(bos, kat)
 	var o := minf(bos.size.x / (ALAN.x + 110.0 + 64.0), bos.size.y / (ALAN.y + 84.0))
+	if tur() == "kucuk":
+		return Rect2(bos.get_center() - KUCUK * o / 2.0, KUCUK * o)
 	var b := (ALAN + Vector2(110, 84)) * o
 	return Rect2(Vector2(bos.get_center().x - b.x / 2.0, bos.position.y), b)
 
 
 func olcek(r: Rect2) -> float:
-	return r.size.x / (ALAN.x + 110.0)
+	return r.size.x / (KUCUK.x if tur() == "kucuk" else ALAN.x + 110.0)
 
 
 func govde(r: Rect2) -> Rect2:
@@ -151,6 +157,8 @@ func ciz(r: Rect2) -> void:
 	if sahneli():
 		return
 	match tur():
+		"kucuk":
+			_kucuk(r, o)
 		"dukkan":
 			_dukkan(govde(r), o)
 		"depo":
@@ -169,6 +177,18 @@ func ciz(r: Rect2) -> void:
 			_ada_sonu(govde(r), o)
 		_:
 			_gorev_ust(govde(r), o)
+
+
+## kucuk: [resim, cümle]. Ne yapılacağını ya da ne zaman açılacağını söyler.
+func _kucuk(r: Rect2, o: float) -> void:
+	var v: Array = p.veri.kucuk
+	var k := Rect2(r.position + Vector2(240, 84) * o, Vector2(300, 250) * o)
+	_isin(p, k.get_center(), 210 * o, r.grow(-60 * o), Color(1, 1, 1, 0.8))
+	p.sigdir(v[0], k)
+	p.yaz(v[1], Rect2(r.position + Vector2(80, 340) * o, Vector2(620, 88) * o), 32 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	var b := Rect2(r.position + Vector2(270, 434) * o, Vector2(240, 80) * o)
+	_yesil(p, "tamam", "Tamam", b)
+	p.alanlar.append([b.grow(8 * o), p.kapat, "tamam"])
 
 
 # --- günlük ödül: büyük ödül üstte, beş gün altta yol gibi

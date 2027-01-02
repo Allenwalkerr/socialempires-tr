@@ -268,6 +268,32 @@ def _isikli(r, tur, en_cok=420):
     return s
 
 
+DUMAN = ("externalized/SoulMixer/SoulMixer_fx_smoke_2.swf", 28, 7)  # kare sayısı ve bir sıradaki kare
+
+
+@app.route("/godot/ruh/duman.png")
+def godot_duman():
+    """Ruh Kazanı'nın dumanı (PopupSoulMixer'ın yüklediği film), kareleri yan yana; koyu sahnede seçilsin diye parlak çevreli (yardım resmindeki gibi)."""
+    from PIL import Image, ImageFilter
+    yol = os.path.join(godot.CIZIM_DIR, "duman.png")
+    with _kilit:
+        if not os.path.isfile(yol):
+            from oyun import cizim_boya
+            from oyun.cizim import Cizim
+            with open(varlik_yolu(DUMAN[0]), "rb") as d:
+                c = Cizim(d.read())
+            no, en, boy = c.kok["kare"][0][0]["no"], 290, 330
+            s = Image.new("RGBA", (en * DUMAN[2], boy * (DUMAN[1] // DUMAN[2])))
+            for i in range(DUMAN[1]):
+                r = cizim_boya.carpmayi_geri_al(_ciz(c, no, [-140, -286, en, boy], 0.8, kare=0, ic=i))
+                isik = Image.new("RGBA", r.size, (222, 196, 255))
+                isik.putalpha(r.getchannel("A").filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(5)))
+                isik.alpha_composite(r)
+                s.paste(isik, (i % DUMAN[2] * en, i // DUMAN[2] * boy))
+            _sakla(yol, s)
+    return send_file(yol)
+
+
 @app.route("/godot/<any(parlak,siluet):tur>/<int:no>.png")
 def godot_isikli(tur, no):
     e = next((i for i in get_client_game_config(OYUN_DILI)["items"] if i["id"] == str(no)), None)
