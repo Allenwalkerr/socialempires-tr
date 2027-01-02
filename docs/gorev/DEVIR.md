@@ -18,8 +18,9 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 ## Sıradaki adım
 
-0. Köy ekranı (GOD-24) ve `PENCERE_SAHNELERI.md` 1. grup (GOD-27: Ruh Kazanı, Büyü Kitabı, Menü, seviye atlama; `sahneler.gd`) onay bekliyor.
-   Onaysız 2. gruba (dart, ilk alım, paketler, kampanyalar, haftalık) geçilmez. GOD-28 sahibine soruldu. Sonra dükkânın öteki bölümleri (`DUKKAN_ISTEGI.md`), boş durumlar. Görev adaları (`oyun/adalar.py`,
+0. `PENCERE_SAHNELERI.md` 2. grup (GOD-33: dart, paketler, kampanyalar, ilk alım, haftalık; `odul_sahneleri.gd`) onay bekliyor; onaysız
+   3. gruba (ejderha, canavar, binici, ehlileştirme, tapınak) geçilmez. Köy ekranının (GOD-24) açık onayı da bekliyor. Açık: yayılmayan görev
+   olayları (GOD-32), savaşta büyü (GOD-29). Sonra dükkânın öteki bölümleri (`DUKKAN_ISTEGI.md`), boş durumlar. Görev adaları (`oyun/adalar.py`,
    `ada.gd`) açılıyor, ilk ada baştan sona oynandı; öbür ada türleri oynanmadı, `tests/test_adalar.py` yazılacak.
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
 2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).
@@ -43,3 +44,4 @@ Sahibinin kararını bekleyenler: DNT-81…83, 86, 87; eski `android/` uygulamas
 - Oyunu telefon olmadan oynatmak: `mobil/masaustu`, `egitim.sh`.
 - `oyun/pencereler_teklif.py`: kazan, paketler, teklifler, ada, hava durumu (GOD-17). İstemcinin attığı zarları sunucu atar: düğme
   `sunucu_isi` yollar, `godot._sunucu_islerini_cevir` onu istemcinin komutlarına çevirir.
+- Pencere düğmeleri yalnız testle değil, motorda basılarak denenir: `dene odul` (S-120). Çıkan birlikler yanıttaki ya da düğmedeki `cikan` listesinden gösterilir.
