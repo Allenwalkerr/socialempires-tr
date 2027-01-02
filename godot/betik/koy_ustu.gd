@@ -36,7 +36,7 @@ func esnet(k: String) -> void:
 ## Koyu gölgeli açık yazı: köyün üstünde de okunur.
 static func golgeli(t: Tuval, metin: String, r: Rect2, boy: float, renk := KREM, hiza := HORIZONTAL_ALIGNMENT_LEFT, satir := 1) -> void:
 	for k: Array in [[Vector2(0, boy * 0.09), Color(0.05, 0.03, 0.0, 0.55)], [Vector2(boy * 0.04, boy * 0.045), Color(0.05, 0.03, 0.0, 0.8)]]:
-		t.yaz(metin, Rect2(r.position + k[0], r.size), boy, k[1], hiza, satir)
+		t.yaz(metin, Rect2(r.position + k[0], r.size), boy, Color(k[1], k[1].a * renk.a), hiza, satir)
 	t.yaz(metin, r, boy, renk, hiza, satir)
 
 

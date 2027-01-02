@@ -17,6 +17,8 @@ from oyun.kaynaklar import ISTEMCI_YOLU
 from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import varlik_yolu
 
+BALON_KUTU = [-22, -20, 104, 104]  # balonun ve patlarken saçılan parçalarının sığdığı yer
+DART_KUTU = [-40, -8, 80, 236]
 # ad -> (istemcide durduğu yer, şekil no, kaç kat büyük, kırpma (x0, y0, x1, y1: şeklin oranı) ya da None)
 PARCALAR = {
     "cerceve": ("PopupCollectMC", 1397, 2, None),
@@ -37,6 +39,29 @@ PARCALAR = {
     "kilit": ("NewQuestIslandButtonMC mcLevelLock", 3144, 2, None),
     "tac": ("GoalLinkMC", 758, 2, None),
     "ahsap": ("ahşap düğme (kahverengi)", 789, 2, None),
+    # 2. grup pencereler. Beşinci değer: kare: filmin kareleri (birden çoksa kutu boyunda yan yana), kat: şeklin yalnız bu katları
+    "tahta": ("PopupDartsMC", 918, 2, None, {"kat": [1, 2, 3]}),
+    "balon_k": ("PopupDartsMC balloon01", 926, 3, None, {"kare": range(4), "kutu": BALON_KUTU}),
+    "balon_y": ("PopupDartsMC balloon02", 934, 3, None, {"kare": range(4), "kutu": BALON_KUTU}),
+    "balon_s": ("PopupDartsMC balloon04", 942, 3, None, {"kare": range(4), "kutu": BALON_KUTU}),
+    "balon_m": ("PopupDartsMC balloon05", 950, 3, None, {"kare": range(4), "kutu": BALON_KUTU}),
+    "dart": ("DartTargetMC", 3219, 3, None, {"kare": range(1, 8), "kutu": DART_KUTU}),
+    "dart_duran": ("DartTargetMC", 3218, 3, None, {"kare": [0]}),
+    "nisan": ("DartTargetMC", 3217, 3, None),
+    "ok": ("btNextMc (sola bakar)", 1210, 4, None, {"kare": [0]}),
+    "kasa": ("PopupSuperMisteryBoxMC box1", 1802, 3, None, {"kare": [0]}),
+    "kasa_acik": ("PopupSuperMisteryBoxMC box1", 1802, 3, None, {"kare": [1]}),
+    "ates": ("PopupFirstBuyMC", 2114, 2, None, {"kare": [0]}),
+    "sandik": ("PopupFirstBuyMC", 2117, 2, None, {"kare": [0]}),
+    "sandik_on": ("PopupFirstBuyMC", 2151, 2, None, {"kare": [0]}),
+    "yumurta0": ("PopupFirstBuyMC egg0", 2143, 2, None, {"kare": [0]}),
+    "yumurta1": ("PopupFirstBuyMC egg1", 2129, 2, None, {"kare": [0]}),
+    "yumurta2": ("PopupFirstBuyMC egg2", 2136, 2, None, {"kare": [0]}),
+    "demir": ("PopupFirstBuyMC marco", 2157, 2, None, {"kare": [0]}),
+    "sayac": ("PopupFirstBuyMC", 2171, 2, None, {"kare": [0]}),
+    "hediye0": ("MondayBonusPopUpAsset selectState", 480, 3, None, {"kare": [0], "kutu": [-42, -24, 160, 192]}),
+    "hediye1": ("MondayBonusPopUpAsset selectState", 480, 3, None, {"kare": [0], "kutu": [160, -24, 160, 192]}),
+    "hediye2": ("MondayBonusPopUpAsset selectState", 480, 3, None, {"kare": [0], "kutu": [364, -24, 164, 192]}),
 }
 KENAR = 320  # kare kesitin kenarı
 ONDEN = 3  # duran birliğin sağ öne bakan karesi: duruş 0 + yön 4 - 1 (godot/betik/birlik.gd)
@@ -59,11 +84,13 @@ def parca_resmi(ad):
         from oyun.cizim import Cizim
         with open(varlik_yolu(ISTEMCI_YOLU), "rb") as d:
             c = Cizim(d.read())
-        for ad_, (_, no, olcek, kes) in PARCALAR.items():
-            k = c.sekil[no]["kutu"]
-            kutu = [int(k[0] * olcek) - 1, int(k[1] * olcek) - 1, int((k[2] - k[0]) * olcek) + 3, int((k[3] - k[1]) * olcek) + 3]
-            r = cizim_boya.carpmayi_geri_al(_ciz(c, no, kutu, olcek))
-            r = r.crop(r.getbbox())
+        for ad_, (_, no, olcek, kes, *ek) in PARCALAR.items():
+            r = _film_parcasi(c, no, olcek, *ek) if ek else None
+            if r is None:
+                k = c.sekil[no]["kutu"]
+                kutu = [int(k[0] * olcek) - 1, int(k[1] * olcek) - 1, int((k[2] - k[0]) * olcek) + 3, int((k[3] - k[1]) * olcek) + 3]
+                r = cizim_boya.carpmayi_geri_al(_ciz(c, no, kutu, olcek))
+                r = r.crop(r.getbbox())
             if ad_ == "gri":
                 alfa = r.getchannel("A")
                 r = r.convert("L").convert("RGBA")
@@ -72,6 +99,31 @@ def parca_resmi(ad):
                 r = r.crop([round(a * b) for a, b in zip(kes, r.size * 2)])
             _sakla(os.path.join(godot.CIZIM_DIR, f"parca-{ad_}.png"), r)
     return yol
+
+
+def _film_parcasi(c, no, olcek, ek):
+    """Filmin istenen kareleri ya da şeklin istenen katları. Tek kare kendi sınırına kırpılır, çok kare kutu boyunda yan yana durur."""
+    from PIL import Image
+    from oyun import cizim_boya
+    if "kat" in ek:
+        s = c.sekil[no]
+        c.sekil[-3] = {**s, "kat": [s["kat"][i] for i in ek["kat"]]}
+        k = s["kutu"]
+        r = _ciz(c, -3, [int(k[0] * olcek) - 1, int(k[1] * olcek) - 1, int((k[2] - k[0]) * olcek) + 3, int((k[3] - k[1]) * olcek) + 3], olcek)
+        r = cizim_boya.carpmayi_geri_al(r)
+        return r.crop(r.getbbox())
+    L = []
+    for i in ek["kare"]:
+        k = [1e9, 1e9, -1e9, -1e9]
+        cizim_boya._sinir(c, no, i, [1, 0, 0, 1, 0, 0], k)
+        x, y, en, boy = ek.get("kutu") or [k[0] - 1, k[1] - 1, k[2] - k[0] + 2, k[3] - k[1] + 2]
+        L.append(cizim_boya.carpmayi_geri_al(_ciz(c, no, [int(x * olcek), int(y * olcek), int(en * olcek), int(boy * olcek)], olcek, kare=i)))
+    if len(L) == 1:
+        return L[0].crop(L[0].getbbox())
+    s = Image.new("RGBA", (sum(r.width for r in L), L[0].height))
+    for i, r in enumerate(L):
+        s.paste(r, (i * r.width, 0))
+    return s
 
 
 def _ciz(c, no, kutu, olcek, kare=None, ic=0):

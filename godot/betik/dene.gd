@@ -393,7 +393,7 @@ func _ready() -> void:
 			print(no, " ", p.visible, " bastı ", basilan, " figür farkı ", koy.figurler.size() - once)
 			p.kapat()
 	elif A[0] == "sahnehiz": # dene sahnehiz: saniyedeki kare, 1. grubun pencereleri açıkken
-		for ad: String in ["", "menu", "kazan", "buyuler", "seviye"]:
+		for ad: String in ["", "menu", "kazan", "buyuler", "seviye"] + Duzen.SUNUCUDAN.keys().slice(8):
 			var q: Pencere = koy.arayuz.pencere
 			q.kapat()
 			if ad == "seviye":
@@ -438,6 +438,24 @@ func _ready() -> void:
 		await get_tree().create_timer(3.0).timeout
 		await _foto(A[1] + "5-koy.png")
 		print("kazan al açık mı ", q.visible, " ", y.icinde, " birlik ", koy.figurler.size() - once)
+	elif A[0] == "odul": # dene odul <önek> <pencere> <düğme,...> [sn]: pencereyi açar, sırayla dokunur, her dokunuştan sonra [sn] aralıkla iki (KARE) görüntü
+		var q: Pencere = koy.arayuz.pencere
+		q.kapat()
+		koy.pencere_ac(A[2], [])
+		await get_tree().create_timer(4.0).timeout
+		await _foto(A[1] + A[2] + "-ilk.png")
+		var i := 0
+		for ad: String in (A[3].split(",", false) if A.size() > 3 else PackedStringArray()):
+			var depo := int(koy.veri.depo)
+			var once: Dictionary = koy.kaynak.duplicate()
+			_dokun(q, ad)
+			var kac := int(OS.get_environment("KARE")) if OS.get_environment("KARE") != "" else 2
+			for j in kac:
+				await get_tree().create_timer(float(A[4]) if A.size() > 4 else 1.5).timeout
+				await _foto(A[1] + "%s-%d%s%s.png" % [A[2], i, ad, String.chr(97 + j)])
+			print("odul %s %s: açık %s, çıkan %s, depo %+d, nakit %+d, altın %+d, düğmeler %s" % [A[2], ad, q.visible, q.duzen.odul._cikan, int(koy.veri.depo) - depo,
+				int(koy.kaynak.c) - int(once.c), int(koy.kaynak.g) - int(once.g), q.alanlar.slice(-4).map(func(a: Array) -> String: return a[2])])
+			i += 1
 	elif A[0] == "denetim": # dene denetim <önek> <pencere,...>: her pencerede taşan, küçülen, üst üste binen yazıyı ve düğmeyi sayar
 		var q: Pencere = koy.arayuz.pencere
 		q.kapat()
@@ -792,7 +810,7 @@ func _denetle(ad: String, q: Pencere) -> void:
 	if q.visible and not ekran.grow(1.0).encloses(q.cerceve()):
 		print("DIŞARIDA ", ad, " pencere ", q.cerceve())
 	for a: Array in q.alanlar:
-		if q._ic.size.x > 0.0 and Rect2(q._ic.position, q._ic.size).has_point((a[0] as Rect2).get_center()) and not q.duzen.tur() in Duzen.KAYMAZ:
+		if q._ic.size.x > 0.0 and Rect2(q._ic.position, q._ic.size).has_point((a[0] as Rect2).get_center()):
 			print("DOKUNULMAZ ", ad, " listenin altında kalan düğme ", a[0], " ", a[2] if a.size() > 2 else "")
 		if not ekran.grow(12.0).encloses(a[0]):
 			print("DIŞARIDA ", ad, " dokunma ", a[0], a.slice(2))

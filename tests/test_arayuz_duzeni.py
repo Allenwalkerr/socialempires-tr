@@ -212,6 +212,15 @@ class Parcalar(unittest.TestCase):
                     boy, orta = r.size, r.getpixel((r.width // 2, r.height // 2))[3]
                 if ad == "tomar":
                     self.assertTrue(abs(boy[0] - 712) < 6 and abs(boy[1] - 160) < 6, boy)
+                if ad.startswith("balon_"):  # balloon01…: 4 kare, 104 birimlik kutu, 3 kat; şişkin balon ortasını doldurur, patlayınca lastiği kalır
+                    self.assertEqual(boy, (4 * 312, 312))
+                    with Image.open(sahne.parca_resmi(ad)) as r:
+                        dolu = [sum(a > 0 for a in r.getchannel("A").crop((i * 312, 0, i * 312 + 312, 312)).tobytes()) for i in range(4)]
+                    self.assertTrue(dolu[0] > 312 * 312 / 5 and 0 < dolu[3] < dolu[0] / 2, dolu)
+                if ad == "dart":  # DartTargetMC: atış 7 kare (2-8)
+                    self.assertEqual(boy, (7 * 240, 708))
+                if ad.startswith("hediye"):  # komşu kutu gelmez
+                    self.assertTrue(330 < boy[0] < 480 and 400 < boy[1] < 576, (ad, boy))  # kutusu 160x192 birim, 3 kat: kenarına değmez
                 if ad in ("altin_cerceve", "ozel", "cubuk"):
                     self.assertEqual(orta, 0, ad)
 
@@ -248,13 +257,23 @@ class Parcalar(unittest.TestCase):
 
     def test_pencere_sahnelerinin_resimleri(self):
         """Sahneler.gd'nin istediği her resim oyunun varlıklarında vardır ve sunulur."""
-        kod = pathlib.Path(__file__).parents[1].joinpath("godot/betik/sahneler.gd").read_text("utf-8")
+        kod = "".join(pathlib.Path(__file__).parents[1].joinpath(f"godot/betik/{ad}.gd").read_text("utf-8") for ad in ("sahneler", "odul_sahneleri"))
         L = {a.replace("%d", str(n)) for a in re.findall(r'"(v/[^"]+)"', kod) for n in range(1, 7)}
         self.assertGreater(len(L), 12)
         for ad in L:
             self.assertEqual(app.test_client().get("/godot/" + ad).status_code, 200, ad)
-        for ad in re.findall(r'"parcalar/(\w+)"', kod):
+        for ad in re.findall(r'"parcalar/(\w+)"', kod) + ["hediye0", "hediye1", "hediye2", "yumurta0", "yumurta1", "yumurta2", "balon_k", "balon_y", "balon_s", "balon_m"]:
+            if ad == "balon_":
+                continue
             self.assertIn(ad, sahne.PARCALAR)
+
+    def test_paket_acilisi(self):
+        """PopupOpenPack/loadAnim: externalized/UnitPacks/openPackAnimationF.swf, 24 kare/sn; motor bu filmin etiket karelerini bekler (sonu 209)."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            for ad in ("openPackAnimationF", "rayDragonPack"):
+                y = app.test_client().get(f"/godot/cizim/{ad}.json")
+                self.assertEqual(y.status_code, 200, ad)
+                self.assertGreater(len(y.get_json()), 2)
 
     def test_kesit(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):

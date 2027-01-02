@@ -97,10 +97,10 @@ func _golgeli(metin: String, r: Rect2, boy: float, renk := KREM, hiza := HORIZON
 
 
 ## Bedeli ve kaynağının resmi içinde duran düğme. renk: yesil, mavi ya da gri (basılamaz).
-func _dugme(ad: String, yazi: String, q: Dictionary, r: Rect2, renk := "yesil") -> void:
+func _dugme(ad: String, yazi: String, q: Dictionary, r: Rect2, renk := "yesil", is_ := Callable()) -> void:
 	var e := d._esne(ad, r)
 	var b: Array = q.bedel
-	p.zemin("parcalar/" + renk, e, Vector4(62, 58, 62, 60), e.size.y / 120.0)
+	p.hap(renk, e)
 	var ic := Rect2(e.position + Vector2(e.size.y * 0.3, 0), e.size - Vector2(e.size.y * 0.6, e.size.y * 0.12))
 	var metin := yazi if b.is_empty() else "%s %s" % [yazi, Arayuz.binlik(int(b[1]))] if yazi != "" else Arayuz.binlik(int(b[1]))
 	var boy := e.size.y * 0.42
@@ -113,7 +113,7 @@ func _dugme(ad: String, yazi: String, q: Dictionary, r: Rect2, renk := "yesil") 
 	p.yaz(metin, Rect2(ic.position + Vector2(0, e.size.y * 0.035), ic.size), boy, golge)
 	p.yaz(metin, ic, boy, Color(1, 1, 1, 0.75) if renk == "gri" else Color.WHITE)
 	if renk != "gri":
-		p.alanlar.append([r.grow(4.0), p._kart_dugmesi.bind(q), ad])
+		p.alanlar.append([r.grow(4.0), is_ if is_.is_valid() else p._kart_dugmesi.bind(q), ad])
 
 
 # --- menü: altı büyük resim

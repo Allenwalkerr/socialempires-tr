@@ -12,6 +12,7 @@ var _parca: Array = [] # [sayfa, kaynak Rect2, Transform2D]
 var _sira := {} # Vector2i(film no, ilk kare) -> [PackedInt32Array kareler, döngünün başı]
 var _donem := {} # hal -> Vector2i(giriş, ortak döngü)
 var durumlar := {} # yerleştirme adı -> o filmin durduğu kare (0: gizli); istemcinin "ad.gotoAndStop" ve "ad.visible"ı
+var boya := {} # yerleştirme adı -> renk (istemcinin TweenMax tint'i); yalnız sahne_ciz kullanır
 var _hazir := {} # Vector3i(kök kare, iç kare, an) -> [[parça no, Transform2D, Color]...]
 
 
@@ -169,6 +170,8 @@ func _ekle(liste: Array, an: int, yer: int, t: Transform2D, renk: Color, L: Arra
 				ozel = durumlar[e.ad]
 				if ozel == 0:
 					continue
+			if not boya.is_empty() and boya.has(e.get("ad", "")):
+				r *= boya[e.ad]
 			if e.has("r"):
 				r *= Color(e.r[0], e.r[1], e.r[2], e.r[3])
 				a += renk * Color(e.r[4], e.r[5], e.r[6], 0.0) / 255.0 # eksi değer yok sayılmaz, toplamda düşer
@@ -191,11 +194,32 @@ func _ekle(liste: Array, an: int, yer: int, t: Transform2D, renk: Color, L: Arra
 
 
 func ciz(d: CanvasItem, hal: Vector2i, a: int, taban := Transform2D.IDENTITY) -> void:
-	for p: Array in parcalar(hal, a):
+	_boya(d, parcalar(hal, a), taban)
+
+
+func _boya(d: CanvasItem, L: Array, taban: Transform2D) -> void:
+	for p: Array in L:
 		var k: Array = _parca[p[0]]
 		var r: Color = p[2]
 		d.draw_set_transform_matrix(taban * (p[1] as Transform2D))
 		d.draw_texture_rect_region(sayfalar[k[0]], Rect2(Vector2.ZERO, k[1].size), k[1], Color(r.r * r.a, r.g * r.a, r.b * r.a, r.a))
+
+
+## Kök filmi baştan oynayan sahne: içteki filmler sahneye girdikleri kareden sayar. Saklanmaz, renkler değişebilir.
+func sahne_ciz(d: CanvasItem, k: int, taban: Transform2D) -> void:
+	var L := []
+	var f: Dictionary = bilgi.film[str(int(bilgi.kok))]
+	_ekle(f.liste[int(f.kare[k])], k, k, Transform2D.IDENTITY, Color.WHITE, L)
+	_boya(d, L, taban)
+
+
+## Kök karede bu adla duran parçanın [dönüşümü, saydamlığı].
+func yerlestirme(k: int, ad_: String) -> Array:
+	var f: Dictionary = bilgi.film[str(int(bilgi.kok))]
+	for y: Array in f.liste[int(f.kare[k])]:
+		if y.size() > 7 and y[7].get("ad", "") == ad_:
+			return [_donusum(y, 1), y[7].r[3] if y[7].has("r") else 1.0]
+	return []
 
 
 func dolu_mu(hal: Vector2i, a: int, nokta: Vector2) -> bool:

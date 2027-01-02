@@ -5,7 +5,8 @@ extends RefCounted
 
 const ALAN := Vector2(1220, 700)
 const SUNUCUDAN := {"gunluk": "gunluk", "gorevler": "gorev", "koleksiyonlar": "koleksiyon", "uretim": "uretim", "adalar": "adalar",
-	"menu": "menu", "kazan": "kazan", "buyuler": "buyu"} # pencere adı -> düzen
+	"menu": "menu", "kazan": "kazan", "buyuler": "buyu", "dart": "dart", "paketler": "paketler", "kampanyalar": "kampanya",
+	"ilk_alim": "ilk_alim", "haftalik": "haftalik"} # pencere adı -> düzen
 const KREM := Color(1.0, 0.97, 0.88)
 const ALTIN := Color(1.0, 0.87, 0.45)
 
@@ -18,12 +19,13 @@ var _haber := "" # alınan ödülün adı; birkaç saniye sayaç satırında dur
 var _haber_sure := 0.0
 var raf: DukkanRafi
 var sahne: Sahneler
+var odul: OdulSahneleri
 var _ada_no := "" # üstte duran ada
 var _zorluk := 0
 var _takim_adasi := {} # takımı seçilen ada
 var _takim := {} # birlik no -> seçilen adet
 const KUCUK := Vector2(780, 560) # tek cümlelik pencere (boş hâller)
-const KAYMAZ := ["kucuk", "gunluk", "uretim", "ada_sonu", "menu", "seviye"] # kaydırılan bölümü olmayanlar
+const KAYMAZ := ["kucuk", "gunluk", "uretim", "ada_sonu", "menu", "seviye", "dart", "paketler", "kampanya", "ilk_alim", "haftalik"] # kaydırılan bölümü olmayanlar
 static var _son_sure := 1 # en son seçilen üretim süresinin sırası
 
 
@@ -31,6 +33,7 @@ func _init(pencere: Pencere) -> void:
 	p = pencere
 	raf = DukkanRafi.new(p)
 	sahne = Sahneler.new(self)
+	odul = OdulSahneleri.new(self)
 
 
 ## Çizilen düzen; "" ise pencere eski kartlarla çizilir.
@@ -42,11 +45,16 @@ func tur() -> String:
 	return p.tur if p.tur in ["dukkan", "depo", "ada_sonu", "seviye"] else SUNUCUDAN.get(p._ad, "") if p.tur == "kartlar" else ""
 
 
+func odullu() -> bool:
+	return tur() in OdulSahneleri.TURLER
+
+
 func sahneli() -> bool:
 	return tur() in Sahneler.TURLER
 
 
 func sifirla() -> void:
+	odul.sifirla()
 	sahne._buyu = 0
 	sahne.yardim = false
 	_secili = 0
@@ -64,7 +72,7 @@ func haber(metin: String, sure := 3.5) -> void:
 
 
 func canli() -> bool: # her karede yeniden çizilsin mi
-	return _basilan != "" or not _an.is_empty() or _haber_sure > 0.0 or tur() in ["gunluk", "koleksiyon", "uretim", "adalar", "ada_sonu", "kazan", "seviye"]
+	return odul.acik() or odullu() or _basilan != "" or not _an.is_empty() or _haber_sure > 0.0 or tur() in ["gunluk", "koleksiyon", "uretim", "adalar", "ada_sonu", "kazan", "seviye"]
 
 
 func ilerle(delta: float) -> void:
@@ -103,10 +111,17 @@ func cerceve(ic: Rect2, kat: float) -> Rect2: # sayılar üstte görünür kalı
 	var bos := Rect2(ic.position + Vector2(8, 116) * kat, ic.size - Vector2(16, 122) * kat)
 	if tur() == "buyu":
 		return sahne.cerceve(bos, kat)
-	var o := minf(bos.size.x / (ALAN.x + 110.0 + 64.0), bos.size.y / (ALAN.y + 84.0))
+	var r := genis(ic, kat)
 	if tur() == "kucuk":
-		return Rect2(bos.get_center() - KUCUK * o / 2.0, KUCUK * o)
-	var b := (ALAN + Vector2(110, 84)) * o
+		var b := KUCUK * r.size.x / (ALAN.x + 110.0)
+		return Rect2(bos.get_center() - b / 2.0, b)
+	return r
+
+
+## Tam boy pencerenin yeri.
+func genis(ic: Rect2, kat: float) -> Rect2:
+	var bos := Rect2(ic.position + Vector2(8, 116) * kat, ic.size - Vector2(16, 122) * kat)
+	var b := (ALAN + Vector2(110, 84)) * minf(bos.size.x / (ALAN.x + 110.0 + 64.0), bos.size.y / (ALAN.y + 84.0))
 	return Rect2(Vector2(bos.get_center().x - b.x / 2.0, bos.position.y), b)
 
 
@@ -122,7 +137,7 @@ func govde(r: Rect2) -> Rect2:
 ## para: düğmenin sağında nakit resmi durur; mavi düğme ikinci derece iştir (yeşil tek belirgin iş).
 func _yesil(c: CanvasItem, ad: String, yazi: String, r: Rect2, para := false, mavi := para) -> void:
 	var e := _esne(ad, r)
-	p.zemin("parcalar/mavi" if mavi else "parcalar/yesil", e, Vector4(62, 58, 62, 60), e.size.y / 120.0, c)
+	p.hap("mavi" if mavi else "yesil", e, c)
 	var t := Rect2(e.position + Vector2(e.size.y * 0.3, 0), e.size - Vector2(e.size.y * 0.66, e.size.y * 0.12))
 	if para:
 		t.size.x -= e.size.y * 0.72
@@ -132,6 +147,9 @@ func _yesil(c: CanvasItem, ad: String, yazi: String, r: Rect2, para := false, ma
 
 
 func ciz(r: Rect2) -> void:
+	if odul.acik() and tur() == "kucuk": # ödül alınınca pencere tek cümleye iner; çıkanlar gösterilirken araya girmez
+		odul.ust_ciz()
+		return
 	if rafli():
 		raf.ciz(r)
 		return
@@ -141,6 +159,12 @@ func ciz(r: Rect2) -> void:
 		if not p.veri.is_empty():
 			sahne.ciz(r, o)
 		if tur() in ["kazan", "seviye"]:
+			sahne.kenar(r, o)
+	elif odullu():
+		odul.zemin(r, o)
+		if not p.veri.is_empty():
+			odul.ciz(r, o)
+		if tur() in ["paketler", "ilk_alim"]:
 			sahne.kenar(r, o)
 	else:
 		p.zemin("parcalar/cerceve", r, Vector4(110, 110, 110, 110), o * 0.62)
@@ -154,7 +178,9 @@ func ciz(r: Rect2) -> void:
 	if p.veri.is_empty():
 		p.yaz("Açılıyor…", govde(r), 34 * o)
 		return
-	if sahneli():
+	if odul.acik():
+		odul.ust_ciz()
+	if sahneli() or odullu():
 		return
 	match tur():
 		"kucuk":
@@ -326,6 +352,8 @@ func _gorev_ust(g: Rect2, o: float) -> void:
 
 
 func liste_alani(r: Rect2) -> Rect2:
+	if tur() in KAYMAZ: # yer tutarsa altındaki düğmelerin dokunuşunu alır
+		return Rect2(r.position, Vector2.ZERO)
 	if rafli():
 		return raf.liste_alani(r)
 	var o := olcek(r)
@@ -340,8 +368,6 @@ func liste_alani(r: Rect2) -> Rect2:
 			ust = 76.0
 		"koleksiyon", "adalar":
 			ust = 404.0
-		"gunluk", "uretim", "ada_sonu": # kaydırılan bölüm yok
-			ust = ALAN.y
 	return Rect2(g.position + Vector2(0, ust * o), g.size - Vector2(0, ust * o))
 
 

@@ -193,22 +193,47 @@ class Pencere(PencereTemel):
         self.assertEqual(pk.balonlar(1)[:3], [0, 2, 5])
         an = 1357000000  # 2013: son liste (33) geçerli
         with mock.patch.object(pk, "timestamp_now", return_value=an), mock.patch.object(self.komutlar, "timestamp_now", return_value=an):
-            self.bas(self.kart("dart")["dugme"][0])
-            d = self.kart("dart")["dugme"][0]
-            self.assertEqual(d["bedel"], [])
+            v = self.ac("dart")
+            self.assertEqual((v["durum"], [b[2] for b in v["balon"]], [u[2] for u in v["odul"]]), ("yeni", [None] * 25, [False] * 6))
+            self.bas(v["basla"])
+            v = self.ac("dart")
+            self.assertEqual((v["durum"], {json.dumps(b[2]["bedel"]) for b in v["balon"]}), ("bedava", {"[]"}))
+            d = v["balon"][17][2]  # oyuncu hangi balonu seçerse o patlar
             odul = json.loads(d["komut"][1]["args"][0])[0]
+            self.assertEqual(d["cikan"][0][0], odul)
             self.bas(d)
-            self.assertEqual(self.ps["gifts"][odul], 1)
-            self.assertEqual(self.kart("dart")["dugme"][0]["bedel"], ["c", 20])
+            self.assertEqual((self.ps["gifts"][odul], self.ps["dartsBalloonsShot"]), (1, [17]))
+            v = self.ac("dart")
+            self.assertEqual((v["durum"], [i for i, b in enumerate(v["balon"]) if b[1]], [u[0] for u in v["odul"] if u[2]]), ("parali", [17], [odul]))
             nakit = self.var("c")
-            self.assertEqual(self.ac("dart")["kart"][0]["oran"], [1, 25])
-            for _ in range(24):
-                self.bas(self.kart("dart")["dugme"][0])
+            for i in range(25):
+                if i != 17:
+                    d = self.ac("dart")["balon"][i][2]
+                    self.assertEqual(d["bedel"], ["c", 20])
+                    self.bas(d)
             self.assertEqual(sorted(self.ps["dartsBalloonsShot"]), list(range(25)))
             self.assertEqual(self.var("c"), nakit - 24 * 20)
             self.assertEqual(self.ps["gifts"][837], 1)  # ek ödül bir kez
-            self.assertFalse(any(k["dugme"] for k in self.ac("dart")["kart"]))
+            v = self.ac("dart")
+            self.assertEqual((v["durum"], any(b[2] for b in v["balon"]), v["ek"][2], all(u[2] for u in v["odul"])), ("bitti", False, True, True))
             self.assertEqual(sum(self.ps["gifts"]), 26)
+
+    def test_dart_ertesi_gun_bedava(self):
+        """Base: yeni günde bedava atış (darts_new_free) ilk atışla birlikte alınır, nakit düşmez; gün içinde ikinci kez verilmez."""
+        an = 1357000000
+        self.ps.update(timeStampDartsReset=an - 100, timeStampDartsNewFree=an - 86400, dartsHasFree=False, dartsBalloonsShot=[3], dartsRandomSeed=5, dartsGotExtra=False)
+        with mock.patch.object(pk, "timestamp_now", return_value=an), mock.patch.object(self.komutlar, "timestamp_now", return_value=an):
+            v, nakit = self.ac("dart"), self.var("c")
+            self.assertEqual((v["durum"], v["balon"][0][2]["bedel"]), ("bedava", []))
+            self.bas(v["balon"][0][2])
+            self.assertEqual((self.var("c"), self.ps["timeStampDartsNewFree"], self.ps["dartsHasFree"]), (nakit, an, False))
+            self.assertEqual(self.ac("dart")["durum"], "parali")
+
+    def test_dart_yeni_liste_tahtayi_doldurur(self):
+        """PopupDarts/checkForDartsReset: yeni liste gelince balonların ve ödüllerin hepsi yerine döner; başlamadan balon patlamaz."""
+        self.ps.update(timeStampDartsReset=1, dartsHasFree=False, dartsBalloonsShot=list(range(25)), dartsRandomSeed=5, dartsGotExtra=True)
+        v = self.ac("dart")
+        self.assertEqual((v["durum"], [b[1:] for b in v["balon"]], [u[2] for u in v["odul"]], v["ek"][2]), ("yeni", [[False, None]] * 25, [False] * 6, False))
 
     def _dostlu(self, no, n, an=0):
         self.harita["items"].append([no, 80, 80, 0, an, 0, [], {"si": [0] * n}])

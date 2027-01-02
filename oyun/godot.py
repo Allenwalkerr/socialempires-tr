@@ -57,6 +57,9 @@ def _betik(ad):
     return _betikler.get(ad)
 
 
+PAKET_FILMLERI = dict.fromkeys(("openPackAnimationF", "rayDragonPack"), "externalized/UnitPacks")  # PopupOpenPack/loadAnim
+
+
 def cizim_paketi(ad):
     """Paketi gerekirse üretir; bilgi dosyasının yolunu döndürür. Çizim yoksa None."""
     yol = os.path.join(CIZIM_DIR, ad + ".json")
@@ -67,7 +70,7 @@ def cizim_paketi(ad):
     with kilit:
         if os.path.isfile(yol):
             return yol
-        kaynak = varlik_yolu(ISTEMCI_YOLU if ad in ARAYUZ else f"{'fx' if ad.startswith('p.') else 'buildingsprites'}/{ad}.swf")
+        kaynak = varlik_yolu(ISTEMCI_YOLU if ad in ARAYUZ else f"{PAKET_FILMLERI.get(ad) or ('fx' if ad.startswith('p.') else 'buildingsprites')}/{ad}.swf")
         if kaynak is None:
             return None
         from oyun import cizim_boya
@@ -380,21 +383,23 @@ def _dosttan_iste(kayit, veri):
 
 
 def _sunucu_islerini_cevir(kayit, veri):
-    """İstemcinin kendi attığı zarlar (oyun/pencereler_teklif.py): düğmenin işi yerinde istemcinin komutlarına çevrilir."""
+    """İstemcinin kendi attığı zarlar (oyun/pencereler_teklif.py): düğmenin işi yerinde istemcinin komutlarına çevrilir. (bildirim, çıkanlar)"""
     from oyun.pencereler import Ortam
-    from oyun.pencereler_teklif import sunucu_isi
-    yazi, L = "", []
+    from oyun.pencereler_teklif import cikanlar, sunucu_isi
+    yazi, L, cikan = "", [], []
     for k in veri["commands"]:
         if isinstance(k, dict) and k.get("cmd") == "sunucu_isi" and isinstance(k.get("args"), list) and k["args"]:
             try:
-                yazi, komutlar = sunucu_isi(Ortam(kayit), *k["args"])
+                o = Ortam(kayit)
+                yazi, komutlar = sunucu_isi(o, *k["args"])
+                cikan = cikanlar(o, komutlar)
             except (TypeError, ValueError):  # elle bozulmuş istek
                 continue
             L += [{"cmd": ad, "args": a} for ad, a in komutlar]
         else:
             L.append(k)
     veri["commands"] = L
-    return yazi
+    return yazi, cikan
 
 
 def _ada_malzemesi(uid, kayit, yapi, uygulanan, olaylar):
@@ -420,13 +425,15 @@ def _olaylari_isle(uid, kayit, veri):
     """Komutları uygular; uygulananları görevlere sayar, kesilen kaynaktan ve ölen düşmandan düşen koleksiyon parçasını verir."""
     istek = (veri.get("first_number"), json.dumps(veri["commands"], sort_keys=True))
     if istek[0] is not None and _son_istek.get(uid) == istek:  # yanıtı ulaşmamış paket: ne zar yeniden atılır ne dost bir daha gelir
-        return {"biten_gorev": [], "parca": [], "bildirim": ""}
+        return {"biten_gorev": [], "parca": [], "bildirim": "", "cikan": []}
     _son_istek[uid] = istek
     ayar, harita = get_client_game_config(OYUN_DILI), kayit["maps"][0]
     binalar = {i["id"]: i for i in ayar["items"]}
     yapi = {"items": [[dict(a) if isinstance(a, dict) else a for a in e] for e in harita["items"]]}  # olayın yeri komuttan önceki haritadan okunur
     nakit = int(kayit["playerInfo"].get("cash") or 0)
-    bildirim = _dosttan_iste(kayit, veri) or _sunucu_islerini_cevir(kayit, veri)
+    bildirim, cikan = _dosttan_iste(kayit, veri), []
+    if not bildirim:
+        bildirim, cikan = _sunucu_islerini_cevir(kayit, veri)
     uygulanan = command(uid, veri)
     harita = kayit["maps"][0]
     L = hedefler.komut_olaylari(yapi, uygulanan, binalar)
@@ -447,7 +454,15 @@ def _olaylari_isle(uid, kayit, veri):
         bildirim = "Ada Ocağı için malzeme buldun!"
     if biten or parcalar or L or bildirim:
         save_session(uid)
-    return {"biten_gorev": biten, "parca": parcalar, "bildirim": bildirim}
+    return {"biten_gorev": biten, "parca": parcalar, "bildirim": bildirim, "cikan": cikan}
+
+
+def _tamsayili(x):
+    """Godot, JSON'dan okuduğu her sayıyı ondalıklı geri yollar (33 yerine 33.0). Numaraları yazı olarak karşılaştıran komut
+    (buy_offer_pack, buy_super_offer_pack...) bunu bulamaz ve hiçbir şey yapmazdı; istemcinin yolladığı gibi tam sayıya çevrilir."""
+    if isinstance(x, float) and x.is_integer():
+        return int(x)
+    return [_tamsayili(v) for v in x] if isinstance(x, list) else {k: _tamsayili(v) for k, v in x.items()} if isinstance(x, dict) else x
 
 
 @app.route("/godot/komut", methods=["POST"])
@@ -459,6 +474,7 @@ def godot_komut():
         return {"hata": "Önce imparatorluğa girilmeli."}, 401
     if not isinstance(veri, dict) or not isinstance(veri.get("commands"), list):
         return {"hata": "Komut paketi bozuk."}, 400
+    veri = _tamsayili(veri)
     with save_lock:
         olanlar = _olaylari_isle(uid, kayit, veri)
         koy = koy_bilgisi(kayit)

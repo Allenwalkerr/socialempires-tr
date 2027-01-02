@@ -60,6 +60,12 @@ func zemin(ad: String, r: Rect2, kenar: Vector4, olcek := 1.0, c: CanvasItem = s
 				Rect2(kx[i], ky[j], kx[i + 1] - kx[i], ky[j + 1] - ky[j]))
 
 
+## Oyunun hap biçimli düğmesi. Mavisi ötekilerden alçaktır: kenarları onun boyuna göre kesilir, yoksa ortasında çizgi kalır.
+func hap(renk: String, r: Rect2, c: CanvasItem = self) -> void:
+	var mavi := renk == "mavi"
+	zemin("parcalar/" + renk, r, Vector4(42, 41, 42, 42) if mavi else Vector4(62, 58, 62, 60), r.size.y / (85.0 if mavi else 120.0), c)
+
+
 ## Resmi kutuya oranını bozmadan sığdırır.
 func sigdir(ad: String, r: Rect2, renk := Color.WHITE, c: CanvasItem = self) -> void:
 	var t := resim(ad)

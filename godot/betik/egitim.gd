@@ -197,7 +197,7 @@ func _egit(e: Dictionary) -> void:
 
 
 func _dugmesi(renk: String, metin: String, para: String, r: Rect2, is_: Callable, acik := true) -> void:
-	zemin("parcalar/" + renk, r, Vector4(62, 58, 62, 60), r.size.y / 120.0)
+	hap(renk, r)
 	var s := Rect2(r.position + Vector2(r.size.y * 0.3, 0), r.size - Vector2(r.size.y * (1.3 if para != "" else 0.6), r.size.y * 0.12))
 	if para != "":
 		sigdir(para, Rect2(r.end.x - r.size.y * 1.0, r.position.y + r.size.y * 0.18, r.size.y * 0.74, r.size.y * 0.55))

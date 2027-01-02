@@ -30,7 +30,7 @@ class TeklifTemel(PencereTemel):
         veri = {"commands": json.loads(json.dumps(d["komut"]))}
         if [k["cmd"] for k in veri["commands"]] == ["dosttan_iste"]:
             godot._dosttan_iste(self.kayit, veri)
-        self.yazi = godot._sunucu_islerini_cevir(self.kayit, veri)
+        self.yazi, self.cikan = godot._sunucu_islerini_cevir(self.kayit, veri)
         super().bas({"komut": veri["commands"]})
         return veri["commands"]
 
@@ -258,6 +258,28 @@ class Zamanli(TeklifTemel):
         with mock.patch.object(pt, "haftalik_durum", lambda o: "alindi"):
             self.assertEqual(self.is_("haftalik"), [])
 
+    def test_haftalik_pencere_halleri(self):
+        for durum, kart, kucuk in (("hazir", 3, False), ("yarin", 0, False), ("", 0, False), ("alindi", None, True)):
+            with mock.patch.object(pt, "haftalik_durum", lambda o: durum):
+                v = self.ac("haftalik")
+            self.assertEqual(("kucuk" in v, None if kucuk else len(v["kart"])), (kucuk, kart))
+            if not kucuk:  # MONDAY_BONUS_REWARDS: 2500 altın, birlik, 5 nakit
+                self.assertEqual([x[:2] for x in v["odul"]], [["g", 2500], ["u", 0], ["c", 5]])
+
+    def test_kampanya_sayfasi_verdigini_gosterir(self):
+        """Sayfada ve alınca gösterilen birlikler, adetler ve kaynaklar kayda yazılanlarla aynıdır."""
+        for s in self.ac("kampanyalar")["sayfa"]:
+            if s["tur"] != "al":
+                continue
+            once = {t: self.var(t) for t in "gwsfm"}
+            hediye = list(self.ps["gifts"]) + [0] * 9999
+            self.bas(s["dugme"][0])
+            yeni = {i: n - hediye[i] for i, n in enumerate(self.ps["gifts"]) if n - hediye[i]}
+            with self.subTest(s["ad"]):
+                self.assertEqual(yeni, {i: n for i, _, n, _ in s["birlik"]})
+                self.assertEqual({t: self.var(t) - once[t] for t in "gwsfm" if self.var(t) != once[t]}, dict(s["kaynak"]))
+                self.assertEqual([c[0] for c in s["dugme"][0]["cikan"]], [b[0] for b in s["birlik"]] + [k[0] for k in s["kaynak"]])
+
     def test_ilk_alim(self):
         self.ps.update(firstPurchaseTimestamp=0, numDayLogged=3)
         self.assertFalse(pt.ilk_alim_acik(Ortam(self.kayit)))
@@ -351,6 +373,33 @@ class Uc(TeklifTemel):
         self.assertEqual((self.var("c"), sum(self.ps["gifts"])), (nakit - 8, 1))
         self.yolla(8, ("sunucu_isi", ["paket", 3, 1]))
         self.assertEqual((self.var("c"), sum(self.ps["gifts"])), (nakit - 16, 2))
+
+    def test_ondalikli_numara_tam_sayi_sayilir(self):
+        """Godot'un JSON'u 33'ü 33.0 diye geri yollar (motorda görüldü: kampanya alınınca nakit düşmüyor, birlik gelmiyordu)."""
+        nakit = self.var("c")
+        y = self.yolla(30, ("buy_offer_pack", [0.0, 33.0]))  # offer_packs 33: 45 nakit, dört yapı
+        self.assertEqual((self.var("c"), [self.ps["gifts"][i] for i in (1358, 1359, 1360, 1361)], y["cikan"]), (nakit - 45, [1] * 4, []))
+        y = self.yolla(31, ("sunucu_isi", ["super_kutu", 65.0, 2.0]))
+        self.assertEqual((self.var("c"), len(y["cikan"])), (nakit - 245, 4))
+        self.assertEqual(godot._tamsayili([1.5, {"a": 2.0}, "3.0", True]), [1.5, {"a": 2}, "3.0", True])
+        self.yolla(32, ("unit_collections_completed", [12.0]))
+        self.assertEqual(self.ps["unitCollectionsCompleted"][-1], "12")
+
+    def test_dosttan_istenen_bildirilir(self):
+        with mock.patch.object(godot, "_dosttan_iste", lambda kayit, veri: "Bir dost yardıma geldi."):
+            y = self.yolla(40, ("ping", []))
+        self.assertEqual((y["bildirim"], y["cikan"]), ("Bir dost yardıma geldi.", []))
+
+    def test_cikanlar_en_iyisi_sonda(self):
+        """PopupOpenPack en iyiyi sona bırakır: UnitPacksManager/selectUnits sortOn group (pack_category)."""
+        o = Ortam(self.kayit)
+        iyi = next(int(b["id"]) for b in o.ayar["items"] if str(b.get("pack_category")) == "2")
+        kotu = next(int(b["id"]) for b in o.ayar["items"] if not b.get("pack_category"))
+        self.assertEqual([c[0] for c in pt.cikanlar(o, [("buy_unit_pack", [3, 2]), ("store_add_items", [json.dumps([iyi, kotu])])])], [kotu, iyi])
+        self.assertEqual(pt.cikanlar(o, [("weekly_reward", ["c", 5])]), [["c", "5 nakit", 0]])
+        self.assertEqual(pt.cikanlar(o, [("weekly_reward", ["g", 2500])]), [["g", "2.500 altın", 0]])
+        self.assertEqual(pt.cikanlar(o, [("weekly_reward", ["u", 784])])[0][:2], [784, o.esya(784)["name"]])
+        self.assertEqual(pt.cikanlar(o, [("buy_offer_pack", [0, 11, 662])])[0][0], 662)
 
     def test_bozuk_is_sunucuyu_dusurmez(self):
         for i, a in enumerate((["yok"], ["paket"], ["paket", "a", []], [[]], ["super_kutu", 65, 9])):

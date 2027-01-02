@@ -1118,7 +1118,8 @@ func _hayvanlari_yakala() -> void:
 					for y in yapilar:
 						if y.konak and _emret(b, null, yakin_bos(Vector2i(y.tx, y.ty))):
 							break
-				arayuz.bildir("%s senin oldu." % b.isim, 2.0)
+				if not arayuz.pencere.visible: # açık pencerenin yazısına binmesin
+					arayuz.bildir("%s senin oldu." % b.isim, 2.0)
 				olay("yakala", [b.no, int(b.islev)])
 				break
 
@@ -1311,7 +1312,7 @@ func _yanit(v: Dictionary) -> void:
 		arayuz.bildir("Görev tamam: %s\nÖdülünü Görevler'den al." % v.biten_gorev[0], 4.0)
 	elif not v.parca.is_empty():
 		arayuz.bildir("Koleksiyon parçası buldun!", 3.0)
-	elif v.bildirim != "":
+	elif v.bildirim != "" and not (not v.cikan.is_empty() and arayuz.pencere.visible and arayuz.pencere.duzen.odullu()): # çıkanlar sahnede gösterilir
 		arayuz.bildir(v.bildirim, 3.0)
 	if v.seviye != veri.seviye:
 		_seviye_bekliyor = false

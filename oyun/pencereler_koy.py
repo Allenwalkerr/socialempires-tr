@@ -377,40 +377,44 @@ def balonlar(tohum):
     return cikti
 
 
+BALON_RENGI = "kyksmsskysmmymkmkkysysmkm"  # PopupDartsMC balloon01-25: kırmızı, yeşil, sarı, mavi
+
+
 @pencere("dart")
 def dart(o):
-    """PopupDarts: her gün bir atış bedava, sonrakiler nakitle; altı ödülün hepsi çıkınca ek ödül."""
+    """PopupDarts: oyuncu balonu seçer; her gün bir atış bedava, sonrakiler nakitle; altı ödülün hepsi çıkınca ek ödül.
+
+    balon: [[renk, patladı mı, düğme ya da None]...25]; odul: [[no, ad, çıktı mı, ne sıklıkta]...6]; ek: aynısı."""
     simdi = timestamp_now()
     liste, baslangic = dart_ayari(o.ayar, simdi)
     if liste is None:
-        return {"baslik": "Dart", "metin": "Bugün dart yok."}
+        return {"baslik": "Dart", "kucuk": ["parcalar/dart_duran", "Bugün dart yok. Yarın yine bak."]}
     vurulan = [_say(i) for i in o.ps.get("dartsBalloonsShot") or []]
-    bedava = bool(o.ps.get("dartsHasFree"))
-    if _say(o.ps.get("timeStampDartsReset")) < baslangic:  # checkForDartsReset
-        return {"baslik": "Dart", "metin": "Yeni ödüller geldi.", "kart": [
-            kart("Yeni oyun", _resim(o.esya(liste["extra_item"])), "Her gün bir atış bedava.", dugmeler=[
-                dugme("Başla", [("darts_reset", [simdi % 2147483646 + 1])])])]}
+    bedava, ek_verildi = bool(o.ps.get("dartsHasFree")), bool(o.ps.get("dartsGotExtra"))
+    yeni = _say(o.ps.get("timeStampDartsReset")) < baslangic  # checkForDartsReset: yeni ödüller, dolu tahta
+    if yeni:
+        vurulan, bedava, ek_verildi = [], True, False
     dizi = balonlar(max(1, _say(o.ps.get("dartsRandomSeed"))))
     cikan = {dizi[i] for i in vurulan if 0 <= i < BALON}
-    yeni_gun = _say(o.ps.get("timeStampDartsNewFree")) // 86400 != simdi // 86400 and len(vurulan) < BALON
-    k = [kart(o.esya(no)["name"], _resim(o.esya(no)) if i in cikan else "v/caja200.png", "Çıktı." if i in cikan else
-              ("Çok nadir" if i < 2 else "Nadir" if i < 4 else "Sık çıkar")) for i, no in enumerate(liste["items"])]
-    ek = o.esya(liste["extra_item"])
-    k.append(kart(ek["name"], _resim(ek), "Ek ödül verildi." if o.ps.get("dartsGotExtra") else "Altı ödülün hepsi çıkınca verilir.", (len(cikan), 6)))
-    kalan = [i for i in range(BALON) if i not in vurulan]
+    once = []
+    if not bedava and len(vurulan) < BALON and _say(o.ps.get("timeStampDartsNewFree")) // 86400 != simdi // 86400:
+        bedava, once = True, [("darts_new_free", [])]  # istemci bedava atışı açılışta alır; burada ilk atışla birlikte alınır
     bedel = int(o.ayar["globals"]["DART_COST_CASH"])
-    if yeni_gun and not bedava:
-        atis = [dugme("Bedava atışı al", [("darts_new_free", [])])]
-    else:
-        atis = []
-        if kalan:  # istemcide oyuncu balona nişan alır; balonların içi görünmediği için sıradaki balon aynı olasılıktadır
-            i = kalan[(len(vurulan) * 7) % len(kalan)]
-            hepsi = cikan | {dizi[i]} == set(range(6)) and not o.ps.get("dartsGotExtra")
-            oduller = [liste["items"][dizi[i]]] + ([liste["extra_item"]] if hepsi else [])
-            atis = [dugme("Balon vur", [("darts_shoot_balloon", [i, 0 if bedava else 1, int(hepsi)]), ("store_add_items", [json.dumps(oduller)])],
-                          () if bedava else ("c", bedel))]
-    k.insert(0, kart("Atış", "v/caja200.png", "Bedava atışın var." if bedava else "Ödülün depoya gider.", (len(vurulan), BALON), dugmeler=atis))
-    return {"baslik": "Dart", "metin": "Yirmi beş balonun her birinde bir ödül var.", "kart": k}
+
+    def atis(i):
+        hepsi = cikan | {dizi[i]} == set(range(6)) and not ek_verildi
+        nolar = [liste["items"][dizi[i]]] + ([liste["extra_item"]] if hepsi else [])
+        d = dugme("Patlat", [*once, ("darts_shoot_balloon", [i, 0 if bedava else 1, int(hepsi)]), ("store_add_items", [json.dumps(nolar)])],
+                  () if bedava else ("c", bedel))
+        return {**d, "cikan": [[int(n), o.esya(n)["name"], 0] for n in nolar]}
+    odul = [[int(no), o.esya(no)["name"], i in cikan, "Çok nadir" if i < 2 else "Nadir" if i < 4 else "Sık çıkar"] for i, no in enumerate(liste["items"])]
+    ek = [int(liste["extra_item"]), o.esya(liste["extra_item"])["name"], ek_verildi, "Ek ödül"]
+    biten = len(vurulan) >= BALON
+    return {"baslik": "Dart", "durum": "yeni" if yeni else "bitti" if biten else "bedava" if bedava else "parali", "bedel": bedel,
+            "metin": "Yeni ödüller geldi!" if yeni else "Bütün ödüller senin oldu!" if biten else
+            "Bedava dartın var. Bir balon seç!" if bedava else "Altı ödülü topla, ek ödülü kap.",
+            "odul": odul, "ek": ek, "balon": [[r, i in vurulan, None if yeni or i in vurulan else atis(i)] for i, r in enumerate(BALON_RENGI)],
+            "basla": dugme("Başla", [("darts_reset", [simdi % 2147483646 + 1])]) if yeni else None}
 
 
 # --- birlik koleksiyonları

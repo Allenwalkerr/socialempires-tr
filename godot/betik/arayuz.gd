@@ -118,11 +118,25 @@ func _zemin(ad: String, x: float, y: float, renk := Color.WHITE) -> StyleBoxText
 func bildir(yazi: String, sure := 0.0) -> void:
 	durum.text = yazi
 	var b := get_viewport().get_visible_rect().size
-	durum.position.y = b.y * 0.8 - pay.w if pencere.visible else pay.y + 130 * ustu.o() # köyde üst çubuğun altında, pencerede başlığı örtmesin
+	if pencere.visible and yazi != "": # pencerede koyu zemin üstünde, ortada: düğmenin üstüne binip okunmaz olmasın
+		var z := StyleBoxFlat.new()
+		z.bg_color = Color(0.08, 0.04, 0.02, 0.88)
+		z.set_corner_radius_all(roundi(14 * kat))
+		durum.add_theme_stylebox_override("normal", z)
+		durum.add_theme_font_size_override("font_size", roundi(28 * kat))
+		durum.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		durum.size = Vector2(0, 0)
+		durum.size = durum.get_combined_minimum_size() + Vector2(52, 16) * kat
+		durum.position = Vector2((b.x - durum.size.x) / 2.0, b.y * 0.55 - durum.size.y / 2.0)
+	else: # köyde üst çubuğun altında
+		durum.remove_theme_stylebox_override("normal")
+		durum.add_theme_font_size_override("font_size", roundi(20 * kat))
+		durum.size = Vector2(b.x, 0)
+		durum.position = Vector2(0, pay.y + 130 * ustu.o())
 	if sure > 0.0:
 		await get_tree().create_timer(sure).timeout
 		if durum.text == yazi:
-			durum.text = ""
+			bildir("")
 
 
 func kaynaklari_kur() -> void:

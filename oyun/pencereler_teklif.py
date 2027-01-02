@@ -36,6 +36,19 @@ def sunucu_isi(o, ad, *deger):
     return ISLER[ad](o, *deger) if ad in ISLER else ("", [])
 
 
+def cikanlar(o, komutlar):
+    """Sunucunun attığı zardan çıkanlar, açılış sahnesi için: [[birlik no ya da kaynak türü, ad, renk takımı]...].
+
+    Renk takımı paketin türüdür (UnitPacksManager/selectUnits group = pack_category); istemci en iyiyi sona bırakır (sortOn group)."""
+    L = []
+    for ad, a in komutlar:
+        if ad == "weekly_reward" and a[0] != "u":
+            return [[a[0], f"{a[1]:,} {'altın' if a[0] == 'g' else 'nakit'}".replace(",", "."), 0]]
+        L += [a[1]] if ad == "weekly_reward" else json.loads(a[0]) if ad == "store_add_items" else [a[2]] if ad == "buy_offer_pack" and len(a) > 2 \
+            else a[2].split(",") if ad == "buy_super_offer_pack" else []
+    return sorted(([int(n), o.esya(n)["name"], min(3, _say(o.esya(n).get("pack_category")))] for n in L), key=lambda x: x[2])
+
+
 def _depoya(*nolar):
     return ("store_add_items", [json.dumps([int(n) for n in nolar])])
 
@@ -205,10 +218,20 @@ def _kalan_paket(o, p):
     return min(en_cok, sinir - alinan) if sinir else en_cok
 
 
+def _sayfa_karti(s):
+    return kart(s["ad"], _resim_no(s), s["yazi"], dugmeler=s["dugme"])
+
+
+def _resim_no(s):
+    return s.get("serit") or "v/caja200.png"
+
+
 @pencere("paketler")
 def paketler(o):
-    """PopupShowPack: bir ya da toplu alım; ikiden sonra %10, sekizden sonra %15 indirim (UnitPacksManager/buyPack)."""
-    k, simdi, seviye = [], timestamp_now(), _say(o.harita.get("level"))
+    """PopupShowPack: bir ya da toplu alım; ikiden sonra %10, sekizden sonra %15 indirim (UnitPacksManager/buyPack).
+
+    sayfa: okla gezilen paketler. birlik: paketten çıkabilenlerin geçit sırası (carrusel)."""
+    L, simdi, seviye = [], timestamp_now(), _say(o.harita.get("level"))
     for p in sorted(o.ayar["unit_packs"], key=lambda p: _say(p["store_order"])):
         suresiz = not _say(p["duration"]) or _say(p["starts_at"]) <= simdi <= _say(p["starts_at"]) + _say(p["duration"])
         if not _say(p["in_store"]) or not suresiz or seviye < _say(p["min_level"]) or _say(p["max_level"]) and seviye > _say(p["max_level"]):
@@ -219,8 +242,11 @@ def paketler(o):
         d = [dugme("Aç", [_is("paket", p["id"], 1)], paket_bedeli(p, 1))]
         if n > 1:
             d.append(dugme(f"{n} tane", [_is("paket", p["id"], n)], paket_bedeli(p, n)))
-        k.append(kart(p["name"], "v/paket-" + p["img"], p["description"], dugmeler=d))
-    return {"baslik": "Birlik Paketleri", "metin": "Çıkan birlikler depona gelir.", "kart": k}
+        nolar = [int(c["id"]) for c in p["carrusel"] if str(c["id"]) in o.binalar]
+        L.append({"tur": "paket", "ad": p["name"], "serit": "v/paket-" + p["img"], "yazi": p["description"], "dugme": d,
+                  "not": f"{n} kez alabilirsin" if _say(p.get("max_purchable")) else "",
+                  "birlik": [[i, o.esya(i)["name"], 1, ""] for i in dict.fromkeys(nolar)]})
+    return {"baslik": "Birlik Paketleri", "metin": "Çıkan birlikler depona gelir.", "kart": [_sayfa_karti(s) for s in L], "sayfa": L}
 
 
 @is_("paket")
@@ -242,33 +268,39 @@ SUPER_FIYAT = {19: (30, 60, 100)}  # PromotionPacks.PACK_PRICES
 SUPER_TABAN = (60, 100, 200)  # PopupSuperMistery/<kurucu>@69
 
 
+NADIR = ("Çok nadir", "Nadir", "Sık çıkar")
+OFFER_KAYNAK = (("gold", "g", "altın"), ("wood", "w", "odun"), ("stone", "s", "taş"), ("food", "f", "yemek"), ("mana", "m", "mana"))
+
+
 @pencere("kampanyalar")
 def kampanyalar(o):
-    k = []
+    """PopupGetPack (al: içindekilerin hepsi verilir), PopupMistery (gizem: biri çıkar), PopupSuperMistery (super: 1, 2, 4 kasa)."""
+    L = []
     for p in sorted(o.ayar["offer_packs"], key=lambda p: _say(p["position"])):
-        if not _say(p["enabled"]):
-            continue
         tur = _say(p["pack_type"])
-        ufak = [("resim/" + t, str(p[a]), False) for a, t in (("gold", "g"), ("wood", "w"), ("stone", "s"), ("food", "f"), ("mana", "m")) if _say(p.get(a))]
-        if tur == 0 and p["items"]:
-            sayi = {}
-            for i in p["items"]:
-                sayi[int(i)] = sayi.get(int(i), 0) + 1
-            ufak += [(_resim(o.esya(i)), f"x{n}" if n > 1 else "", False) for i, n in sayi.items()]
-            ilk = o.esya(p["items"][0])
-            k.append(kart(ilk["name"] + " paketi", _resim(ilk), "", ufak=ufak, dugmeler=[
-                dugme("Al", [("buy_offer_pack", [o.no, p["id"]])], ("c", _say(p["cost_cash"])))]))
-        elif tur == 1:
-            k.append(kart("Gizemli kutu", "v/caja200.png", "Birinden biri çıkar:", ufak=[(_resim(o.esya(i)), "", False) for i, _ in p["items"]],
-                          dugmeler=[dugme("Aç", [_is("kutu", p["id"])], ("c", _say(p["cost_cash"])))]))
+        if not _say(p["enabled"]) or not p["items"]:
+            continue
+        kaynak = [[t, f"{_say(p[a])} {ad}", 0] for a, t, ad in OFFER_KAYNAK if _say(p.get(a))]
+        s = {"kaynak": [[t, _say(p[a])] for a, t, _ in OFFER_KAYNAK if _say(p.get(a))], "yazi": ""}
+        if tur == 0:
+            sayi = collections.Counter(int(i) for i in p["items"])
+            d = dugme("Al", [("buy_offer_pack", [o.no, p["id"]])], ("c", _say(p["cost_cash"])))
+            birlik = [[i, o.esya(i)["name"], n, ""] for i, n in sayi.items()]
+            L.append({**s, "tur": "al", "ad": birlik[0][1] + " paketi", "birlik": birlik, "yazi": "İçindekilerin hepsi senin olur.",
+                      "dugme": [{**d, "cikan": [[i, f"{ad} x{n}" if n > 1 else ad, 0] for i, ad, n, _ in birlik] + kaynak}]})
+        elif tur == 1:  # items: [no, birikimli yüzde]; POPUP_MISTERY_*: sonuncusu nadir, ilk ikisi yaygın
+            adlar = ("Sık çıkar", "Sık çıkar", "Nadir", "Çok nadir")
+            L.append({**s, "tur": "gizem", "ad": "Gizemli kasa", "birlik": [[int(i), o.esya(i)["name"], 1, adlar[min(j, 3)]] for j, (i, _) in enumerate(p["items"])],
+                      "yazi": "Bunlardan biri çıkar.", "dugme": [dugme("Aç", [_is("kutu", p["id"])], ("c", _say(p["cost_cash"])))]})
         elif tur == 2:
             f = SUPER_FIYAT.get(p["id"], SUPER_TABAN)
-            for mod, ad in enumerate(("Küçük gizemli kutu", "Orta gizemli kutu", "Büyük gizemli kutu")):
-                k.append(kart(ad, "v/caja200.png", SUPER_ACIKLAMA[mod], dugmeler=[dugme("Aç", [_is("super_kutu", p["id"], mod)], ("c", f[mod]))]))
-    return {"baslik": "Kampanyalar", "metin": "Birlikler depona gelir.", "kart": k}
+            birlik = [[int(i), o.esya(i)["name"], 1, NADIR[g]] for g, grup in enumerate(p["items"]) for i in grup]
+            L.append({**s, "tur": "super", "ad": "Süper gizemli kasa", "birlik": birlik, "yazi": f"Her birlik bu {len(birlik)} birlikten biridir.",
+                      "aciklama": list(SUPER_ACIKLAMA), "dugme": [dugme("Aç", [_is("super_kutu", p["id"], mod)], ("c", f[mod])) for mod in range(3)]})
+    return {"baslik": "Kampanyalar", "metin": "Birlikler depona gelir.", "kart": [_sayfa_karti(s) for s in L], "sayfa": L}
 
 
-SUPER_ACIKLAMA = ("Bir birlik çıkar.", "İki birlik çıkar, biri çok nadir olabilir.", "Dört birlik çıkar, biri çok nadirdir.")
+SUPER_ACIKLAMA = ("1 birlik", "2 birlik, biri çok nadir olabilir", "4 birlik, biri kesin çok nadir")
 
 
 @is_("kutu")
@@ -309,14 +341,16 @@ def ilk_alim(o):
     g = o.ayar["globals"]
     odul = g["POPUP_FIRST_PURCHASE_OFFER_REWARD"]
     if not ilk_alim_acik(o):
-        return {"baslik": "Hoş geldin teklifi", "metin": "Bu teklif bitti."}
+        return {"baslik": "Hoş geldin", "kucuk": ["parcalar/sandik", "Bu teklif bitti. Bir kez, ilk günlerde alınır."]}
     damga = _say(o.ps.get("firstPurchaseTimestamp"))
-    ufak = [(_resim(o.esya(i)), "", False) for i in odul["units"]] + [("resim/" + t, str(odul[t]), False) for t in "gf"]
-    d = [dugme("Al", [("buy_first_purchase", [])], ("c", _say(g["POPUP_FIRST_PURCHASE_OFFER_COST"])))] if damga else \
-        [dugme("Teklifi aç", [("set_first_purchase_timestamp", [])])]
-    return {"baslik": "Hoş geldin teklifi", "metin": "Bir kez alınır. Açınca 24 saat sürer.", "kart": [
-        kart("Ejderha yavruları", _resim(o.esya(odul["units"][0])), "", ufak=ufak, dugmeler=d,
-             sure=damga + _say(g["POPUP_FIRST_PURCHASE_OFFER_TIME"]) if damga else 0)]}
+    yumurta = [[int(i), o.esya(i)["name"]] for i in odul["units"]]
+    kaynak = [[t, _say(odul[t])] for t in "gf"]
+    d = dugme("Al", [("buy_first_purchase", [])], ("c", _say(g["POPUP_FIRST_PURCHASE_OFFER_COST"]))) if damga else \
+        dugme("Teklifi aç", [("set_first_purchase_timestamp", [])])
+    if damga:
+        d = {**d, "cikan": [[*y, 0] for y in yumurta] + [[t, f"{n:,} {'altın' if t == 'g' else 'yemek'}".replace(",", "."), 0] for t, n in kaynak]}
+    return {"baslik": "Hoş geldin", "metin": "Üç ejderha yavrusu" if damga else "Açınca 24 saat sürer, bir kez alınır.", "yumurta": yumurta, "kaynak": kaynak,
+            "kart": [kart("Ejderha yavruları", "", "", dugmeler=[d], sure=damga + _say(g["POPUP_FIRST_PURCHASE_OFFER_TIME"]) if damga else 0)]}
 
 
 # --- pazartesi ödülü (MondayBonusPopUp)
@@ -337,10 +371,15 @@ def haftalik_durum(o, simdi=None):
 
 @pencere("haftalik")
 def haftalik(o):
-    durum = haftalik_durum(o)
-    metin = {"hazir": "Üç kutudan birini seç.", "alindi": "Bu haftaki ödülünü aldın.", "yarin": "Kutular yarın açılır."}.get(durum, "Kutular pazartesi günü açılır.")
-    return {"baslik": "Pazartesi ödülü", "metin": metin, "kart": [
-        kart(f"{i}. kutu", "v/caja200.png", dugmeler=[dugme("Aç", [_is("haftalik")])]) for i in (1, 2, 3)] if durum == "hazir" else []}
+    """MondayBonusPopUp: pazartesi üç kutudan biri seçilir; öbür günler ne çıkabileceği gösterilir."""
+    durum, g = haftalik_durum(o), o.ayar["globals"]
+    if durum == "alindi":
+        return {"baslik": "Pazartesi ödülü", "kucuk": ["parcalar/hediye1", "Ödülünü aldın. Pazartesi yine gel."]}
+    hazir = durum == "hazir"
+    odul = [["u", 0, [int(i) for i in g["MONDAY_BONUS_UNITS"]]] if r["type"] == "u" else [r["type"], _say(r["value"]), []] for r in g["MONDAY_BONUS_REWARDS"]]
+    return {"baslik": "Pazartesi ödülü", "durum": durum, "odul": odul,
+            "metin": "Bir kutu seç!" if hazir else "Kutular yarın açılır." if durum == "yarin" else "Kutular pazartesi günü açılır.",
+            "kart": [kart(f"{i}. kutu", "v/caja200.png", dugmeler=[dugme("Seç", [_is("haftalik")])]) for i in (1, 2, 3)] if hazir else []}
 
 
 @is_("haftalik")

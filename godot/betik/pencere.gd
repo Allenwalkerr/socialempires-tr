@@ -81,12 +81,14 @@ func sunucudan(ad: String, deger := []) -> void:
 	tazele()
 
 
-func _kart_dugmesi(d: Dictionary) -> void:
+## Komut yollandıysa sunucunun yanıtını döndürür.
+func _kart_dugmesi(d: Dictionary) -> Dictionary:
+	var yanit := {}
 	if not d.acik or _bekliyor:
-		return
+		return yanit
 	if not d.bedel.is_empty() and not koy.yeter(int(d.bedel[1]), d.bedel[0]):
 		koy.arayuz.bildir("Yeterli %s yok." % koy.veri.yazi.get(d.bedel[0], "kaynak"), 2.5)
-		return
+		return yanit
 	if not d.komut.is_empty():
 		var komutlar: Array = d.komut.duplicate(true)
 		if not d.yakin.is_empty(): # birlik yapının yanındaki boş kareye çıkar
@@ -97,12 +99,12 @@ func _kart_dugmesi(d: Dictionary) -> void:
 				var k: Vector2i = koy.yakin_bos(Vector2i(int(d.yakin[0]), int(d.yakin[1])), haric)
 				if k.x < 0:
 					koy.arayuz.bildir("Yapının yanında boş yer yok.", 2.5)
-					return
+					return yanit
 				haric[k] = true
 				c.args = c.args.map(func(a: Variant) -> Variant: return k.x if a is String and a == "@x" else k.y if a is String and a == "@y" else a)
 		_bekliyor = true
 		koy.sunucu.komutlar(komutlar)
-		await koy.sunucu.uygulandi
+		yanit = await koy.sunucu.uygulandi
 		_bekliyor = false
 	if d.ac == "-":
 		kapat()
@@ -111,6 +113,7 @@ func _kart_dugmesi(d: Dictionary) -> void:
 		sunucudan(p[0], Array(p[1].split(",")) if p.size() > 1 else [])
 	elif not d.komut.is_empty() and visible and tur == "kartlar":
 		sunucudan(_ad, _deger)
+	return yanit
 
 
 ## Genel kart: resim solda, yazılar sağda, altta ilerleme ya da küçük resimler ve düğmeler.

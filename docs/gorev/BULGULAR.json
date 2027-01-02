@@ -883,26 +883,26 @@
       "baslik": "Godot: Ruh Kazanı, Büyü Kitabı, Menü ve seviye atlama sahneli pencere oldu",
       "sinif": "ozellik",
       "onem": "Orta",
-      "durum": "onay_bekliyor",
+      "durum": "dogrulandi",
       "isaret": "✔",
       "kanit": "godot/betik/sahneler.gd; oyun/sahne.py /godot/parlak, /godot/siluet; oyun/pencereler.py menu, pencereler_koy.py buyuler, pencereler_teklif.py kazan (durum, liste), godot.py seviye_bilgisi. Özgün şekiller 3727, 2673, 1915, 83 resme çevrilip bakıldı. Kazan dokunarak baştan sona denendi (dene kazan): seçme, çıkarma, güçlendirme, karıştırma, hızlandırma, alma. Denetim 1600x1000, 2340x1080, 1280x960, 1280x720, 1920x1200: taşma yok. Android'de görülmedi.",
       "test": "tests/test_pencereler_teklif.py test_pencereden_secilen_birlik, test_halleri; tests/test_pencereler_koy.py test_buyu_ogrenince_mana_gelir, test_kitaptan_mana, test_menudeki_sayi_bekleyen_oduldur; tests/test_dogal.py test_seviye; tests/test_arayuz_duzeni.py test_ruhun_isigi_ve_golgesi, test_pencere_sahnelerinin_resimleri. 15 bozmanın 15'i yakalandı.",
       "pr": null,
-      "onay": null,
-      "notlar": "Örnek resimde 17. seviyede mavi kanatlı birlikler var; özgün kod (PopupLevelUp$/preloadUnits) ceil(seviye/10) der: 11-20 demir miğferli, mavi kanatlılar 31-40. Koda uyuldu."
+      "onay": "Sahibi 2.1.2027: \"Onaylıyorum, 2. gruba geç, manayı da kayda yaz\"",
+      "notlar": "Örnek resimde 17. seviyede mavi kanatlı birlikler var; özgün kod (PopupLevelUp$/preloadUnits) ceil(seviye/10) der: 11-20 demir miğferli, mavi kanatlılar 31-40. Koda uyuldu. 2.1.2027 yeniden gözden geçirmede bulunan eksikler: GOD-30…33."
     },
     {
       "id": "GOD-28",
-      "baslik": "36. seviyeden sonra seviye atlayınca gelen 2 mana kayda yazılmıyor; büyünün kaç kez kullanıldığı da sayılmıyor",
+      "baslik": "36. seviyeden sonra seviye atlayınca gelen 2 mana kayda yazılmıyordu",
       "sinif": "hata",
       "onem": "Düşük",
-      "durum": "acik",
-      "isaret": "◐",
-      "kanit": "MagicManager/onLevelUp: iLevel >= START_LEVEL_MANA_REWARD (36) ise iMana += MANA_REWARD_PER_LEVEL (2), komut yollamaz; oyun/komutlar.py rt_level_up mana vermiyor. MagicSpell/get spellLevel iSpellUses'a bakar, use_magic saymıyor.",
-      "test": null,
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "MagicManager/onLevelUp: iLevel >= START_LEVEL_MANA_REWARD (36) ise iMana += MANA_REWARD_PER_LEVEL (2), komut yollamaz; oyun/komutlar.py rt_level_up mana vermiyor. MagicSpell/get spellLevel iSpellUses'a bakar, use_magic saymıyor. Düzeltme: komutlar.py seviye_manasi; pencere de \"+2\" gösterir (istemcinin yazısı +1 der, verdiği 2).",
+      "test": "tests/test_seviye.py",
       "pr": null,
-      "onay": null,
-      "notlar": "SNK-01 ve GOD-16 ile aynı tür. Kayıt ve kural değişikliği olduğu için sahibine sorulacak; pencere bu manayı göstermiyor."
+      "onay": "Sahibi 2.1.2027: \"Onaylıyorum, 2. gruba geç, manayı da kayda yaz\"",
+      "notlar": "Büyünün kaç kez kullanıldığı (spellUses) hâlâ sayılmıyor; GOD-29 ile yapılacak."
     },
     {
       "id": "GOD-29",
@@ -916,6 +916,71 @@
       "pr": null,
       "onay": null,
       "notlar": "Savaş ekranına büyü kutusu (magicBox) gerekir; G3/G4'ün işi."
+    },
+    {
+      "id": "GOD-30",
+      "baslik": "Ruh Kazanı: Güçlendir düğmesi dokunulunca çalışmıyor, süre ve hızlandırma bedeli yanlış yazıyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Liste alanı düğmenin üstündeydi, dokunuş ona gidiyordu (duzen.gd liste_alani). Eğitim süresi zaman ölçeğine iki kez bölünüyordu: 66 dakika yerine 22. Motorda dokunularak doğrulandı.",
+      "test": "tests/test_pencereler_teklif.py",
+      "pr": null,
+      "onay": null,
+      "notlar": "Küçük penceredeki \"Tamam\" da aynı nedenle ölüydü: düzeltildi, dokunularak kapandı. dene denetim artık bütün pencerelerde altta kalan düğmeyi arıyor."
+    },
+    {
+      "id": "GOD-31",
+      "baslik": "Ruh Kazanı: \"birlik karıştır\" görevi sayılmıyor, 8. seviyede bedava verilen kazan gelmiyordu",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "İstemci soulmixer_mix_unit olayını yayar; Godot yaymıyordu. Bedava kazan istemcide seviye atlayınca depoya girer.",
+      "test": "tests/test_pencereler_teklif.py",
+      "pr": null,
+      "onay": null,
+      "notlar": ""
+    },
+    {
+      "id": "GOD-32",
+      "baslik": "Godot köyünde bazı görev olayları hiç yayılmıyor: onarma, iyileşme, dönüştürme, akrep",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "acik",
+      "isaret": "✔",
+      "kanit": "godot/betik içinde olay(\"onar\"), olay(\"iyiles\"), olay(\"donustur\"), olay(\"akrep\") çağrısı yok; ada ve zafer olayları kısmen var. Bu görevler Godot'ta ilerlemez.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "Her olayın istemcide ne zaman yayıldığı okunup eklenecek."
+    },
+    {
+      "id": "GOD-33",
+      "baslik": "Godot: Dart, Birlik Paketleri, Kampanyalar, Hoş geldin teklifi ve Pazartesi ödülü sahneli pencere oldu",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "onay_bekliyor",
+      "isaret": "✔",
+      "kanit": "godot/betik/odul_sahneleri.gd; oyun/sahne.py PARCALAR; oyun/pencereler_koy.py dart; pencereler_teklif.py cikanlar, sayfa. Özgün 978, 2030, 1817, 2108, 506 ve openPackAnimationF resme çevrilip bakıldı. Her pencere dokunularak oynandı (dene odul): çıkan birlik, depo, nakit ve altın karşılaştırıldı. Denetim 1600x1000, 2340x1080: taşma yok; 1280x720, 2000x1200 son yazı düzeltmesinden önce bakıldı. Android'de görülmedi.",
+      "test": "tests/test_pencereler_teklif.py; tests/test_pencereler_koy.py test_dart…; tests/test_arayuz_duzeni.py test_istemciden, test_paket_acilisi. 17 bozmanın 17'si yakalandı.",
+      "pr": null,
+      "onay": null,
+      "notlar": "Dartın son ödül listesi 9 Eylül 2012 tarihli: 25 balon bitince yenisi gelmez (istemcide de böyle). Yeni liste verilsin mi sahibine sorulacak. Hoş geldin teklifinde süre özgün oyunda pencere açılınca başlar, bizde \"Teklifi aç\"a basınca."
+    },
+    {
+      "id": "GOD-34",
+      "baslik": "Godot'ta kampanya paketi alınınca hiçbir şey olmuyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Godot JSON sayılarını ondalıklı yollar: buy_offer_pack [0.0, 33.0]; komut numarayı yazı olarak (\"33\") aradığı için paketi bulamıyordu. Nakit düşmüyor, birlik gelmiyordu. godot.py _tamsayili.",
+      "test": "tests/test_pencereler_teklif.py test_ondalikli_numara_tam_sayi_sayilir",
+      "pr": null,
+      "onay": null,
+      "notlar": "GOD-17'den beri vardı; testler sayıyı 33 yolladığı için görünmedi, motorda dokununca çıktı (S-120)."
     }
   ]
 }
