@@ -560,11 +560,11 @@
       "onem": "Düşük",
       "durum": "acik",
       "isaret": "✔",
-      "kanit": "Süzgeç, karışım ve kesme maskesi oyun/pisir.py ile çizime işleniyor (2.1.2027). Kalan: biçim değiştiren şekil (ilk 677 çizimin 26'sında), geçişli süzgeç (3), evrişim.",
+      "kanit": "Süzgeç, karışım ve kesme maskesi oyun/pisir.py ile çizime işleniyor (2.1.2027). Kalan: biçim değiştiren şekil (1819 çizimin 60'ında), geçişli süzgeç (3), evrişim.",
       "test": "tests/test_pisir.py",
       "pr": null,
       "onay": null,
-      "notlar": "Süre eskisi düzeyinde: 2080 9,3 → 10,8 sn; 2041 eskiden 60 sn'yi aşıyordu, şimdi 38. Tablette ölçülmedi."
+      "notlar": "Süre eskisi düzeyinde: 2080 9,3 → 10,8 sn; 2041 eskiden 60 sn'yi aşıyordu, şimdi 38; en ağırı 2336, 59 sn. 1819 çizimin hepsi hatasız çevrildi, 54'ü 10 sn'yi aşar. Tablette ölçülmedi."
     },
     {
       "id": "DAG-20",
