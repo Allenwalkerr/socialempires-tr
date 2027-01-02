@@ -1,6 +1,6 @@
 class_name Sahneler
 extends RefCounted
-## Menü, Ruh Kazanı, Büyü Kitabı ve seviye atlama pencereleri (docs/gorev/PENCERE_SAHNELERI.md, 1. grup). Her pencerenin zemini oyunun o
+## Menü, Ruh Kazanı, Büyü Kitabı ve seviye atlama pencereleri (docs/gorev/TAM_DENETIM.md, 1. grup). Her pencerenin zemini oyunun o
 ## pencere için çizdiği resimdir; karartma, çizgi ve kutular sade çizimdir. Ölçüler Duzen.ALAN ile aynı birimdedir.
 
 const TURLER := ["menu", "kazan", "buyu", "seviye"]
@@ -9,6 +9,10 @@ const MOR := Color(0.85, 0.7, 1.0)
 const KITAP := 760.0 / 496.0 # llibre.png
 const YARDIM := [["Kazana iki birlik koy.", "", Rect2()], ["Güçlendir, daha iyi birlik çıksın.", "v/yardim-2.png", Rect2(10, 16, 212, 170)],
 	["Beklemek istemezsen hemen bitir.", "v/yardim-3.png", Rect2(10, 12, 80, 78)], ["Birliğini al. Koyduğun iki birlik de geri döner.", "v/yardim-4.png", Rect2(12, 14, 190, 84)]] # resimlerin yazısız yerleri
+var _duman_ilk := Vector2.ZERO
+var _duman_simdi := Vector2.ZERO
+var _duman_hedef := Vector2.ZERO
+var _duman_an := 0.0
 const DUMAN := Vector2(290, 330) # sunucudaki karenin boyu (oyun/sahne.py DUMAN)
 const GOLGELER := [509, 511] # boş iki yerin gölgesi: mızrakçı ve okçu
 
@@ -155,7 +159,6 @@ func _kazan(r: Rect2, o: float) -> void:
 		return
 	DukkanRafi._gecis(p, Rect2(r.position + Vector2(9, 9) * o, Vector2(r.size.x - 18 * o, 150 * o)), Color(0.05, 0.02, 0.05, 0.75), Color(0.05, 0.02, 0.05, 0.0))
 	DukkanRafi._gecis(p, Rect2(r.position + Vector2(9 * o, 470 * o), Vector2(r.size.x - 18 * o, r.size.y - 479 * o)), Color(0.1, 0.02, 0.16, 0.0), Color(0.1, 0.02, 0.16, 0.96))
-	_golgeli(v.metin, Rect2(r.position + Vector2(150, 64) * o, Vector2(r.size.x - 300 * o, 50 * o)), 33 * o)
 	for i in 2:
 		_ruh(Rect2(r.position + Vector2(160 if i == 0 else 860, 170) * o, Vector2(310, 330) * o), i, v.icinde[i] if i < n else [], o)
 	var soru := Rect2(r.position + Vector2(34, 50) * o, Vector2(264, 72) * o)
@@ -164,6 +167,8 @@ func _kazan(r: Rect2, o: float) -> void:
 	var alt := r.position + Vector2(0, 604) * o
 	var is_ := Rect2(alt + Vector2(970, 20) * o, Vector2(316, 92) * o)
 	var q: Dictionary = v.kart[0] if not v.kart.is_empty() else {}
+	_dumanla(Vector2(orta.get_center().x, r.position.y + 500 * o), 1.75 * o, 2 if v.durum in ["hazir", "pisiyor", "al"] else n)
+	_golgeli(v.metin, Rect2(r.position + Vector2(150, 64) * o, Vector2(r.size.x - 300 * o, 50 * o)), 33 * o)
 	match v.durum:
 		"hazir":
 			_cikan(orta, int(v.sonuc), 1.0)
@@ -174,8 +179,7 @@ func _kazan(r: Rect2, o: float) -> void:
 		"pisiyor":
 			var kalan := maxf(0.0, float(q.sure) - p.koy.simdi())
 			var oran := clampf(1.0 - kalan / maxf(1.0, float(v.toplam)), 0.0, 1.0)
-			_duman(Vector2(orta.get_center().x, r.position.y + 500 * o), 1.75 * o)
-			_cikan(orta, int(v.sonuc), oran * 0.85)
+			_cikan(orta, int(v.sonuc), oran)
 			_golgeli(q.ad, Rect2(alt + Vector2(50, 0) * o, Vector2(600, 50) * o), 34 * o, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 			d._cubuk(p, Rect2(alt + Vector2(50, 60) * o, Vector2(860, 56) * o), oran, Tuval.sure_yaz(kalan), o)
 			_dugme("hemen", "Hemen", q.dugme[0], is_)
@@ -189,11 +193,20 @@ func _kazan(r: Rect2, o: float) -> void:
 			_dugme("karistir", "Karıştır", {"bedel": []}, is_, "gri")
 
 
-func _duman(dip: Vector2, b: float) -> void:
+## PopupSoulMixer/switchEnabledElements: ruh yokken duman yok; biri seçilince %70 görünür ve 0,75 boy, ikisi de seçilince tam boy.
+func _dumanla(dip: Vector2, b: float, ruh: int) -> void:
+	var hedef := [Vector2.ZERO, Vector2(0.7, 0.75), Vector2(0.7, 1.0)][clampi(ruh, 0, 2)] as Vector2 # (görünürlük, boy)
+	if hedef != _duman_hedef:
+		_duman_ilk = _duman_simdi
+		_duman_hedef = hedef
+		_duman_an = d._saat
+	var g := clampf((d._saat - _duman_an) / 0.3, 0.0, 1.0)
+	_duman_simdi = _duman_ilk.lerp(_duman_hedef, 1.0 - (1.0 - g) * (1.0 - g))
+	b *= _duman_simdi.y
 	var t := p.resim("ruh/duman")
-	if t:
+	if t and _duman_simdi.x > 0.01:
 		var i := int(d._saat * 24.0) % 28
-		p.draw_texture_rect_region(t, Rect2(dip - Vector2(140, 290) * b, DUMAN * b), Rect2(Vector2(i % 7, i / 7) * DUMAN, DUMAN))
+		p.draw_texture_rect_region(t, Rect2(dip - Vector2(140, 290) * b, DUMAN * b), Rect2(Vector2(i % 7, i / 7) * DUMAN, DUMAN), Color(1, 1, 1, _duman_simdi.x))
 
 
 func _mavi(ad: String, yazi: String, k: Rect2, f: Callable) -> void:
@@ -230,7 +243,7 @@ func _yardim(r: Rect2, o: float) -> void:
 	p.alanlar.append([b2.grow(8 * o), _yardim_ac.bind(false), "anladim"])
 
 
-## Kazana giren birlik; boşsa mor gölge. Dokununca geri çıkar.
+## Kazana giren birlik; boşsa koyu gölge. Dokununca geri çıkar.
 func _ruh(k: Rect2, i: int, u: Array, o: float) -> void:
 	var yazi := Rect2(k.position.x - 40 * o, k.end.y + 2 * o, k.size.x + 80 * o, 44 * o)
 	if u.is_empty():
@@ -248,9 +261,9 @@ func _ruh(k: Rect2, i: int, u: Array, o: float) -> void:
 
 func _cikan(k: Rect2, no: int, belirgin: float) -> void:
 	d._isin(p, k.get_center(), k.size.x * 0.75, k.grow(k.size.x * 0.2), Color(1, 1, 1, 0.35 * belirgin))
-	if belirgin < 1.0: # bekleyen ruh gölgedir, süre doldukça belirir
-		p.sigdir("siluet/%d" % no, k)
-	p.sigdir("parlak/%d" % no, k, Color(1, 1, 1, belirgin))
+	p.sigdir("parlak/%d" % no, k)
+	if belirgin < 1.0: # onUpdateMixingBar: bekleyen ruh siyaha boyanır, süre doldukça (tintAmount = 1 - geçen pay) rengi açılır
+		p.sigdir("siluet/%d" % no, k, Color(1, 1, 1, 1.0 - belirgin))
 
 
 func _aday(c: CanvasItem, r: Rect2, u: Array, alan: Array) -> void:

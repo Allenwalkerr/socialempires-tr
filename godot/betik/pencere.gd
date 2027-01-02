@@ -141,27 +141,40 @@ func _genel_kart(r: Rect2, u: Dictionary) -> void:
 				var k2 := Rect2(x + 38, alt + 4, 120, 32) if tek else Rect2(x + 18 - adim / 2.0, alt + 22, adim, 19)
 				yaz(u.ufak[i][1], Rect2(r.position + k2.position * o, k2.size * o), (18 if tek else 14) * o, KAHVE,
 					HORIZONTAL_ALIGNMENT_LEFT if tek else HORIZONTAL_ALIGNMENT_CENTER, 1, _ic)
+	var n: int = u.dugme.size()
+	var genis: bool = n > 2 and (u.sure > 0.0 or not u.oran.is_empty()) # süre ve ilerleme düğmelerin üstüne çıkar: düğme yazısı küçülmesin
+	var bilgi := Vector2(14, 122)
+	if genis:
+		alt -= 34.0
+		bilgi = Vector2(sol, alt + 2)
 	yaz(u.yazi, Rect2(r.position + Vector2(sol, 29) * o, Vector2(en, alt - 30) * o), 15 * o, KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 5, _ic)
 	var x2 := 14.0
 	if u.sure > 0.0:
 		var kalan: int = maxi(0, ceili(float(u.sure) - koy.simdi()))
-		sigdir("sure", Rect2(r.position + Vector2(12, 122) * o, Vector2(26, 32) * o), Color.WHITE, _ic)
-		yaz("%d:%02d:%02d" % [kalan / 3600, kalan / 60 % 60, kalan % 60], Rect2(r.position + Vector2(42, 124) * o, Vector2(122, 28) * o), 18 * o, KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, _ic)
+		sigdir("sure", Rect2(r.position + (bilgi + Vector2(-2, 0)) * o, Vector2(26, 32) * o), Color.WHITE, _ic)
+		yaz("%d:%02d:%02d" % [kalan / 3600, kalan / 60 % 60, kalan % 60], Rect2(r.position + (bilgi + Vector2(28, 2)) * o, Vector2(122, 28) * o), 18 * o, KAHVE, HORIZONTAL_ALIGNMENT_LEFT, 1, _ic)
 		x2 = 172.0
-	elif not u.oran.is_empty():
-		var c := Rect2(r.position + Vector2(14, 126) * o, Vector2(150, 24) * o)
+	if not u.oran.is_empty() and (genis or u.sure <= 0.0):
+		var c := Rect2(r.position + (bilgi + Vector2(130 if genis and u.sure > 0.0 else 0, 4)) * o, Vector2(150, 24) * o)
 		_ic.draw_rect(c, Color(0.29, 0.15, 0.05, 0.25))
 		_ic.draw_rect(Rect2(c.position, Vector2(c.size.x * clampf(float(u.oran[0]) / maxf(1.0, float(u.oran[1])), 0.0, 1.0), c.size.y)), Color(0.45, 0.62, 0.12))
 		yaz("%s / %s" % [Arayuz.binlik(int(u.oran[0])), Arayuz.binlik(int(u.oran[1]))], c, 15 * o, KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, _ic)
 		x2 = 172.0
-	var n: int = u.dugme.size()
+	if genis:
+		x2 = 8.0
 	var de := minf(190.0 if n > 1 or u.dugme.is_empty() or u.dugme[0].yazi.length() < 12 else 290.0, (GENEL.x - x2 - 12.0) / maxi(1, n))
+	var yazilar: Array = u.dugme.map(func(d: Dictionary) -> String: return d.yazi + ("" if d.bedel.is_empty() else " " + Arayuz.binlik(int(d.bedel[1]))))
+	var enler := [] # yer dar olunca düğme, yazısı kadar pay alır
+	for i in n:
+		enler.append(42.0 + yazi.get_string_size(yazilar[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + (0.0 if u.dugme[i].bedel.is_empty() else 33.0))
+	var top: float = enler.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	var sagi := GENEL.x - 10.0 - de * n
 	for i in n:
 		var d: Dictionary = u.dugme[i]
-		var k := Rect2(r.position + Vector2(GENEL.x - 10.0 - de * (n - i), 118) * o, Vector2(de - 6.0, 42) * o)
-		var yazi_: String = d.yazi
-		if not d.bedel.is_empty():
-			yazi_ += " " + Arayuz.binlik(int(d.bedel[1]))
+		var gen: float = enler[i] * de * n / top if n > 1 and de < 190.0 else de
+		var k := Rect2(r.position + Vector2(sagi, 118) * o, Vector2(gen - 6.0, 42) * o)
+		sagi += gen
+		var yazi_: String = yazilar[i]
 		dugme_ciz(yazi_, k, _ic, d.acik, "" if d.bedel.is_empty() else d.bedel[0])
 		_ic_alan.append([k.grow(3 * o), _kart_dugmesi.bind(d)])
 
@@ -232,9 +245,10 @@ func kapat() -> void:
 		tur = ""
 		koy.ada.koye_don()
 	for ad: String in resimler.keys(): # kesitler büyüktür: bellekte kalmasın, sunucu saklar
-		if ["kesit", "asil", "parlak", "siluet", "ruh"].has(ad.get_slice("/", 0)):
+		if ["kesit", "asil", "parlak", "siluet", "ruh"].has(ad.get_slice("/", 0)) and not ad in Arayuz.KALICI:
 			resimler.erase(ad)
 			_istenen.erase(ad)
+	koy.arayuz.haberleri_soyle.call_deferred() # ardından başka pencere açılıyorsa onun kapanışını bekler
 
 
 func tazele() -> void:

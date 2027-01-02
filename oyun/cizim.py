@@ -339,7 +339,7 @@ class Cizim:
                 elif tur == 4:
                     no, d = struct.unpack_from("<HH", v, a)
                     b = _Bit(v, a + 4)
-                    liste[d] = {"no": no, "m": b.matris(), "bas": len(kareler)}
+                    liste[d] = {"no": no, "m": b.matris(), "bas": len(kareler), "derin": d}
                 elif tur in (5, 28):
                     liste.pop(struct.unpack_from("<H", v, a + (2 if tur == 5 else 0))[0], None)
                 elif tur == 43:
@@ -376,16 +376,14 @@ class Cizim:
         b = _Bit(v, i + 5)
         while (f := b.bayt()) and b.p < son * 8:
             no, derin = b.u16(), b.u16()
-            y = {"no": no, "m": b.matris(), "r": b.renk_donusumu(), "bas": 0}
+            y = {"no": no, "m": b.matris(), "r": b.renk_donusumu(), "bas": 0, "derin": derin}
             if f & 16:
                 b.hizala()
-                self._suzgec(b)
-                self.eksik.add("süzgeç")
+                y["suz"] = self._suzgec(b)
             if f & 32:
                 kip = b.bayt()
-                if kip > 1:
+                if kip > 2:
                     y["karisim"] = kip
-                    self.eksik.add("karışım %d" % kip)
             for h in range(4):
                 if f >> h & 1:
                     haller[h][derin] = y
@@ -421,28 +419,46 @@ class Cizim:
         if f & 64:
             y["kes"] = b.u16()
         if g & 1:
-            self._suzgec(b)
-            self.eksik.add("süzgeç")
+            y["suz"] = self._suzgec(b)
         if g & 2:
             kip = b.bayt()
-            if kip > 1:
+            y.pop("karisim", None)
+            if kip > 2:  # 1 düz, 2 katman: ikisi de olağan boyanır
                 y["karisim"] = kip
-                self.eksik.add("karışım %d" % kip)
+        y["derin"] = d
         if "no" in y:
             liste[d] = y
 
-    @staticmethod
-    def _suzgec(b):
+    def _suzgec(self, b):
+        """FILTERLIST: [(tür, ayarlar...)]. Yarıçaplar piksel; 1 bulanıklık (x, y, geçiş), 2 parlama (renk, x, y, güç, bayrak),
+        0 gölge (renk, x, y, güç, bayrak, açı, uzaklık), 3 kabartma (gölge, ışık, x, y, güç, bayrak, açı, uzaklık), 6 renk matrisi (20 sayı)."""
+        v, L = self.v, []
         for _ in range(b.bayt()):
-            t = b.bayt()
+            t, i = b.bayt(), b.hizala()
             if t in (4, 7):
-                n = b.bayt()
-                b.p += 8 * (5 * n + 19)
+                n = v[i]
+                b.p += 8 * (1 + 5 * n + 19)
+                self.eksik.add("geçişli süzgeç")
             elif t == 5:
-                x, y = b.bayt(), b.bayt()
-                b.p += 8 * (8 + 4 * x * y + 5)
+                x, y = v[i], v[i + 1]
+                b.p += 8 * (2 + 8 + 4 * x * y + 5)
+                self.eksik.add("evrişim süzgeci")
             else:
                 b.p += 8 * {0: 23, 1: 9, 2: 15, 3: 27, 6: 80}[t]
+                sabit = lambda k, n: [s / 65536 for s in struct.unpack_from("<%di" % n, v, k)]
+                if t == 1:
+                    L.append((1, *sabit(i, 2), v[i + 8] >> 3))
+                elif t == 2:
+                    L.append((2, tuple(v[i:i + 4]), *sabit(i + 4, 2), struct.unpack_from("<h", v, i + 12)[0] / 256, v[i + 14]))
+                elif t == 0:
+                    x, y, aci, uzak = sabit(i + 4, 4)
+                    L.append((0, tuple(v[i:i + 4]), x, y, struct.unpack_from("<h", v, i + 20)[0] / 256, v[i + 22], aci, uzak))
+                elif t == 3:
+                    x, y, aci, uzak = sabit(i + 8, 4)
+                    L.append((3, tuple(v[i:i + 4]), tuple(v[i + 4:i + 8]), x, y, struct.unpack_from("<h", v, i + 24)[0] / 256, v[i + 26], aci, uzak))
+                else:
+                    L.append((6, *struct.unpack_from("<20f", v, i)))
+        return tuple(L)
 
 
 def _olcu(d):

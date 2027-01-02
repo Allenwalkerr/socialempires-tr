@@ -465,4 +465,4 @@ func _akina_hedef(t: Dictionary) -> void:
 
 func _soyle(t: Dictionary, soz: String) -> void:
 	if not _sag(t.uyeler).is_empty() and koy.veri.savas.soz.has(soz):
-		koy.arayuz.bildir(koy.veri.savas.soz[soz], 4.0)
+		koy.arayuz.haber(koy.veri.savas.soz[soz])

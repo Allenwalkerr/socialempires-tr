@@ -114,6 +114,8 @@ func _dugme(ad: String, r: Rect2, yazi_: String, m: float, n: int) -> void:
 			sigdir("cevreli/%d" % SANDIK, r)
 		"gunluk":
 			sigdir("cevreli/hediye", r)
+	var g := yazi.get_string_size(yazi_, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x * 0.25 * m + 26 * m
+	DukkanRafi.kutu(self, Rect2(r.get_center().x - g / 2.0, r.end.y + 3 * m, g, 34 * m), Color(0.09, 0.045, 0.02, 0.85), 15 * m) # altındaki balon ve duvar yazıya karışmasın
 	golgeli(self, yazi_, Rect2(r.get_center().x - 90 * m, r.end.y + 2 * m, 180 * m, 34 * m), 25 * m, KREM, HORIZONTAL_ALIGNMENT_CENTER)
 	if n > 0:
 		var s := str(n) if n < 100 else "99+"

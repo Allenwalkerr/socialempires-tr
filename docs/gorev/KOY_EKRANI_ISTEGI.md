@@ -11,7 +11,7 @@ Sözleri, olduğu gibi:
 >
 > Ayrıca: Hava Durumu'nda 'Bozkır' kodda NIEVE, yani kar. Özgün Türkçe metinden gelmiyorsa 'Karlı' yap, diğer adları da resimleriyle karşılaştır. Hasar/Güç, XP/tecrübe, birlik/birim için tek söz seç, her yerde onu kullan. Yalnızca boş gördüğün pencereleri dolu veriyle de aç ve dene. Pencere açıkken 7-9 FPS görünüyor. Nedenini ölç. Arkadaki köy her karede yeniden çiziliyorsa durdur. Gerçek tablette denemek için APK hazırla. Oyun kurallarına, fiyatlara ve kayıtlara dokunma.
 
-Aynı günün sonraki isteği pencerelerin sırasını değiştirdi: `docs/gorev/PENCERE_SAHNELERI.md` (önce yalnız 1. grup).
+Aynı günün sonraki isteği pencerelerin sırasını değiştirdi: `docs/gorev/TAM_DENETIM.md` (önce yalnız 1. grup).
 
 ## Köy ekranının tasarımı (resimden)
 

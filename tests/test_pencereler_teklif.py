@@ -293,7 +293,7 @@ class Zamanli(TeklifTemel):
     def test_dost_teklifi_bir_kez(self):
         with self.acik(("viral", 3)):
             self.assertEqual(self.is_("viral_odul", 3), [])
-            self.bas(self.dugmesi("dost_teklifi", "Hepsini doldur")[0])
+            self.bas(self.dugmesi("dost_teklifi", "Hepsi")[0])
             self.assertEqual([k["cmd"] for k in self.bas(self.dugmesi("dost_teklifi", "Ödülü al")[0])], ["store_add_items", "reward_viral_offer"])
             self.assertEqual(self.ac("dost_teklifi")["kart"], [])
             self.assertEqual(self.is_("viral_odul", 3), [])

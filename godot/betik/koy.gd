@@ -163,7 +163,7 @@ func _kazani_kur() -> void:
 		f.free()
 		if sigdi:
 			sunucu.komut("buy", [no, k.x, k.y, 0, int(veri.kasaba), 1, 1, t[2]])
-			arayuz.bildir("%s köyüne geldi!" % t[1], 4.0)
+			arayuz.haber("%s köyüne geldi!" % t[1])
 			await sunucu.uygulandi
 	_kazan_geliyor = false
 
@@ -1062,7 +1062,7 @@ func birlik_oldu(b: Birlik) -> void:
 
 func saldiri_var(f: Figur) -> void:
 	if ada == null and not gorunen.grow(-PAY).has_point(f.position):
-		arayuz.bildir("Köyün saldırı altında: %s!" % f.isim, 4.0)
+		arayuz.haber("Köyün saldırı altında: %s!" % f.isim)
 
 
 func mermi_cizimi(ad: String) -> Cizim:
@@ -1309,7 +1309,7 @@ func _yanit(v: Dictionary) -> void:
 	arayuz.gorev_sayisi(int(v.odul_bekleyen))
 	veri.gorev_turleri = v.gorev_turleri
 	if not v.biten_gorev.is_empty():
-		arayuz.bildir("Görev tamam: %s\nÖdülünü Görevler'den al." % v.biten_gorev[0], 4.0)
+		arayuz.haber("Görev tamam: %s\nÖdülünü Görevler'den al." % v.biten_gorev[0])
 	elif not v.parca.is_empty():
 		arayuz.bildir("Koleksiyon parçası buldun!", 3.0)
 	elif v.bildirim != "" and not (not v.cikan.is_empty() and arayuz.pencere.visible and arayuz.pencere.duzen.odullu()): # çıkanlar sahnede gösterilir

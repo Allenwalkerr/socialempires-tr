@@ -164,8 +164,6 @@ func _ekle(liste: Array, an: int, yer: int, t: Transform2D, renk: Color, L: Arra
 		var ozel := 0
 		if y.size() > 7:
 			var e: Dictionary = y[7]
-			if e.has("kes"):
-				continue
 			if durumlar.has(e.get("ad", "")):
 				ozel = durumlar[e.ad]
 				if ozel == 0:
@@ -175,8 +173,6 @@ func _ekle(liste: Array, an: int, yer: int, t: Transform2D, renk: Color, L: Arra
 			if e.has("r"):
 				r *= Color(e.r[0], e.r[1], e.r[2], e.r[3])
 				a += renk * Color(e.r[4], e.r[5], e.r[6], 0.0) / 255.0 # eksi değer yok sayılmaz, toplamda düşer
-			if int(e.get("karisim", 0)) >= 13: # kaplama ve sert ışık: henüz uygulanmıyor, düz boyansa çizimi örter (G1 eksiği)
-				continue
 			bas = int(e.get("bas", 0))
 		var m := t * _donusum(y, 1)
 		var no := str(int(y[0]))

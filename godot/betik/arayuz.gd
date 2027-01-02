@@ -6,10 +6,12 @@ const DUGMELER := {"BotonMove_MC": "Taşı", "BotonFlip_MC": "Çevir", "BotonDep
 
 const SABIT := {"IconAssaultObjectivMC": "Ordu"} # birlik seçiliyken ve adada
 
+const KALICI := ["pencere", "kapat", "kart", "serit", "dugme", "c", "g", "f", "w", "s", "seviye", "sure", "parcalar/yesil", "parcalar/mavi", "parcalar/tomar", "parcalar/ahsap", "cevreli/hediye", "cevreli/%d" % KoyUstu.SANDIK, "cevreli/%d" % KoyUstu.PAZAR, "asil/%d" % KoyUstu.SANDIK, "asil/%d" % KoyUstu.MIZRAKCI] # köy ekranı da bunları çizer: pencere kapanınca bellekten atılmaz, yoksa yerinde beyaz kare kalır
 var ana: Node2D
 var pencere: Pencere
 var egitim: Egitim
 var ustu: KoyUstu # köyün sabit yazıları ve düğmeleri
+var _haberler: PackedStringArray = [] # pencere açıkken gelen köy duyuruları
 var _donuk: TextureRect # pencere açıkken köyün durgun resmi
 var _durgun: SubViewport
 var _sabit := {}
@@ -139,8 +141,24 @@ func bildir(yazi: String, sure := 0.0) -> void:
 			bildir("")
 
 
+## Köyde olan bitenin duyurusu. Açık pencerenin üstüne yazılmaz, pencere kapanınca özeti gösterilir; pencerenin kendi uyarısı `bildir`dir.
+func haber(yazi: String) -> void:
+	if pencere.visible:
+		_haberler.append(yazi)
+	else:
+		bildir(yazi, 4.0)
+
+
+## Birikenler tekse kendisi, çoksa sonuncusu ve sayısı.
+func haberleri_soyle() -> void:
+	if pencere.visible or _haberler.is_empty():
+		return
+	bildir(_haberler[-1] + ("" if _haberler.size() == 1 else "\nSen bakarken %d duyuru oldu." % _haberler.size()), 4.0)
+	_haberler.clear()
+
+
 func kaynaklari_kur() -> void:
-	for r: String in ["pencere", "kapat", "kart", "serit", "dugme", "c", "g", "f", "w", "s", "seviye", "sure", "parcalar/yesil", "parcalar/mavi", "parcalar/tomar", "parcalar/ahsap", "cevreli/hediye", "cevreli/%d" % KoyUstu.SANDIK, "cevreli/%d" % KoyUstu.PAZAR, "asil/%d" % KoyUstu.SANDIK, "asil/%d" % KoyUstu.MIZRAKCI]:
+	for r: String in KALICI:
 		pencere.resim(r) # ilk açılışta hazır olsun
 
 
@@ -434,20 +452,36 @@ class PencereDugmesi:
 	const RESIM := {"pazar": "market", "dost_pazari": "market", "zaman": "timemachine", "buyuler": "magic", "mezarlik": "graveyard", "kahramanlar": "graveyard",
 		"diriltme": "graveyard", "birim_deposu": "warehouse", "kazan": "soulmixer", "adalar": "harbour", "askere_alma": "allies",
 		"ulu_kilise": "allies", "yuvarlak_masa": "allies", "sosyal": "allies", "hava": "weather"}
+	const LEVHA := {"allies": 77, "dragonnest": 60, "graveyard": 62, "harbour": 80, "magic": 58, "market": 69, "soulmixer": 75, "timemachine": 81,
+		"warehouse": 68, "weather": 70} # resmin altındaki İngilizce levhanın başladığı satır: oradan aşağısı alınmaz
 	var ad := ""
 
 	func _draw() -> void:
-		if ad != "":
-			sigdir("v/%s.png" % RESIM.get(ad, "dragonnest"), Rect2(Vector2.ZERO, size))
+		if ad == "":
+			return
+		var r := DepolaDugmesi.zemini(self)
+		var a: String = RESIM.get(ad, "dragonnest")
+		var t := resim("v/%s.png" % a)
+		if t:
+			var b := Vector2(t.get_width(), LEVHA[a])
+			var ic := r.grow(-size.y * 0.055)
+			var yan := b.x * 0.07 # iki yandan biraz kırpılır: resim kutuya büyük sığsın
+			var s := Vector2(ic.size.x, ic.size.x * b.y / (b.x - 2 * yan)) # tabana oturur
+			draw_texture_rect_region(t, Rect2(ic.position.x, ic.end.y - s.y, s.x, s.y), Rect2(yan, 0, b.x - 2 * yan, b.y))
 
 
 ## Yeni eşya yerleştirilirken alttaki iki düğme.
 class DepolaDugmesi:
 	extends Tuval
 
+	static func zemini(c: Tuval) -> Rect2:
+		var y := c.size.y
+		var r := Rect2(c.size.x / 2.0 - y / 2.0, 0, y, y).grow(-y * 0.02)
+		DukkanRafi.kutu(c, r, Color.WHITE, y * 0.06, y * 0.055, Color8(0x5a, 0x2c, 0x22))
+		return r
+
 	func _draw() -> void:
-		var r := Rect2(size.x / 2.0 - size.y / 2.0, 0, size.y, size.y).grow(-size.y * 0.02)
-		DukkanRafi.kutu(self, r, Color.WHITE, size.y * 0.06, size.y * 0.055, Color8(0x5a, 0x2c, 0x22))
+		var r := zemini(self)
 		sigdir("asil/%d" % KoyUstu.SANDIK, r.grow(-size.y * 0.1))
 
 

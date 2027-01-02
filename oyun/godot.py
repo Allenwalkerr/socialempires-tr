@@ -24,7 +24,7 @@ from oyun.sunucu import OYUN_DILI, app
 from oyun.varliklar import INDIRILEN_DIR, varlik_yolu
 from oyun.yokken import DOGAL_KAYNAKLAR, uretim_suresi
 
-PAKET_SURUMU = 3  # cizim.py ya da cizim_boya.py çıktısı değişince artar: eski paketler yeniden üretilir
+PAKET_SURUMU = 4  # cizim.py, pisir.py ya da cizim_boya.py çıktısı değişince artar: eski paketler yeniden üretilir
 CIZIM_DIR = os.path.join(INDIRILEN_DIR, "godot-cizim-%d" % PAKET_SURUMU)
 # İstemcinin kendi SWF'sindeki simgeler; adı olmayanlar içinde durdukları parçalardan bulunur. Seçili yapının menüsünde
 # (menuTools) satış yoktur: 1.4.07'de satış depodan yapılır.

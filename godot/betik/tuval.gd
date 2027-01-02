@@ -32,15 +32,21 @@ func resim(ad: String) -> Texture2D:
 
 func _getir(ad: String) -> void:
 	var yol := ad + ".jpg" if ad.begins_with("kucuk/") else ad if ad.begins_with("v/") else ad + ".png" if "/" in ad else "resim/%s.png" % ad
-	var kucuk := yol.ends_with(".jpg")
 	var y: Array = await koy.sunucu.iste("/godot/" + yol)
 	var im := Image.new()
-	if y[0] == 200 and (im.load_jpg_from_buffer(y[1]) if kucuk else im.load_png_from_buffer(y[1])) == OK:
+	if y[0] == 200 and _coz(im, y[1]) == OK:
 		im.generate_mipmaps()
 		resimler[ad] = ImageTexture.create_from_image(im)
 	elif y[0] == 0:
 		_istenen.erase(ad) # ulaşılamadı: sonraki çizimde yeniden istenir
 	koy.arayuz.tazele()
+
+
+## Türü adından değil içeriğinden anlaşılır: oyunun küçük resimlerinden 13'ü .jpg adlı ama PNG'dir (ör. 2147_whirlwind_minion).
+static func _coz(im: Image, b: PackedByteArray) -> Error:
+	if b.size() < 4:
+		return ERR_FILE_CORRUPT
+	return im.load_jpg_from_buffer(b) if b[0] == 0xff and b[1] == 0xd8 else im.load_png_from_buffer(b)
 
 
 ## Kenarları bozulmadan uzayan zemin. olcek: resmin kenar kalınlığı ekranda kaç kat.

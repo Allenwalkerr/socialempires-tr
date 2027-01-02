@@ -456,6 +456,52 @@ func _ready() -> void:
 			print("odul %s %s: açık %s, çıkan %s, depo %+d, nakit %+d, altın %+d, düğmeler %s" % [A[2], ad, q.visible, q.duzen.odul._cikan, int(koy.veri.depo) - depo,
 				int(koy.kaynak.c) - int(once.c), int(koy.kaynak.g) - int(once.g), q.alanlar.slice(-4).map(func(a: Array) -> String: return a[2])])
 			i += 1
+	elif A[0] == "film": # dene film <adım,...> (--write-movie ile): her adım "pencere", "@düğme", "#sıra" (listedeki) ya da bekleme süresi
+		var q: Pencere = koy.arayuz.pencere
+		q.kapat()
+		for ad: String in A[1].split(","):
+			if ad.is_valid_float():
+				await get_tree().create_timer(float(ad)).timeout
+			elif ad.begins_with("@"):
+				_dokun(q, ad.substr(1))
+			elif ad.begins_with("#"):
+				_dokun(q, q._ic_alan[int(ad)][2])
+			elif ad == "kapat":
+				q.kapat()
+			else:
+				var dg := []
+				for y: Figur in koy.figurler:
+					if y is Yapi and koy._penceresi(y) == ad:
+						dg = [y.tx, y.ty]
+				koy.pencere_ac(ad, dg)
+	elif A[0] == "hatalar": # dene hatalar <önek>: savaş duyurusu pencere açıkken birikir, kapanınca söylenir; yapı penceresinin düğmesi
+		var q: Pencere = koy.arayuz.pencere
+		await _foto(A[1] + "0-koy.png")
+		koy.pencere_ac("menu", [])
+		await get_tree().create_timer(3.0).timeout
+		for s: String in ["1", "2", "3"]:
+			koy.arayuz.haber(koy.veri.savas.soz[s])
+		await get_tree().create_timer(0.5).timeout
+		print("haber pencere açıkken: '%s'" % koy.arayuz.durum.text)
+		await _foto(A[1] + "1-acik.png")
+		q.kapat()
+		await get_tree().create_timer(0.8).timeout
+		print("haber kapanınca: '%s'" % koy.arayuz.durum.text)
+		await _foto(A[1] + "2-kapali.png")
+		await get_tree().create_timer(4.0).timeout
+		var gor := {}
+		for y: Figur in koy.figurler.duplicate():
+			if y is Yapi and koy._penceresi(y) != "" and not gor.has(koy._penceresi(y)):
+				gor[koy._penceresi(y)] = y
+		for ad: String in gor:
+			koy._secimi_kaldir()
+			koy.secili = gor[ad]
+			koy.arayuz.goster(koy.secili.isim)
+			koy._dugmeleri_goster()
+			koy.merkez = koy.secili.position
+			await get_tree().create_timer(0.7).timeout
+			await _foto(A[1] + "3-%s.png" % ad)
+		print("pencereli yapılar: ", gor.keys())
 	elif A[0] == "denetim": # dene denetim <önek> <pencere,...>: her pencerede taşan, küçülen, üst üste binen yazıyı ve düğmeyi sayar
 		var q: Pencere = koy.arayuz.pencere
 		q.kapat()

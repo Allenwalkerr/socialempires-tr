@@ -424,9 +424,9 @@ def dost_teklifi(o):
             d = [dugme("Ödülü al", [_is("viral_odul", no)])]
         else:
             d = [dugme("Dosttan iste", [("dosttan_iste", [{"tur": "teklif", "no": no}])]),
-                 dugme("Birini doldur", [("buy_viral_offer_friend", [no])], ("c", _say(t["buy_cost"][n])))]
+                 dugme("Doldur", [("buy_viral_offer_friend", [no])], ("c", _say(t["buy_cost"][n])))]
             if gerek - n > 1:
-                d.append(dugme("Hepsini doldur", [("buy_viral_offer_all", [no])], ("c", _say(t["buy_all_cost"][n]))))
+                d.append(dugme("Hepsi", [("buy_viral_offer_all", [no])], ("c", _say(t["buy_all_cost"][n]))))
         k.append(kart(b["name"], _resim(b), "Dostların gelince senin olur.", oran=(n, gerek), dugmeler=d, sure=bitis))
     return {"baslik": "Özel teklif", "metin": "" if k else "Şu an açık özel teklif yok.", "kart": k}
 

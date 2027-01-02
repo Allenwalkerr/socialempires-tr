@@ -82,10 +82,16 @@ def _maske(yollar, m, boyut):
         n = [(x - 0.5, y - 0.5) for x, y in _duzle(yol, mk)]
         if len(n) < 3:
             continue
-        tek = Image.new("1", buyuk.size) if len(yollar) > 1 else buyuk
-        ImageDraw.Draw(tek).polygon(n, fill=1)
-        if tek is not buyuk:
-            buyuk = ImageChops.logical_xor(buyuk, tek)
+        if len(yollar) == 1:
+            ImageDraw.Draw(buyuk).polygon(n, fill=1)
+            continue
+        a, b = max(0, math.floor(min(q[0] for q in n))), max(0, math.floor(min(q[1] for q in n)))
+        alan = (a, b, min(buyuk.width, math.ceil(max(q[0] for q in n)) + 2), min(buyuk.height, math.ceil(max(q[1] for q in n)) + 2))
+        if alan[2] <= a or alan[3] <= b:
+            continue
+        tek = Image.new("1", (alan[2] - a, alan[3] - b))
+        ImageDraw.Draw(tek).polygon([(x - a, y - b) for x, y in n], fill=1)
+        buyuk.paste(ImageChops.logical_xor(buyuk.crop(alan), tek), (a, b))
     return buyuk.convert("L").resize(boyut, Image.Resampling.BOX)
 
 
@@ -126,8 +132,8 @@ def _gecis(d, m, boyut):
 def sekil(c, no, olcek):
     """Şekli parçalara ayırır: [(resim, dönüşüm)]. Tam resim dolguları kendi çözünürlüğüyle, gerisi boyanmış olarak."""
     s = c.sekil[no]
-    if "parca" in s and s["parca"][0] == olcek:
-        return s["parca"][1]
+    if olcek in s.setdefault("parca", {}):
+        return s["parca"][olcek]
     L, yigin = [], None
     x0, y0, x1, y1 = s["kutu"]
     x0, y0 = math.floor(x0) - 1, math.floor(y0) - 1
@@ -186,7 +192,7 @@ def sekil(c, no, olcek):
             kat(Image.new("RGBA", ab, tuple(d["renk"])), _maske(k["yol"], am, ab), ay)
     if yigin is not None:
         L.append((yigin, geri))
-    s["parca"] = (olcek, L)
+    s["parca"][olcek] = L
     return L
 
 
@@ -250,6 +256,18 @@ def donustur(r, m, boyut):
     return p.transform(boyut, Image.Transform.AFFINE, (t[0], t[2], t[4] + 1, t[1], t[3], t[5] + 1), Image.Resampling.BILINEAR)
 
 
+def yapistir(z, r, m, renk=None):
+    """`r`yi m dönüşümüyle z'nin üstüne boyar (yerinde); yalnız kapladığı yere dokunur."""
+    x = [m[0] * u + m[2] * v + m[4] for u in (0, r.width) for v in (0, r.height)]
+    y = [m[1] * u + m[3] * v + m[5] for u in (0, r.width) for v in (0, r.height)]
+    a, b = max(0, math.floor(min(x)) - 1), max(0, math.floor(min(y)) - 1)
+    alan = (a, b, min(z.width, math.ceil(max(x)) + 1), min(z.height, math.ceil(max(y)) + 1))
+    if alan[2] <= a or alan[3] <= b:
+        return
+    d = donustur(r, [*m[:4], m[4] - a, m[5] - b], (alan[2] - a, alan[3] - b))
+    z.paste(ust_uste(z.crop(alan), renkle(d, renk) if renk else d), (a, b))
+
+
 def renkle(r, d):
     k = r.split()
     ek = [d[4 + i] / 255 * d[3] for i in range(3)]
@@ -282,8 +300,7 @@ def parcalar(c, no, kare, m=(1, 0, 0, 1, 0, 0), olcek=2, renk=None):
     if not f or not f["kare"]:
         return
     for y in f["kare"][kare % len(f["kare"])]:
-        if "kes" in y:
-            c.eksik.add("kesme maskesi")
+        if "kes" in y:  # maskenin kendisi görünmez; kesmesini oyun/pisir.py işler
             continue
         for r, pm, rk, k in parcalar(c, y["no"], kare if y["no"] in c.film else 0, carp(m, y["m"]), olcek, renk_birlestir(renk, y.get("r"))):
             yield r, pm, rk, k or y.get("karisim", 0)
@@ -295,8 +312,7 @@ def ciz(c, no, kare, kutu, olcek=2, ic=0):
     k = [olcek, 0, 0, olcek, -kutu[0], -kutu[1]]
     for y in c.film[no]["kare"][kare]:
         for r, m, renk, _ in parcalar(c, y["no"], ic, carp(k, y["m"]), olcek, y.get("r")):
-            d = donustur(r, m, z.size)
-            z = ust_uste(z, renkle(d, renk) if renk else d)
+            yapistir(z, r, m, renk)
     return z
 
 
@@ -307,13 +323,19 @@ PAY = 2
 BUTCE = 16e6  # bir çizim için en çok piksel (64 MB)
 
 
+def _genislet(kutu, ek, m):
+    """kutu'yu, m ile dönüşen ek kutuyu içine alacak kadar büyütür; boş kutu (sol > sağ) sayılmaz."""
+    if ek[0] > ek[2]:
+        return
+    for x in (ek[0], ek[2]):
+        for y in (ek[1], ek[3]):
+            u, v = m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]
+            kutu[:] = [min(kutu[0], u), min(kutu[1], v), max(kutu[2], u), max(kutu[3], v)]
+
+
 def _sinir(c, no, kare, m, kutu):
     if no in c.sekil:
-        x0, y0, x1, y1 = c.sekil[no]["kutu"]
-        for x in (x0, x1):
-            for y in (y0, y1):
-                u, v = m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]
-                kutu[:] = [min(kutu[0], u), min(kutu[1], v), max(kutu[2], u), max(kutu[3], v)]
+        _genislet(kutu, c.sekil[no]["kutu"], m)
     elif no in c.film and c.film[no]["kare"]:
         for y in c.film[no]["kare"][kare]:
             if "kes" not in y:
@@ -379,6 +401,8 @@ def paketle(c, ad, olcek=2, betik=None):
         kok = ilk[0]["no"] if len(ilk) == 1 else None
     if kok not in c.film:
         raise ValueError("kök simge yok: " + ad)
+    from oyun.pisir import pisir
+    pisir(c, kok, olcek)
     gerekli, yigin = [], [kok]
     while yigin:
         no = yigin.pop()
@@ -432,7 +456,7 @@ def paketle(c, ad, olcek=2, betik=None):
             parca.append([yer[r, "golge"], m])
     sayfalar, konum = _diz(resimler)
     filmler = {}
-    simge = {n: a.split(".")[-1].split("::")[-1] for a, n in c.ad.items()}
+    simge = {n: a.split(".")[-1].split("::")[-1].strip() for a, n in c.ad.items()}
     for no in gerekli:
         if no not in c.film:
             continue
@@ -448,7 +472,7 @@ def paketle(c, ad, olcek=2, betik=None):
                         ek["r"] = _yuvarla(y["r"])
                     if y["bas"] and y["no"] in c.film:
                         ek["bas"] = y["bas"]
-                    for a in ("karisim", "kes", "derin") + (("ad",) if y["no"] in c.film else ()):
+                    for a in ("ad",) if y["no"] in c.film else ():
                         if a in y:
                             ek[a] = y[a]
                     L.append(s + [ek] if ek else s)

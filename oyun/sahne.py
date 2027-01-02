@@ -129,10 +129,13 @@ def _film_parcasi(c, no, olcek, ek):
 def _ciz(c, no, kutu, olcek, kare=None, ic=0):
     """Tek şekli ya da filmi boyar (film verilirse kendi karesi)."""
     from oyun import cizim_boya
+    from oyun.pisir import dondur, pisir
     if kare is None:
         c.film[-2] = {"etiket": {}, "kare": [[{"no": no, "m": [1, 0, 0, 1, 0, 0], "bas": 0}]]}
         no, kare = -2, 0
-    return cizim_boya.ciz(c, no, kare, kutu, olcek, ic)
+    no = dondur(c, no, kare, ic)
+    pisir(c, no, olcek)
+    return cizim_boya.ciz(c, no, 0, kutu, olcek)
 
 
 def _sakla(yol, r):
@@ -144,6 +147,7 @@ def _film(img, kare=0, ic=0, kat=2, kenar=900):
     """Yapı ya da birlik çiziminin bir karesi (ic: içindeki filmlerin karesi), kendi sınırına kırpılmış. En çok kat kadar büyür, kenarı aşmaz."""
     from oyun import cizim_boya
     from oyun.cizim import Cizim
+    from oyun.pisir import dondur, pisir
     with open(varlik_yolu(f"buildingsprites/{img}.swf"), "rb") as d:
         c = Cizim(d.read())
     no = c.ad.get(img) or c.kok["kare"][0][0]["no"]
@@ -151,9 +155,17 @@ def _film(img, kare=0, ic=0, kat=2, kenar=900):
     kare = kare if kare < len(c.film[no]["kare"]) else 0
     cizim_boya._sinir(c, no, kare, [1, 0, 0, 1, 0, 0], k)
     o = min(kat, kenar / max(k[2] - k[0], k[3] - k[1]))
-    kutu = [int(k[0] * o) - 1, int(k[1] * o) - 1 - 120, int((k[2] - k[0]) * o) + 3, int((k[3] - k[1]) * o) + 3 + 120]  # içteki film sınırın üstüne taşabilir
+    no, kare, ic = dondur(c, no, kare, ic), 0, 0
+    pisir(c, no, o)
+    k = [1e9, 1e9, -1e9, -1e9]  # maske ve süzgeç sınırı değiştirir
+    cizim_boya._sinir(c, no, kare, [1, 0, 0, 1, 0, 0], k)
+    o = min(kat, kenar / max(k[2] - k[0], k[3] - k[1]))
+    pay = 120  # içteki film sınırın üstüne taşabilir
+    kutu = [int(k[0] * o) - pay, int(k[1] * o) - pay, int((k[2] - k[0]) * o) + 2 * pay, int((k[3] - k[1]) * o) + 2 * pay]
     r = _ciz(c, no, kutu, o, kare=kare, ic=ic)
-    return r.crop(r.getbbox())
+    r = r.crop(r.getbbox())
+    dolu = r.getchannel("A").point(lambda v: 255 if v > 90 else 0).getbbox()
+    return r.crop(dolu) if dolu and dolu[3] - dolu[1] < 0.75 * r.height else r  # uzaktaki soluk duman (1457 Yanardağ) yapıyı küçültmesin
 
 
 @functools.lru_cache(maxsize=1)
@@ -235,7 +247,7 @@ def _kesit_yap(yol, nolar, binalar):
         if r is None:
             return False
         yassi = yapi and r.width > 1.4 * r.height  # tarla gibi yassı yapı küçük kalmasın: kenarları karenin dışına taşar
-        r = _sigdir(r, KENAR * (1.5 if yassi else 1.12 if yapi else 0.9), KENAR * (0.98 if yapi else 0.86 if tek else 0.5))
+        r = _sigdir(r, KENAR * (1.5 if yassi else 1.12 if yapi else 0.9), KENAR * (0.9 if yapi else 0.86 if tek else 0.5))
         x = (KENAR - r.width) // 2 if tek or yapi else round(KENAR * 0.92) - r.width
         y = (KENAR - r.height) // 2 if yapi else round(KENAR * 0.95) - r.height
         kat = zemin.copy()
@@ -299,7 +311,7 @@ def _cevreli(r, en_cok=280):
     return s
 
 
-SILUET = (98, 70, 138)  # Ruh Kazanı'nın dumanının koyu moru
+SILUET = (5, 10, 30)  # bekleyen ruh siyaha boyanır (PopupSoulMixer/update: tint 0); dumanla kaynaşsın diye lacivertin en koyusu
 
 
 def _isikli(r, tur, en_cok=420):
@@ -311,7 +323,7 @@ def _isikli(r, tur, en_cok=420):
     alfa = Image.new("L", (r.width + 2 * pay, r.height + 2 * pay), 0)
     govde = r.getchannel("A").point(lambda v: 255 if v > 150 else 0)  # gölgesi ışığa karışmaz
     alfa.paste(govde, (pay, pay))
-    s = Image.new("RGBA", alfa.size, (255, 244, 200) if tur == "parlak" else (176, 120, 232))
+    s = Image.new("RGBA", alfa.size, (255, 244, 200) if tur == "parlak" else (150, 196, 255))
     s.putalpha(alfa.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(11)).point(lambda v: v if tur == "parlak" else v * 3 // 5))
     if tur == "siluet":
         r = Image.new("RGBA", r.size, SILUET)
@@ -325,8 +337,9 @@ DUMAN = ("externalized/SoulMixer/SoulMixer_fx_smoke_2.swf", 28, 7)  # kare sayı
 
 @app.route("/godot/ruh/duman.png")
 def godot_duman():
-    """Ruh Kazanı'nın dumanı (PopupSoulMixer'ın yüklediği film), kareleri yan yana; koyu sahnede seçilsin diye parlak çevreli (yardım resmindeki gibi)."""
-    from PIL import Image, ImageFilter
+    """Ruh Kazanı'nın dumanı (PopupSoulMixer'ın yüklediği film), kareleri yan yana. Lacivert ışıması ve yumuşaklığı filmin kendi süzgeçleridir:
+    #00336A dışta 38 piksel (güç 1,59), içte 204 piksel (0,47), kökte 7 piksel bulanıklık."""
+    from PIL import Image
     yol = os.path.join(godot.CIZIM_DIR, "duman.png")
     with _kilit:
         if not os.path.isfile(yol):
@@ -334,14 +347,13 @@ def godot_duman():
             from oyun.cizim import Cizim
             with open(varlik_yolu(DUMAN[0]), "rb") as d:
                 c = Cizim(d.read())
-            no, en, boy = c.kok["kare"][0][0]["no"], 290, 330
+            y, en, boy = c.kok["kare"][0][0], 290, 330
+            c.film[-5] = {"etiket": {}, "kare": c.kok["kare"][:1]}  # kökteki süzgeç ve renk de sayılsın
+            o = 0.8 / y["m"][0]
             s = Image.new("RGBA", (en * DUMAN[2], boy * (DUMAN[1] // DUMAN[2])))
             for i in range(DUMAN[1]):
-                r = cizim_boya.carpmayi_geri_al(_ciz(c, no, [-140, -286, en, boy], 0.8, kare=0, ic=i))
-                isik = Image.new("RGBA", r.size, (222, 196, 255))
-                isik.putalpha(r.getchannel("A").filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(5)))
-                isik.alpha_composite(r)
-                s.paste(isik, (i % DUMAN[2] * en, i // DUMAN[2] * boy))
+                r = _ciz(c, -5, [round(y["m"][4] * o) - 140, round(y["m"][5] * o) - 286, en, boy], o, kare=0, ic=i)
+                s.paste(cizim_boya.carpmayi_geri_al(r), (i % DUMAN[2] * en, i // DUMAN[2] * boy))
             _sakla(yol, s)
     return send_file(yol)
 

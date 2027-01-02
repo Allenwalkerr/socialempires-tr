@@ -1,6 +1,6 @@
 class_name OdulSahneleri
 extends RefCounted
-## Dart, birlik paketleri, kampanyalar, hoş geldin teklifi ve pazartesi ödülü (docs/gorev/PENCERE_SAHNELERI.md, 2. grup) ile hepsinin ortak
+## Dart, birlik paketleri, kampanyalar, hoş geldin teklifi ve pazartesi ödülü (docs/gorev/TAM_DENETIM.md, 2. grup) ile hepsinin ortak
 ## "ne çıktı" sahnesi. Çizimler oyunundur (oyun/sahne.py PARCALAR), ölçüler Duzen.ALAN ile aynı birimdedir.
 
 const TURLER := ["dart", "paketler", "kampanya", "ilk_alim", "haftalik"]
