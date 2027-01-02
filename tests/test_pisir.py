@@ -252,6 +252,17 @@ class Oyundan(unittest.TestCase):
                             p = r.getpixel((x, y))
                             self.assertTrue(p[1] > p[0] and p[1] > p[2], (no, x, y, p))
 
+    def test_bos_kucuk_resim_cizimden_gelir(self):
+        """2147'nin küçük resmi kaynakta 0 bayttır; köyde dönen kasırga beyazdır, çimin yeşiliyle karışmaz."""
+        self.assertEqual(os.path.getsize(varlik_yolu("buildingthumbs/2147_whirlwind_minion.jpg")), 0)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            y = app.test_client().get("/godot/kucuk/2147_whirlwind_minion.jpg")
+            self.assertEqual(y.status_code, 200)
+            with Image.open(io.BytesIO(y.data)) as r:
+                P = list(r.convert("RGB").getdata())
+            y.close()
+        self.assertGreater(sum(1 for p in P if min(p) > 170) / len(P), 0.03)
+
     def test_dumanin_rengi(self):
         """Duman lacivert ve siyahtır; eflatun çevresi yoktur. Filmin dışına taşan parlama hücrenin kenarında kesilmez."""
         with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):

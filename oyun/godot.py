@@ -133,6 +133,11 @@ def godot_resim(ad):
 def godot_kucuk(ad):
     """Oyunun dükkânda ve depoda gösterdiği küçük resim (buildingthumbs)."""
     yol = varlik_yolu(f"buildingthumbs/{ad}.jpg")
+    if yol and not os.path.getsize(yol):  # 2147 Kasırga Yardakçısı'nın küçük resmi kaynakta da boş: kendi çizimi oyunun çimi üstünde
+        from oyun.sahne import kesit
+        binalar = {i["id"]: i for i in get_client_game_config(OYUN_DILI)["items"]}
+        no = next((n for n, i in binalar.items() if i["img_name"] == ad), None)
+        yol = no and kesit([no], binalar)
     return send_file(yol) if yol else ("", 404)
 
 
