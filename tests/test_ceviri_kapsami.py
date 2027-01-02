@@ -5,6 +5,7 @@ Gerçek istemci gerekmez: küçük bir SWF (test_komut_imzalari.swf_kur) ve elle
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -17,6 +18,17 @@ sys.path.insert(0, os.path.join(ortak.KOK, "araclar"))
 import ceviri_kapsami as ck  # noqa: E402
 import config_hatti as ch  # noqa: E402
 from test_komut_imzalari import abc_kur, swf_kur  # noqa: E402
+
+
+class TekSoz(unittest.TestCase):
+    def test_her_sey_tek_sozle_anilir(self):
+        """Sahibinin kararı (2 Ocak 2027): "birlik", "saldırı" ve "XP". "Hasar" yalnız büyünün ve patlamanın verdiği zarardır, birliğin değeri değildir."""
+        for ad in ("tr.json", "arayuz_tr.json"):
+            with open(os.path.join(ortak.KOK, "ceviri", ad), encoding="utf-8") as d:
+                metinler = [m for m in re.findall(r'": "((?:[^"\\]|\\.)*)"', d.read())]
+            self.assertGreater(len(metinler), 300, ad)
+            kotu = [m for m in metinler if re.search(r"(?<![a-zçğıöşü])(birim|tecrübe(?!li))", re.sub(r"\\[nr]|para birimi", " ", m).replace("İ", "i").replace("I", "ı").lower())]
+            self.assertEqual(kotu, [], ad)
 
 
 class DilMetni(unittest.TestCase):

@@ -216,6 +216,11 @@ class Zamanli(TeklifTemel):
             self.ps["collectGame"] = {"2": {"id": 2, "counter": 1, "timestamp": timestamp_now() - 100}, "3": {"id": 3, "counter": 25}}
             self.assertEqual(pt.ada_dusen(o, sekiz, 5, lambda: 0), [])
 
+    def test_hava_adlari_oyunun_kendi_yazisi(self):
+        """POPUP_METEO_* (1.4.07 yazı tablosu); resim sırası GameStatic.IMAGES_THEMES: NIEVE karlıdır, bozkır değil."""
+        adlar = {k["resim"].split("/")[-1]: k["ad"] for k in self.ac("hava")["kart"][1:]}
+        self.assertEqual((adlar["NIEVE.jpg"], adlar["DESIERTO.jpg"], adlar["nubes.jpg"]), ("Karlı Ovalar", "Güneşli Çöl", "Bulutlu Gökler"))
+
     def test_hava(self):
         d = self.dugmesi("hava", "Aç")[0]
         self.bas(d)

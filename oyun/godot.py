@@ -263,7 +263,7 @@ def koy_bilgisi(kayit, harita_no=0):
     tanim = {kimlik: tanim_satiri(binalar[kimlik], binalar) for kimlik in gerekli & set(binalar)}
     return {"ad": harita.get("name") or kayit["playerInfo"].get("name", ""), "esya": [e for e in esya if str(e[0]) in tanim],
             "tanimsiz": sorted(gerekli - set(tanim)), "tanim": tanim, "arazi": arazi, "zemin": [int(g) for g in harita.get("expansions", [])],
-            "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
+            "depo": sum(max(0, int(a or 0)) for a in (kayit.get("privateState") or {}).get("gifts") or []), "seviye": harita.get("level"), "kaynak": kaynaklar(kayit, harita), "simdi": simdi, "kasaba": harita_no,
             "savas": saldiri, "binici": dukkan.BINICI, "arazi_bedeli": arazi_bedeli(kayit, harita, ayar), "asama": seviye_bilgisi(harita, ayar),
             "dogal": dogal.dogal_bilgi(int(harita.get("level") or 1), binalar, harita), "degisken": sorted(degiskenler), "pencereli": _pencereli(koyde, binalar), "gerekli": sorted(koyde & set(tanim)),
             "kuyruk_no": max([int(k) for k in kuyruklar or {} if str(k).isdigit()], default=0),
@@ -442,4 +442,4 @@ def godot_komut():
     with save_lock:
         olanlar = _olaylari_isle(uid, kayit, veri)
         koy = koy_bilgisi(kayit)
-        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi", "arazi_bedeli", "asama", "pencereli")}}
+        return {**olanlar, **_gorev_bilgisi(kayit, 0), **{k: koy[k] for k in ("kaynak", "depo", "seviye", "esya", "tanim", "simdi", "nufus", "kuyruk_no", "dogal", "zemin", "arazi", "arazi_bedeli", "asama", "pencereli")}}

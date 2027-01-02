@@ -818,13 +818,13 @@
       "baslik": "Godot: dükkânın Ordu bölümü raflı düzende, bilgi kartıyla",
       "sinif": "ozellik",
       "onem": "Orta",
-      "durum": "onay_bekliyor",
+      "durum": "dogrulandi",
       "isaret": "✔",
       "kanit": "godot/betik/dukkan_rafi.gd; oyun/dukkan.py raflar (upgrades_to zinciri) ve kart (InfoButtonOver/updateInfo @4160-4281: can, hasar, vuruş arası, hız, menzil, nüfus; eğitim bedeli komutlar.egitim_bedeli). Özel ocaklar ve hazır birlikler ayrı raflarda. Masaüstü Godot'ta 1600x1000 ve 2000x900'de dokunarak denendi: kart açma, başka yapıya geçme, boşa dokununca kapanma, kilitli, kaydırma, 'Al' ile yerleştirme. Trol köyünde ve Android'de ekranı görülmedi.",
       "test": "tests/test_dukkan.py (test_raflar, test_bilgi_karti, test_kart_bedeli_egitimin_aldigidir); 7 bozmanın 7'si yakalandı. Çizim ve dokunma ekran görüntüsüyle denetlendi.",
       "pr": null,
-      "onay": null,
-      "notlar": "Öteki bölümler ve depo onay bekliyor: duzen.gd RAFLI listesine bölüm numarası eklenir; ev, tarla, değirmen ve kulenin kart bilgisi yazılacak. Tente, raf ve kart zemini çizimi sahibinin izniyle (CLAUDE.md)."
+      "onay": "Sahibi 2 Ocak 2027'de onayladı; şartı olan büyük yapılar ve alçak raf yapıldı, trol rafı da görüldü.",
+      "notlar": "Öteki bölümler sırada: duzen.gd RAFLI listesine bölüm numarası eklenir; ev, tarla, değirmen ve kulenin kart bilgisi yazılacak. Tente, raf ve kart zemini çizimi sahibinin izniyle (CLAUDE.md)."
     },
     {
       "id": "GOD-23",
@@ -838,6 +838,45 @@
       "pr": null,
       "onay": null,
       "notlar": "Birlik takımlarında çok uzun ejderha adları düğmede küçük kalır. Boş durumda açılan pencereler (ocak, mezarlık, teklifler) yalnız boş hâliyle ölçüldü; ada savaşının üst çubuğu ve Android ölçülmedi. Trol köyünün yalnız Ordu bölümü ölçüldü."
+    },
+    {
+      "id": "GOD-24",
+      "baslik": "Godot: köy ekranı sahibinin son tasarımıyla",
+      "sinif": "ozellik",
+      "onem": "Orta",
+      "durum": "onay_bekliyor",
+      "isaret": "✔",
+      "kanit": "godot/betik/koy_ustu.gd, egitim.gd, kontur.gd; oyun/sahne.py /godot/cevreli. Masaüstünde 1600x900, 2340x1080, 1280x960, 1280x720'de bakıldı; her düğmeye gerçekten basıldı (dene dugmeler), ada seferi oynatıldı. Android'de görülmedi.",
+      "test": "tests/test_arayuz_duzeni.py test_koy_ekraninin_dugme_resimleri, tests/test_godot.py test_depo_sayisi; 6 bozmanın 5'i yakalandı (kaçan: saydamlığın yerine kırmızı kanal, sonuç neredeyse aynı).",
+      "pr": null,
+      "onay": null,
+      "notlar": "Hediye, oyunun NoGiftsIcon.png'sinden kesildi. Depola simgesinde İngilizce STORE yerine sandık durur."
+    },
+    {
+      "id": "GOD-25",
+      "baslik": "Pencere açıkken arkadaki köy her karede yeniden çiziliyordu",
+      "sinif": "hata",
+      "onem": "Yüksek",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "dene pencerehiz, 1600x1000, ekran kartsız makine: arkada köy çizilirken saniyede 11,7-13,0 kare, durgun resimle 21,8-23,2; köyün kendisi 17. Pencere açılınca köyün o anki görüntüsü bir kez SubViewport'a alınır, dunya gizlenir (arayuz.gd _pencere_acildi).",
+      "test": "Ölçüm betiği: godot/betik/dene.gd pencerehiz; birim sınaması yok.",
+      "pr": null,
+      "onay": null,
+      "notlar": "Hesap (üretim, savaş) pencere açıkken de sürer. Tablette ölçülmedi."
+    },
+    {
+      "id": "GOD-26",
+      "baslik": "Hava adları ve aynı şeye iki söz: birim/birlik, tecrübe/XP, hasar/güç/saldırı",
+      "sinif": "hata",
+      "onem": "Düşük",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Hava adları oyunun kendi yazısı POPUP_METEO_*: NIEVE = Karlı Ovalar; altı resimle karşılaştırıldı. Seçilen sözler: birlik, XP, saldırı. ceviri/tr.json ve arayuz_tr.json da değişti.",
+      "test": "tests/test_ceviri_kapsami.py TekSoz (eski çeviride 88 yazı yakalıyor), tests/test_pencereler_teklif.py test_hava_adlari_oyunun_kendi_yazisi, tests/test_dukkan.py test_kart_bilgisi.",
+      "pr": null,
+      "onay": null,
+      "notlar": "'Hasar' yalnız büyü ve patlamanın verdiği zarar için kaldı."
     }
   ]
 }

@@ -86,6 +86,76 @@ func _ready() -> void:
 			await _bas(koy.arayuz._dugmeler["BotonDepo"][1].position + Vector2(40, -10))
 			await get_tree().create_timer(1.0).timeout
 		await _foto(A[1] + "3.png")
+	elif A[0] == "ekran": # dene ekran <önek> <yapı no,...>: köy ekranının üç hali; her yapıya ve bir birliğe gerçekten dokunur
+		await get_tree().create_timer(1.0).timeout
+		await _foto(A[1] + "-bos.png")
+		var L: Array = []
+		for n: String in A[2].split(","):
+			L.append_array(koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == int(n)).slice(0, 1))
+		L.append_array(koy.figurler.filter(func(q: Figur) -> bool: return q is Birlik and q.taraf == 0 and q.saldiri > 0).slice(0, 1))
+		for f: Figur in L:
+			koy.merkez = f.position - Vector2(0, 60)
+			koy._secimi_kaldir()
+			for i in 3:
+				await get_tree().process_frame
+			koy.sec(koy.get_canvas_transform() * (f.sinir().get_center() if f is Birlik else f.position - Vector2(0, 40)))
+			await get_tree().create_timer(0.5).timeout
+			print("secili ", f.no, " ", koy.arayuz.egitim.baslik)
+			await _foto("%s-%d.png" % [A[1], f.no])
+	elif A[0] == "dugmeler": # dene dugmeler <önek>: köy ekranının her düğmesine gerçekten basar
+		for ad: String in ["CollButtonGraphic", "gunluk", "NewsButtonGraphic", "GiftButtonGraphic", "StoreButtonGraphic"]:
+			await _bas(koy.arayuz.ustu.yeri(ad).get_center())
+			await get_tree().create_timer(1.5).timeout
+			var q: Pencere = koy.arayuz.pencere
+			print("düğme %s -> %s açık=%s" % [ad, q._ad if q.tur == "kartlar" else q.tur, q.visible])
+			if ad == "CollButtonGraphic":
+				await _foto(A[1] + "-menu.png")
+			q.kapat()
+			await get_tree().process_frame
+		for i in 2: # boş yere basınca altta bir şey kalmaz; birlik seçince Ordu düğmesi çıkar
+			var b: Figur = koy.figurler.filter(func(q: Figur) -> bool: return q is Birlik and q.taraf == 0 and q.davranis == Savas.SALDIRGAN)[0]
+			koy.merkez = b.position
+			for j in 3:
+				await get_tree().process_frame
+			koy.sec(koy.get_canvas_transform() * b.sinir().get_center())
+			await get_tree().process_frame
+			print("seçili ", koy.arayuz.egitim.baslik, " ordu düğmesi ", koy.arayuz._sabit["IconAssaultObjectivMC"][1].visible)
+			if i == 0:
+				await _bas(koy.arayuz._sabit["IconAssaultObjectivMC"][1].position + Vector2(40, -10))
+				await get_tree().create_timer(0.4).timeout
+				print("ordu: ", koy.grup.size(), " ", koy.arayuz.egitim.baslik)
+				await _foto(A[1] + "-ordu.png")
+		var y: Yapi = koy.yapilar.filter(func(q: Yapi) -> bool: return q.no == 1529)[0]
+		koy.merkez = y.position
+		for j in 3:
+			await get_tree().process_frame
+		koy.sec(koy.get_canvas_transform() * (y.position - Vector2(0, 40)))
+		await get_tree().process_frame
+		await _bas(koy.arayuz._dugmeler["BotonMove_MC"][1].position + Vector2(40, -10))
+		await get_tree().create_timer(0.4).timeout
+		print("taşınıyor ", koy.tasinan.isim if koy.tasinan else "yok")
+		await _foto(A[1] + "-tasi.png")
+	elif A[0] == "pencerehiz": # dene pencerehiz <önek>: saniyedeki kare, köyde ve pencere açıkken; pencere arkası durgun resim mi
+		for ad: String in ["", "StoreButtonGraphic", "GiftButtonGraphic", "NewsButtonGraphic", ""]:
+			if ad == "" or koy.arayuz.pencere.visible:
+				koy.arayuz.pencere.kapat()
+			if ad != "":
+				koy.islem(ad)
+			await get_tree().create_timer(1.5).timeout
+			var n0 := Engine.get_frames_drawn()
+			await get_tree().create_timer(4.0).timeout
+			print("hiz %s: %.1f kare/sn, çizim çağrısı %d, köy çiziliyor %s, işlem %d us" % [ad if ad else "köy", (Engine.get_frames_drawn() - n0) / 4.0,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), koy.dunya.visible, koy.islem_us])
+			if ad != "": # aynı pencere, arkadaki köy eskisi gibi çizilirken
+				koy.dunya.visible = true
+				koy.arayuz._donuk.visible = false
+				await get_tree().create_timer(0.5).timeout
+				n0 = Engine.get_frames_drawn()
+				await get_tree().create_timer(3.0).timeout
+				print("   köy arkada çizilirken: %.1f" % ((Engine.get_frames_drawn() - n0) / 3.0))
+				koy.dunya.visible = false
+				koy.arayuz._donuk.visible = true
+			await _foto("%s-hiz-%s.png" % [A[1], ad if ad else "koy"])
 	elif A[0] == "savas": # dene savas <önek> [akin|kusatma] <saniye>: düşman gelir, sonuç sayılır
 		var once: int = koy.figurler.size()
 		if A[2] == "kusatma":
@@ -221,7 +291,7 @@ func _ready() -> void:
 	elif A[0] == "ordu": # dene ordu <önek>: dükkânın Ordu bölümü: açılış, seçme, kaydırma, kilitli, sınırdaki, alma
 		var q: Pencere = koy.arayuz.pencere
 		q.kapat()
-		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))
+		await _bas(koy.arayuz.ustu.yeri("StoreButtonGraphic").get_center())
 		await get_tree().create_timer(2.0).timeout
 		_dokun(q, "kat2")
 		await get_tree().create_timer(6.0).timeout
@@ -266,7 +336,7 @@ func _ready() -> void:
 	elif A[0] == "satis": # dene satis <önek>: dükkânın üç kategorisi, kaydırma, alma; depoda satma ve yerleştirme
 		var q: Pencere = koy.arayuz.pencere
 		q.kapat()
-		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))
+		await _bas(koy.arayuz.ustu.yeri("StoreButtonGraphic").get_center())
 		for ad: String in ["", "kat2", "kat5", "kat0"]:
 			if ad != "":
 				_dokun(q, ad)
@@ -277,7 +347,7 @@ func _ready() -> void:
 		await _foto(A[1] + "duk_al.png")
 		print("taşınan ", koy.tasinan, " açık ", q.visible)
 		await _bas(koy.arayuz._kur.vazgec.get_center())
-		await _bas(koy.arayuz._sabit["GiftButtonGraphic"][1].position + Vector2(50, -20))
+		await _bas(koy.arayuz.ustu.yeri("GiftButtonGraphic").get_center())
 		await get_tree().create_timer(3.0).timeout
 		await _foto(A[1] + "depo.png")
 		if not q._liste.is_empty():
@@ -437,7 +507,7 @@ func _ready() -> void:
 		print("kaynak ", JSON.stringify(koy.kaynak), " ağaç ", koy.yapilar.filter(func(q: Yapi) -> bool: return q.islev == A[2]).size(), " kesilen ", b.kesilen, " ", b.kare)
 	elif A[0] == "dukkan": # dene dukkan <önek> <no>: dükkânı açar, alır, yerleştirir; depoyu açar, yerleştirir; asker eğitir
 		await _foto(A[1] + "0.png")
-		await _bas(koy.arayuz._sabit["StoreButtonGraphic"][1].position + Vector2(50, -20))
+		await _bas(koy.arayuz.ustu.yeri("StoreButtonGraphic").get_center())
 		await get_tree().create_timer(3.0).timeout
 		await _foto(A[1] + "1.png")
 		print("once ", JSON.stringify(koy.kaynak), koy.veri.nufus)
@@ -452,7 +522,7 @@ func _ready() -> void:
 		print("sonra ", JSON.stringify(koy.kaynak), koy.veri.nufus, " taşınan ", koy.tasinan)
 		if koy.tasinan:
 			await _bas(koy.arayuz._kur.vazgec.get_center())
-		await _bas(koy.arayuz._sabit["GiftButtonGraphic"][1].position + Vector2(50, -20))
+		await _bas(koy.arayuz.ustu.yeri("GiftButtonGraphic").get_center())
 		await get_tree().create_timer(3.0).timeout
 		await _foto(A[1] + "3.png")
 		if A.size() > 3: # depodan
@@ -562,7 +632,7 @@ func _ada() -> void:
 		koy.pencere_ac("adalar")
 		await get_tree().create_timer(4.0).timeout
 		await _foto(A[1] + "1.png")
-		var u: Dictionary = p._liste.filter(func(x: Dictionary) -> bool: return x.no == A[2])[0]
+		var u: Dictionary = p._liste.filter(func(x: Dictionary) -> bool: return A[2] in [x.no, "ilk"])[0]
 		p.duzen._ada_sec(u)
 		p.duzen._zorluk = int(A[3])
 		await get_tree().create_timer(0.6).timeout

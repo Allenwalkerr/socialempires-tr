@@ -131,7 +131,7 @@ class Dukkan(unittest.TestCase):
         """Sayılar eşyanın config kaydından: Ev I nüfus 3, Kule I saldırı 4 can 300, Kışla I 509 eğitir, Değirmen I 250 erzak."""
         b = {i["id"]: i for i in get_client_game_config("tr")["items"]}
         self.assertEqual([dukkan.bilgi(b[n], b) for n in ("1", "29", "38", "5", "62", "501")],
-                         ["+3 nüfus", "Güç 4, can 300", b["509"]["name"] + " eğitir", "250 erzak üretir", "", "Güç 6, can 25"])
+                         ["+3 nüfus", "Saldırı 4, can 300", b["509"]["name"] + " eğitir", "250 erzak üretir", "", "Saldırı 6, can 25"])
 
     def test_raflar(self):
         """Aile upgrades_to zinciridir (config): 38>39>40>136>390, 41>...>391, 44>...>392, 48>...>51. Kalanlar alt kategorisine göre; her ürün tek rafta."""

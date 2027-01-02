@@ -351,7 +351,7 @@ def birim_deposu(o):
         if e is not None:
             k.append(kart(b["name"], _resim(b), f"Depoda: {adet}", dugmeler=[
                 dugme("Çıkar", acik=_yer_var(o, b), **_yanina(e, ("place_warehoused_item", [no, "@x", "@y", 0, o.no])))]))
-    return {"baslik": "Birim Deposu", "metin": "" if k else "Depo boş. Bir birlik seçip depoya dokunarak içeri gönder.", "kart": k}
+    return {"baslik": "Birlik Deposu", "metin": "" if k else "Depo boş. Bir birlik seçip depoya dokunarak içeri gönder.", "kart": k}
 
 
 # --- dart
@@ -566,6 +566,6 @@ def yuvarlak_masa(o):
     yer = [e[1], e[2], o.no, 389]
     al = [dugme("Ödülü al", [("finish_si", yer + odul), ("collect_new", yer)])] if bitti and n >= 4 else []
     k = [kart("Masadakiler", _resim(o.esya(389)), f"{n} / 8 dost. Ödül günde bir.", (n, 8), dugmeler=al + (_isteme(o, e) if n < 8 else []), sure=0 if bitti else hazir),
-         kart("4 dost", "resim/g", "1000 altın"), kart("6 dost", "resim/g", "1000 altın ve 100 tecrübe"),
-         kart("8 dost", _resim(o.esya(kahraman)), "Altın, tecrübe ve bir kahraman")]
+         kart("4 dost", "resim/g", "1000 altın"), kart("6 dost", "resim/g", "1000 altın ve 100 XP"),
+         kart("8 dost", _resim(o.esya(kahraman)), "Altın, XP ve bir kahraman")]
     return {"baslik": o.esya(389)["name"], "metin": "Dostlarını masaya çağır.", "kart": k}

@@ -793,7 +793,7 @@ func _takim_ust(g: Rect2, o: float) -> void:
 		if p._bekliyor:
 			return
 		if n == 0:
-			haber("En az 1 birim seçmelisin.")
+			haber("En az 1 birlik seçmelisin.")
 		elif tanri < g_:
 			haber("En az %d tanrı ya da dev gerekiyor." % g_)
 		else:
@@ -819,7 +819,7 @@ func _asker(c: CanvasItem, r: Rect2, u: Array, alan: Array) -> void:
 
 func _takima(no: int, kac: int, var_: int) -> void:
 	if kac > 0 and _takim_sayisi() >= 20:
-		haber("En çok 20 birim seçebilirsin.")
+		haber("En çok 20 birlik seçebilirsin.")
 		return
 	_takim[no] = clampi(int(_takim.get(no, 0)) + kac, 0, var_)
 	p.tazele()

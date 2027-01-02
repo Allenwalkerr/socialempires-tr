@@ -150,6 +150,11 @@ class Komut(KomutTesti):
             return app.test_client().post("/godot/komut", **(secenek or {"json": {"first_number": no, "commands": [
                 {"cmd": c, "args": a} for c, *a in komutlar]}}))
 
+    def test_depo_sayisi(self):
+        """Köy ekranındaki kırmızı sayı: depodaki eşyaların toplamı (privateState.gifts, sıra = eşya no); depoya kaldırınca artar."""
+        self.kayit["privateState"]["gifts"] = [0, 2, 0, 3]
+        self.assertEqual(godot.koy_bilgisi(self.kayit)["depo"], 5)
+
     def test_hasat(self):
         """Tarla (200): 40 yiyecek, Math.round(40 / 3) = 13 odun gider; süre baştan başlar."""
         self.harita["items"].append([200, 50, 50, 0, 1, 0, []])

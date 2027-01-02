@@ -213,6 +213,56 @@ def godot_asil(no):
     return send_file(yol) if yol else ("", 404)
 
 
+HEDIYE = ("images_new/NoGiftsIcon.png", (44, 44, 168, 164))  # oyunun hediye kutusu, kendi resminin içindeki yeri
+
+
+def _hediye():
+    """NoGiftsIcon.png'deki hediye, zeminsiz: dışarıdan girilen renksiz alan (kart, beyaz çevre, soluk gölge) saydamlaşır."""
+    from PIL import Image, ImageChops, ImageDraw
+    with Image.open(varlik_yolu(HEDIYE[0])) as r:
+        r = r.convert("RGB").crop(HEDIYE[1]).resize([4 * (b - a) for a, b in ((HEDIYE[1][0], HEDIYE[1][2]), (HEDIYE[1][1], HEDIYE[1][3]))], Image.Resampling.LANCZOS)
+    k = r.split()
+    canli = ImageChops.subtract(functools.reduce(ImageChops.lighter, k), functools.reduce(ImageChops.darker, k))
+    m = _cevrele(canli.point(lambda v: 0 if v < 60 else 255))
+    ImageDraw.floodfill(m, (0, 0), 128)
+    r.putalpha(m.crop((1, 1, m.width - 1, m.height - 1)).point(lambda v: 0 if v == 128 else 255))
+    return r.crop(r.getbbox())
+
+
+def _cevreli(r, en_cok=280):
+    """Köyün üstünde seçilsin diye beyaz çevre çizgisi (oyunun kendi düğmelerindeki gibi)."""
+    from PIL import Image, ImageFilter
+    kat = en_cok / max(r.size)
+    r = r.resize((round(r.width * kat), round(r.height * kat)), Image.Resampling.LANCZOS)
+    s = Image.new("RGBA", (r.width + 16, r.height + 16), (255, 255, 255, 0))
+    alfa = Image.new("L", s.size, 0)
+    alfa.paste(r.getchannel("A").point(lambda v: 255 if v > 150 else 0), (8, 8))
+    s.putalpha(alfa.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1)))
+    s.alpha_composite(r, (8, 8))
+    return s
+
+
+@app.route("/godot/cevreli/<ad>.png")
+def godot_cevreli(ad):
+    """Köy ekranının düğme resimleri: hediye ya da numarası verilen eşya, beyaz çevre çizgisiyle."""
+    e = next((i for i in get_client_game_config(OYUN_DILI)["items"] if i["id"] == ad), None)
+    kaynak = asil(e) if e else None
+    if kaynak is None and ad != "hediye":
+        return "", 404
+    from PIL import Image
+    yol = os.path.join(godot.CIZIM_DIR, f"cevreli-{ad}.png")
+    with _kilit:
+        if not os.path.isfile(yol):
+            if kaynak is None:
+                r = _hediye()
+            else:
+                with Image.open(kaynak) as d:
+                    r = d.convert("RGBA")
+                r = r.crop(r.getchannel("A").point(lambda v: 255 if v > 150 else 0).getbbox())
+            _sakla(yol, _cevreli(r))
+    return send_file(yol)
+
+
 @app.route("/godot/parcalar/<ad>.png")
 def godot_parcalar(ad):
     return send_file(parca_resmi(ad)) if ad in PARCALAR else ("", 404)

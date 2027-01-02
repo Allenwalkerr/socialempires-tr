@@ -115,7 +115,8 @@ def menu(o):
         kart("Teklifler", "v/paket-gladiators.png", dugmeler=[dugme("Aç", ac="teklifler")]),
         kart("Birlik takımları", "v/goal_010.jpg", dugmeler=[dugme("Aç", ac="birlikler")]),
         kart("Dart", "v/caja200.png", dugmeler=[dugme("Aç", ac="dart")]),
-        kart("Günlük ödül", "v/caja200.png", dugmeler=[dugme("Aç", ac="gunluk")])]}
+        kart("Günlük ödül", "v/caja200.png", dugmeler=[dugme("Aç", ac="gunluk")]),
+        kart("FPS sayacı", "sure", "Saniyede çizilen kare sayısını köşede gösterir.", dugmeler=[dugme("Aç / Kapat", ac="fps")])]}
 
 
 @pencere("gorevler")

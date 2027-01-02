@@ -104,7 +104,9 @@ func _kart_dugmesi(d: Dictionary) -> void:
 		koy.sunucu.komutlar(komutlar)
 		await koy.sunucu.uygulandi
 		_bekliyor = false
-	if d.ac == "-":
+	if d.ac == "fps":
+		koy.arayuz.fps_y.visible = not koy.arayuz.fps_y.visible
+	elif d.ac == "-":
 		kapat()
 	elif d.ac != "":
 		var p: PackedStringArray = d.ac.split("?")

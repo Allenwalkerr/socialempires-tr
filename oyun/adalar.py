@@ -230,8 +230,8 @@ def takim_oku(o, no, metin):
                 return "Bu birlik sende yok."
             L += [n] * adet
     if not L:
-        return "En az 1 birim seçmelisin."
+        return "En az 1 birlik seçmelisin."
     if len(L) > TAKIM_SINIRI:
-        return f"En çok {TAKIM_SINIRI} birim seçebilirsin."
+        return f"En çok {TAKIM_SINIRI} birlik seçebilirsin."
     gereken = TAKIMLI[no]
     return L if sum(_tanri(o.esya(n)) for n in L) >= gereken else f"En az {gereken} tanrı ya da dev gerekiyor."

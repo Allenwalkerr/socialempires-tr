@@ -111,7 +111,7 @@ def bilgi(b, binalar):
     guc, can, veren = _tam(b.get("attack")), _tam(b.get("life")), _tam(b.get("collect"))
     egitilen = binalar.get(str(b.get("trains")))
     if b["type"] == "u" or guc:
-        return f"Güç {guc}, can {can}" if guc else f"Can {can}"
+        return f"Saldırı {guc}, can {can}" if guc else f"Can {can}"
     if _tam(b["population"]) > 0:
         return f"+{_tam(b['population'])} nüfus"
     if egitilen:
@@ -122,7 +122,7 @@ def bilgi(b, binalar):
 
 
 # InfoButtonOver/updateInfo @4160-4281: kartta gösterilen değerler, oyunun sırasıyla. Son alan: büyüğü mü iyi (1), küçüğü mü (-1), fark yazılmaz (0)
-KART_DEGERLERI = (("can", "life", 1), ("hasar", "attack", 1), ("vuruş arası", "attack_interval", -1), ("hız", "velocity", 1), ("menzil", "attack_range", 1),
+KART_DEGERLERI = (("can", "life", 1), ("saldırı", "attack", 1), ("vuruş arası", "attack_interval", -1), ("hız", "velocity", 1), ("menzil", "attack_range", 1),
                   ("nüfus", "population", 0))
 ACIKLAMA = {24: "STORE_EDIFICIO_IGLESIA_1", 1364: "STORE_EDIFICIO_IGLESIA_1", 212: "STORE_EDIFICIO_CATEDRAL", 362: "STORE_EDIFICIO_IGLESIA",  # @4311-4963
             213: "STORE_EDIFICIO_TALLER", 215: "STORE_EDIFICIO_DEMOLICION", 370: "STORE_EDIFICIO_ELEFANTE", 393: "STORE_EDIFICIO_CUARTEL1",

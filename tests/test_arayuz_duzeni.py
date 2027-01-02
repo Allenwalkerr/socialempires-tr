@@ -213,6 +213,21 @@ class Parcalar(unittest.TestCase):
                 if ad in ("altin_cerceve", "ozel", "cubuk"):
                     self.assertEqual(orta, 0, ad)
 
+    def test_koy_ekraninin_dugme_resimleri(self):
+        """Sahibinin tasarımı: hediye ve sandık kutusuz durur, çevresi beyaz çizgidir. Hediye NoGiftsIcon.png'de gri kartın üstündedir: kart gelmemeli."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
+            for ad in ("hediye", "177", "189"):
+                y = app.test_client().get(f"/godot/cevreli/{ad}.png")
+                self.assertEqual(y.status_code, 200, ad)
+                with Image.open(io.BytesIO(y.data)) as r:
+                    r = r.convert("RGBA")
+                self.assertEqual([r.getpixel((x, k))[3] for x in (0, r.width - 1) for k in (0, r.height - 1)], [0] * 4, ad)
+                satir = [r.getpixel((x, r.height // 2)) for x in range(r.width)]
+                ilk = next(i for i, p in enumerate(satir) if p[3] > 200)
+                self.assertGreater(min(satir[ilk + 2][:3]), 235, ad)  # dıştan girince önce beyaz çizgi
+                self.assertLess(min(satir[r.width // 2][:3]), 200, ad)  # ortası resmin kendisi
+            self.assertEqual(app.test_client().get("/godot/cevreli/yok.png").status_code, 404)
+
     def test_kesit(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(godot, "CIZIM_DIR", d):
             with Image.open(sahne.kesit(["38", "509"], BINALAR)) as iki, Image.open(sahne.kesit(["38"], BINALAR)) as bir:

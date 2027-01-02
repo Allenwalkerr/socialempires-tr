@@ -15,6 +15,7 @@ var arayuz: Arayuz
 var dunya: Node2D
 var veri: Dictionary
 static var cizimler := {} # ad -> Cizim ya da null (gelmedi)
+var _isikli: Figur # çevresi parlayan
 var figurler: Array[Figur] = []
 var zemin: Array[Figur] = []
 var ada: Ada # görev adasındaysak kuralları; köyde null
@@ -98,8 +99,8 @@ func yukle() -> void:
 	kaynak = v.kaynak
 	acilis.koy = Time.get_ticks_msec() - t0
 	merkez = Vector2(84.0, 27.0 * 118.0 - 2733.0)
-	var gereken := {"IconCollect": true, "IconResourcesMC": true, "BarraVidaMC": true, "CanKirmizi": true, "FireMC": true, "BloodSpilled2MC": true}
-	for a: String in Arayuz.DUGMELER.keys().filter(func(d: String) -> bool: return d != "pencere") + Arayuz.SABIT.keys():
+	var gereken := {"IconCollect": true, "BarraVidaMC": true, "CanKirmizi": true, "FireMC": true, "BloodSpilled2MC": true}
+	for a: String in Arayuz.DUGMELER.keys().filter(func(d: String) -> bool: return d not in ["pencere", "BotonDepo"]) + Arayuz.SABIT.keys():
 		gereken[a] = true
 	for ad: String in cizimler.keys(): # köyle ada arasında ortak olanlar bellekte kalır
 		if not (gereken.has(ad) or veri.gerekli.any(func(no: String) -> bool: return veri.tanim[no][0] == ad)):
@@ -119,7 +120,7 @@ func yukle() -> void:
 	for y: Yapi in yapilar if not v.has("ada") else []: # açılışta konak ortada
 		if y.konak:
 			merkez = y.position - Vector2(0, 60)
-	arayuz.kaynaklari_kur(cizimler.get("IconResourcesMC"))
+	arayuz.kaynaklari_kur()
 	arayuz.kaynaklar(kaynak, veri.seviye)
 	arayuz.dugmeleri_kur(cizimler)
 	hazir = true
@@ -326,11 +327,12 @@ func _kareyi_isle(delta: float) -> void:
 		if g:
 			f.adimla(zaman)
 	if secili:
-		if tasinan == null: # seçilen hafifçe ışır
-			secili.modulate = Color.WHITE * (1.2 + 0.12 * sin(zaman * 5.0))
-			secili.modulate.a = 1.0
-			for b in grup:
-				b.modulate = secili.modulate
+		var n: Figur = null if tasinan else secili # seçilen ışıklı çizgiyle çevrilir
+		if n != _isikli and is_instance_valid(_isikli):
+			Kontur.sok(_isikli)
+		if n and (n != _isikli or n.get_node_or_null("Kontur") == null):
+			Kontur.tak(n, self, grup.size() > 1)
+		_isikli = n
 		var r := get_canvas_transform() * secili.sinir()
 		arayuz.etiketi_koy(Vector2(r.get_center().x, r.position.y), r)
 
@@ -552,6 +554,8 @@ func _grubu_sec(uyar: Callable, ilk: Figur) -> void:
 	if grup.is_empty():
 		return
 	secili = ilk if ilk else grup[0]
+	for b: Figur in grup:
+		Kontur.tak(b, self, true)
 	arayuz.goster("%d asker" % grup.size() if grup.size() > 1 else secili.isim)
 	_dugmeleri_goster()
 
@@ -574,10 +578,10 @@ func _dugmeleri_goster() -> void:
 
 
 func _secimi_kaldir() -> void:
-	if secili:
-		secili.modulate = Color.WHITE
-	for b in grup:
+	for b: Figur in grup + ([secili] if secili else []):
 		b.modulate = Color.WHITE
+		Kontur.sok(b)
+	_isikli = null
 	grup = []
 	secili = null
 	arayuz.goster("")
@@ -612,8 +616,8 @@ func islem(ad: String) -> void:
 		arayuz.pencere.sor("Geri çekil", "Seferi bırakıp köye dönmek istiyor musun?\nTopladığın altın ve XP sende kalır.",
 			[["Savaşa devam", func() -> void: pass, []], ["Geri çekil", ada.bitir.bind(false, true), []]])
 		return
-	if Arayuz.SOL.has(ad):
-		pencere_ac("gorevler" if ad == "NewsButtonGraphic" else "menu")
+	if ad in ["NewsButtonGraphic", "CollButtonGraphic", "gunluk"]:
+		pencere_ac({"NewsButtonGraphic": "gorevler", "CollButtonGraphic": "menu"}.get(ad, ad))
 		return
 	if ad == "StoreButtonGraphic" or ad == "GiftButtonGraphic":
 		_parmaklar.clear()
@@ -1274,6 +1278,7 @@ func _yanit(v: Dictionary) -> void:
 	for k: String in v.kaynak:
 		fark[k] = int(v.kaynak[k]) - int(kaynak.get(k, 0))
 	kaynak = v.kaynak
+	veri.depo = v.depo
 	arayuz.kaynaklar(kaynak, v.seviye, fark)
 	arayuz.gorev_sayisi(int(v.odul_bekleyen))
 	veri.gorev_turleri = v.gorev_turleri

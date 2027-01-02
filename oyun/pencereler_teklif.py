@@ -464,20 +464,21 @@ def ada_dusen(o, toplanan, olen, zar=random.random):
 
 # --- hava durumu makinesi (PopupWeather)
 
-# PopupWeather themeIds, GameStatic.IMAGES_THEMES
-TEMALAR = ((0, "Çayır", "CESPED"), (1, "Çöl", "DESIERTO"), (2, "Bozkır", "NIEVE"), (4, "Dağ", "MINERAL"), (5, "Orman", "SELVA"),
-           (6, "Bulutlar", "nubes"))
+# PopupWeather themeIds, GameStatic.IMAGES_THEMES; ad oyunun kendi yazısıdır: POPUP_METEO_*
+TEMALAR = ((0, "PRADERA", "CESPED"), (1, "DESIERTO", "DESIERTO"), (2, "ESTEPA", "NIEVE"), (4, "MONTANYA", "MINERAL"), (5, "JUNGLA", "SELVA"),
+           (6, "NUBES", "nubes"))
 
 
 @pencere("hava")
 def hava(o):
     acik = o.ps.get("unlockedSkins") if isinstance(o.ps.get("unlockedSkins"), dict) else {}
     bedel, simdiki, k = _say(o.ayar["globals"]["COST_UNLOCK_SKIN"]), _say(o.harita.get("skin")), []
+    dil = {m["name"]: m["text"] for m in o.ayar["localization_strings"]}
     for no, ad, resim in TEMALAR:
         sahip = no == 0 or bool(acik.get(str(no)))
         d = [] if no == simdiki else [dugme("Uygula", [("set_skin", [o.no, no])])] if sahip else \
             [dugme("Aç", [("unlock_skin", [str(no)]), ("set_skin", [o.no, no])], ("c", bedel))]
-        k.append(kart(ad, f"v/{resim}.jpg", "Köyün şu an böyle." if no == simdiki else "", dugmeler=d))
+        k.append(kart(dil["POPUP_METEO_" + ad], f"v/{resim}.jpg", "Köyün şu an böyle." if no == simdiki else "", dugmeler=d))
     return {"baslik": "Hava Durumu Makinesi", "metin": "Köyünün toprağını değiştirir.", "kart": k}
 
 

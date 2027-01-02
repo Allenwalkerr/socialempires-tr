@@ -7,10 +7,10 @@ extends RefCounted
 const BOY := Vector2(1500, 972)
 const KOSE := Vector2(50, 2) # örnek resimde pencerenin başladığı yer
 const LISTE := Rect2(118, 232, 1364, 722)
-const SATIR := 361.0
-const RAF_Y := 295.0 # satırda tahtanın üstü
+const SATIR := 337.0
+const RAF_Y := 271.0 # satırda tahtanın üstü
 const RAF_BOY := 55.0
-const ILK_X := 155.0 # satırda ürünlerin başladığı yer (solunda ailenin adı)
+const ILK_X := 168.0 # satırda ürünlerin başladığı yer (solunda ailenin adı)
 const KART_EN := 590.0
 const BEYAZ := Color(1.0, 0.95, 0.82)
 const SARI := Color(1.0, 0.87, 0.3)
@@ -209,12 +209,13 @@ func raf_ciz(c: CanvasItem, r: Rect2, raf: Dictionary, alan: Array) -> void:
 	p.yaz(raf.ad, Rect2(r.position + Vector2(8, 66 if iki else 126) * o, Vector2(138, 100 if iki else 40) * o), 28 * o, (SARI if raf.ozel else BEYAZ) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 2 if iki else 1, c)
 	p.yaz(raf.alt, Rect2(r.position + Vector2(8, 164 if iki else 158) * o, Vector2(138, 32) * o), 22 * o, Color(1, 0.9, 0.72, 0.85) * yazi_, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
 	var n := maxi(3 if raf.ozel else 4, raf.urun.size())
-	var en := (LISTE.size.x - ILK_X - 20.0) / n
-	for i in raf.urun.size():
-		_urun(c, Rect2(r.position + Vector2(ILK_X + i * en, 0) * o, Vector2(en, SATIR) * o), urunler[int(raf.urun[i][0])], raf.urun[i], raf.ozel, alan)
+	var en := (LISTE.size.x - ILK_X - 34.0) / n
+	for yalniz_yapi: bool in [true, false]: # önce bütün yapılar: komşusunun köşesi askerin üstüne binmesin
+		for i in raf.urun.size():
+			_urun(c, Rect2(r.position + Vector2(ILK_X + i * en, 0) * o, Vector2(en, SATIR) * o), urunler[int(raf.urun[i][0])], raf.urun[i], raf.ozel, alan, yalniz_yapi)
 
 
-func _urun(c: CanvasItem, r: Rect2, u: Dictionary, sira: Array, ozel: bool, alan: Array) -> void:
+func _urun(c: CanvasItem, r: Rect2, u: Dictionary, sira: Array, ozel: bool, alan: Array, yalniz_yapi: bool) -> void:
 	var o := _o
 	var no := int(u.no)
 	var bu := no == secili
@@ -226,18 +227,23 @@ func _urun(c: CanvasItem, r: Rect2, u: Dictionary, sira: Array, ozel: bool, alan
 	var b := e.size.x / r.size.x # esneyince tabanı rafta kalır
 	var taban := r.position.y + (RAF_Y + 7.0) * o
 	var en := r.size.x
-	var yapi := Rect2(e.position.x + 4 * o, taban - 232 * o * b, en * (0.66 if ozel and asker else 0.82 if asker else 0.9) * b, 232 * o * b)
-	_yer[no] = Rect2(r.position + p._ic.position + Vector2(0, 50 * o), Vector2(en, (RAF_Y + RAF_BOY - 50) * o))
-	var isik := Rect2(Vector2(yapi.get_center().x, taban - 105 * o) - Vector2(190, 170) * o, Vector2(380, 340) * o)
-	c.draw_texture_rect(_isik, isik, false, Color(1, 1, 1, 0.95 if bu else 0.0 if secili else 0.28))
 	var yapi_renk := renk * Color(0.5, 0.47, 0.45) if kilitli and not bu else renk
 	yapi_renk.a = 1.0
-	var boy := _dur(c, "asil/%d" % no, yapi, yapi_renk)
+	if yalniz_yapi:
+		# Yapılar eşkenar dörtgendir, köşeleri boştur: komşusunun boş köşesine taşarak büyür. Asker önünde durduğu için özel ocakta yer bırakılır.
+		var pay := 0.86 if ozel and asker else 1.34 if en < 210.0 * o else 1.2
+		var tasan := en * maxf(0.0, pay - 1.0) / 2.0
+		var yapi := Rect2(e.position.x - tasan * b, taban - 262 * o * b, en * pay * b, 262 * o * b)
+		var isik := Rect2(Vector2(yapi.get_center().x, taban - 105 * o) - Vector2(190, 170) * o, Vector2(380, 340) * o)
+		c.draw_texture_rect(_isik, isik, false, Color(1, 1, 1, 0.95 if bu else 0.0 if secili else 0.28))
+		var boy := _dur(c, "asil/%d" % no, yapi, yapi_renk)
+		if u.kilit:
+			p.sigdir("parcalar/kilit", Rect2(Vector2(yapi.get_center().x - 26 * o, taban - boy / 2.0 - 32 * o), Vector2(52, 64) * o), renk, c)
+		return
+	_yer[no] = Rect2(r.position + p._ic.position + Vector2(0, 26 * o), Vector2(en, (RAF_Y + RAF_BOY - 26) * o))
 	if asker:
-		var a := Vector2(0.45, 176) if ozel else Vector2(0.33, 120) # özel ocakta asıl merak edilen askeridir: büyük ve önde
+		var a := Vector2(0.42, 180) if ozel else Vector2(0.3, 118) # özel ocakta asıl merak edilen askeridir: büyük ve önde
 		_dur(c, "asil/%d" % asker, Rect2(e.end.x - en * (a.x + 0.01) * b, taban - (a.y - 4) * o * b, en * a.x * b, a.y * o * b), yapi_renk)
-	if u.kilit:
-		p.sigdir("parcalar/kilit", Rect2(Vector2(yapi.get_center().x - 26 * o, taban - boy / 2.0 - 32 * o), Vector2(52, 64) * o), renk, c)
 	# rafın önü: seviye ve fiyat
 	var fiyat := Arayuz.binlik(int(u.bedel))
 	var fw := p.yazi.get_string_size(fiyat, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(24 * o)).x + 72 * o
@@ -258,7 +264,7 @@ func _urun(c: CanvasItem, r: Rect2, u: Dictionary, sira: Array, ozel: bool, alan
 	p.sigdir(u.tur, Rect2(t.position + Vector2(20, 8) * o, Vector2(36, 28) * o), renk, c)
 	var yeter: bool = p.koy.yeter(int(u.bedel), u.tur)
 	p.yaz(fiyat, Rect2(t.position + Vector2(58, 2) * o, t.size - Vector2(64, 6) * o), 24 * o, Tuval.KAHVE if yeter else Tuval.KIRMIZI, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
-	alan.append([Rect2(r.position + Vector2(0, 50 * o), Vector2(en, (RAF_Y + RAF_BOY - 50) * o)), sec.bind(no), ad])
+	alan.append([Rect2(r.position + Vector2(0, 26 * o), Vector2(en, (RAF_Y + RAF_BOY - 26) * o)), sec.bind(no), ad])
 
 
 ## Sol ucu sivri fiyat etiketi.
