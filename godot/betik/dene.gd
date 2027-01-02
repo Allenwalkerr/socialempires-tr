@@ -456,7 +456,7 @@ func _ready() -> void:
 			print("odul %s %s: açık %s, çıkan %s, depo %+d, nakit %+d, altın %+d, düğmeler %s" % [A[2], ad, q.visible, q.duzen.odul._cikan, int(koy.veri.depo) - depo,
 				int(koy.kaynak.c) - int(once.c), int(koy.kaynak.g) - int(once.g), q.alanlar.slice(-4).map(func(a: Array) -> String: return a[2])])
 			i += 1
-	elif A[0] == "film": # dene film <adım,...> (--write-movie ile): her adım "pencere", "@düğme", "#sıra" (listedeki) ya da bekleme süresi
+	elif A[0] == "film": # dene film <adım,...> (--write-movie ile): her adım "pencere", "@düğme", "#sıra" (listedeki), "!duyuru" ya da bekleme süresi
 		var q: Pencere = koy.arayuz.pencere
 		q.kapat()
 		for ad: String in A[1].split(","):
@@ -468,6 +468,13 @@ func _ready() -> void:
 				_dokun(q, q._ic_alan[int(ad)][2])
 			elif ad == "kapat":
 				q.kapat()
+			elif ad.begins_with("!"): # köy duyurusu
+				koy.arayuz.haber(koy.veri.savas.soz[ad.substr(1)])
+			elif ad.begins_with("dukkan"):
+				Duzen.RAFLI = [3, 12]
+				q.ac("dukkan")
+				await get_tree().create_timer(0.6).timeout
+				_dokun(q, "kat" + ad.right(1))
 			else:
 				var dg := []
 				for y: Figur in koy.figurler:

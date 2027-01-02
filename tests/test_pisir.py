@@ -190,10 +190,11 @@ class Karisim(Sahte):
 
     def test_icteki_filmde_alti_disaridan_gelir(self):
         """Karışım üst filmin altında kalanlara da uygulanır."""
-        a, u = self.kare((200, 100, 50, 255), 0, 0, 40, 40), self.kare((128, 128, 128, 255), 0, 0, 40, 40)
-        self.film([{"no": u, "karisim": 3}], no=50)
+        alt, ust = (200, 100, 50), (64, 64, 64)  # kaplamanın yaması altındaki renge bağlıdır: çime göre pişse renk tutmaz
+        a, u = self.kare((*alt, 255), 0, 0, 40, 40), self.kare((*ust, 255), 0, 0, 40, 40)
+        self.film([{"no": u, "karisim": 13}], no=50)
         self.film([{"no": a}, {"no": 50}])
-        self.yakin(self.resim(), 20, 20, (100, 50, 25, 255), 4)
+        self.yakin(self.resim(), 20, 20, [round(255 * self.FORMUL[13](b / 255, s / 255)) for b, s in zip(alt, ust)] + [255], 4)
 
 
 class Maske(Sahte):
@@ -214,6 +215,15 @@ class Maske(Sahte):
         self.yakin(self.resim(ic=0), 10, 10, KIRMIZI)
         self.yakin(self.resim(ic=1), 10, 10, MAVI)
         self.assertEqual(self.resim(ic=1).getpixel((70, 50))[3], 0)
+
+    def test_dondurulan_an(self):
+        """Durgun resim: içteki filmin istenen karesi kalır, film artık oynamaz."""
+        a, b = self.kare(KIRMIZI, 0, 0, 40, 40), self.kare(MAVI, 0, 0, 40, 40)
+        self.film([{"no": a}], [{"no": b}], no=50)
+        self.film([{"no": 50}])
+        no = pisir.dondur(self.c, 99, 0, 1)
+        self.yakin(self.resim(no=no), 20, 20, MAVI)
+        self.yakin(self.resim(ic=1, no=no), 20, 20, MAVI)
 
 
 class Oyundan(unittest.TestCase):

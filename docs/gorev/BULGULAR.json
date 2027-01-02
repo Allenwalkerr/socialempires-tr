@@ -1,6 +1,6 @@
 {
   "surum": "0.08a",
-  "guncelleme": "2027-01-01",
+  "guncelleme": "2027-01-02",
   "devam_noktasi": {
     "faz": "Godot geçişi (KAR-42)",
     "madde": "GOD-01",
@@ -555,16 +555,16 @@
     },
     {
       "id": "GOD-03",
-      "baslik": "Çeviricinin eksikleri: süzgeç, kesme, kaplama karışımı ve biçim değiştiren şekil",
+      "baslik": "Çeviricinin kalan eksikleri: biçim değiştiren şekil, geçişli süzgeç",
       "sinif": "hata",
-      "onem": "Orta",
+      "onem": "Düşük",
       "durum": "acik",
       "isaret": "✔",
-      "kanit": "Etkilenen çizim: süzgeç 517, kaplama (13) 189, çarpma (3) 91, biçim değiştiren 52, sert ışık (14) 32, ekran (4) 10, öbürleri 10. Köyde görünen hâllerde (yapı, duruş, yürüyüş) yalnızca kaplama 42, kesme 34, çarpma 15 çizim; gerisi saldırı efekti.",
-      "test": null,
+      "kanit": "Süzgeç, karışım ve kesme maskesi oyun/pisir.py ile çizime işleniyor (2.1.2027). Kalan: biçim değiştiren şekil (ilk 677 çizimin 26'sında), geçişli süzgeç (3), evrişim.",
+      "test": "tests/test_pisir.py",
       "pr": null,
       "onay": null,
-      "notlar": "Kaplama ve sert ışık katmanı şimdilik hiç çizilmez, çarpma ve ekran düz boyanır. Savaş (G3) başlamadan kapanmalı."
+      "notlar": "Süre eskisi düzeyinde: 2080 9,3 → 10,8 sn; 2041 eskiden 60 sn'yi aşıyordu, şimdi 38. Tablette ölçülmedi."
     },
     {
       "id": "DAG-20",
@@ -981,6 +981,84 @@
       "pr": null,
       "onay": null,
       "notlar": "GOD-17'den beri vardı; testler sayıyı 33 yolladığı için görünmedi, motorda dokununca çıktı (S-120)."
+    },
+    {
+      "id": "GOD-35",
+      "baslik": "Ruh Kazanı: mor leke ve yalnız karışırken çıkan duman",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "TAM_DENETIM A1, A2. Süzgeçler dosyadan okundu: #00336A 38 piksel 1,59 dış, 204 piksel 0,47 iç, kökte 7 piksel bulanıklık. switchEnabledElements: tek ruh 0,7 görünürlük 0,75 boy, iki ruh 1 boy, 0,3 sn. dene kazan ile dokunularak denendi.",
+      "test": "tests/test_pisir.py test_dumanin_rengi, test_kazanin_dumani",
+      "pr": null,
+      "onay": null,
+      "notlar": "Siyah boya süreyle açılır: onUpdateMixingBar tintAmount = 1 - geçen pay (denetimde yoktu)."
+    },
+    {
+      "id": "GOD-36",
+      "baslik": "Köy duyuruları açık pencerenin üstüne yazılıyordu",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "TAM_DENETIM A3. Arayuz.haber biriktirir, kapanınca özetini söyler; okunurken pencere açılırsa çekilir. dene hatalar ve film kaydıyla görüldü.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": ""
+    },
+    {
+      "id": "GOD-37",
+      "baslik": "Özel teklifin düğmeleri okunmuyor, resim yüklenirken hata",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "TAM_DENETIM A4, A5. Üç düğmeli kartta süre üste çıktı, düğme yazısı kadar pay alır. Hata: 13 küçük resim .jpg adlı ama PNG (ör. 2147_whirlwind_minion); Tuval._coz içeriğe bakar.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": "Hatanın hangi resimde çıktığı kaydedilmediği için 13 dosyanın tümü kapsandı."
+    },
+    {
+      "id": "GOD-38",
+      "baslik": "Yanardağ lav şeridi görünüyor, Ejderha Heykeli'nin tepesi kesik",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "TAM_DENETIM A6. Kesme maskesi işlenmiyordu. Satıştaki 233 yapının hepsi çizilip bakıldı, başka bozuk yok.",
+      "test": "tests/test_pisir.py test_yanardag_lav_seridi_degil, test_kesitte_tepe_kesilmez",
+      "pr": null,
+      "onay": null,
+      "notlar": ""
+    },
+    {
+      "id": "GOD-39",
+      "baslik": "Sağ menü okunmuyor; \"Aç\" simgesinde İngilizce levha",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "TAM_DENETIM A7, A8. Yazıların altına koyu zemin; RecuadroInfo resimlerinin levhadan yukarısı gösterilir (12 resmin hepsinde İngilizce yazı vardı).",
+      "test": "tests/test_pisir.py test_dugme_simgesinde_ingilizce_levha_yok",
+      "pr": null,
+      "onay": null,
+      "notlar": ""
+    },
+    {
+      "id": "GOD-40",
+      "baslik": "Pencere kapanınca nüfus ve Depola simgesi beyaz kare",
+      "sinif": "hata",
+      "onem": "Orta",
+      "durum": "dogrulandi",
+      "isaret": "✔",
+      "kanit": "Denetimde yoktu, denerken görüldü. Kapanışta bellekten atılan resmi köy ekranı da çiziyordu: Arayuz.KALICI. Dükkân ve depo kartında resim gelene kadar da beyaz kare vardı: çim rengi.",
+      "test": null,
+      "pr": null,
+      "onay": null,
+      "notlar": ""
     }
   ]
 }

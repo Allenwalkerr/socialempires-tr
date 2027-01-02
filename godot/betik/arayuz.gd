@@ -11,6 +11,7 @@ var ana: Node2D
 var pencere: Pencere
 var egitim: Egitim
 var ustu: KoyUstu # köyün sabit yazıları ve düğmeleri
+var _haberde := "" # ekrandaki duyuru
 var _haberler: PackedStringArray = [] # pencere açıkken gelen köy duyuruları
 var _donuk: TextureRect # pencere açıkken köyün durgun resmi
 var _durgun: SubViewport
@@ -146,6 +147,7 @@ func haber(yazi: String) -> void:
 	if pencere.visible:
 		_haberler.append(yazi)
 	else:
+		_haberde = yazi
 		bildir(yazi, 4.0)
 
 
@@ -153,7 +155,8 @@ func haber(yazi: String) -> void:
 func haberleri_soyle() -> void:
 	if pencere.visible or _haberler.is_empty():
 		return
-	bildir(_haberler[-1] + ("" if _haberler.size() == 1 else "\nSen bakarken %d duyuru oldu." % _haberler.size()), 4.0)
+	_haberde = _haberler[-1] + ("" if _haberler.size() == 1 else "\nSen bakarken %d duyuru oldu." % _haberler.size())
+	bildir(_haberde, 4.0)
 	_haberler.clear()
 
 
@@ -444,6 +447,10 @@ func etiketi_koy(yer: Vector2, kutu: Rect2) -> void:
 
 func _process(_d: float) -> void:
 	fps_y.text = "%d FPS" % roundi(ana.fps)
+	if _haberde != "" and pencere.visible: # duyuru okunurken pencere açıldı: başlığın üstünde kalmasın
+		if durum.text == _haberde:
+			bildir("")
+		_haberde = ""
 
 
 ## İstemcinin yapı penceresi düğmesi (EP_Market_MC.btMarket): oyunun RecuadroInfo resimleri.

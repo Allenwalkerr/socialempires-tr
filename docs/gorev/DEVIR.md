@@ -20,9 +20,9 @@ yazar. Yapılanların günlüğü `docs/devlog/`'da, maddelerin kanıtı `BULGUL
 
 0. Esas belge `TAM_DENETIM.md` (sahibi, 2.1.2027; `PENCERE_SAHNELERI.md` yerine). Sıra: A'daki 9 hata → dükkânın Kasaba bölümü
    (`tasarim/dukkan-kasaba.jpg`) → 3. grup (ejderha, canavar, binici, ehlileştirme, tapınak). **Her adımda görüntü ve kısa video gönderilir, onay
-   beklenir**; G bölümü tamamlanmadan "bitti" denmez. 9 hatanın kodu yazıldı, sahibine henüz gösterilmedi. Kalanı: (a) bütün çizimlerin
-   `oyun/pisir.py` taraması yarım kaldı (süre ve hata), (b) `dene denetim` dört ekran boyunda, (c) yeni testlere mutasyon, (d) kısa video
-   (`dene film`, `--write-movie`), yan yana resim, (e) BULGULAR kayıtları (GOD-35'ten) ve GOD-03, (f) tablette süre. Açık: GOD-24, 29, 32, 33;
+   beklenir**; G bölümü tamamlanmadan "bitti" denmez. 9 hata bitti (GOD-35…40, GOD-03 daraldı), video ve yan yana
+   resim gönderildi: **onay bekleniyor**; onaysız Kasaba'ya geçilmez. Dört ekran boyunda denetim temiz. Video: `dene film` ve `--write-movie`.
+   Tablette görülmedi; sürüm atlayınca çizimler bir kez yeniden hazırlanır. Açık: GOD-24, 29, 32, 33;
    görev adalarının öbür türleri ve `tests/test_adalar.py`.
 1. G1'in kapısı: tablette FPS, bellek, ilk ve ikinci açılış süresi (sahibinin cihazı gerekir).
 2. Sahibi her şey taşınınca bakacak (1.1.2027): sıra G2'nin kalanı (işçili tarla, kapı ölçümü), G3'ün kalanı (GOD-13 notu), G4 dünya, G5 pencereler, G6 geçiş. Gündüz/gece ışığı denemede hazır (`claude/godot-deneme`).

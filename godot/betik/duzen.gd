@@ -637,9 +637,10 @@ func _dukkan(g: Rect2, o: float) -> void:
 		x += w + 4 * o
 
 
-## Kartın ortak bölümü: ad, köy kesiti (gelene kadar küçük resim), bilgi satırı.
-func _urun_govde(c: CanvasItem, r: Rect2, no: int, ad: String, kucuk: String, bilgi: String, renk: Color, o: float, kapali := false) -> Rect2:
-	p.yaz(ad, Rect2(r.position + Vector2(14, 9 if kapali else 4) * o, Vector2(208, 32 if kapali else 36) * o), 24 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
+## Kartın ortak bölümü: ad, köy kesiti (gelene kadar düz çim rengi: beyaz kare görünmesin), bilgi satırı.
+func _urun_govde(c: CanvasItem, r: Rect2, no: int, ad: String, bilgi: String, renk: Color, o: float, kapali := false) -> Rect2:
+	var uzun := p.yazi.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x * 0.24 > 260.0 # tek satırda okunmaz olur
+	p.yaz(ad, Rect2(r.position + Vector2(14, 9 if kapali else 4) * o, Vector2(208, 32 if kapali else 36) * o), (18 if uzun else 24) * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 2 if uzun else 1, c)
 	var k := Rect2(r.position + Vector2(43, 42) * o, Vector2(150, 138) * o)
 	var kesit := p.resim("kesit/%d" % no)
 	var ic := k.grow(-9 * o)
@@ -648,8 +649,7 @@ func _urun_govde(c: CanvasItem, r: Rect2, no: int, ad: String, kucuk: String, bi
 		var boy := b.x * ic.size.y / ic.size.x
 		c.draw_texture_rect_region(kesit, ic, Rect2(0, (b.y - boy) / 2.0, b.x, boy), renk)
 	else:
-		c.draw_rect(ic, Color.WHITE)
-		p.sigdir("kucuk/" + kucuk, ic, renk, c)
+		c.draw_rect(ic, Color8(118, 153, 52) * renk)
 	p.zemin("parcalar/altin_cerceve", k, Vector4(40, 40, 40, 40), o * 0.5, c)
 	p.yaz(bilgi, Rect2(r.position + Vector2(12, 181) * o, Vector2(212, 28) * o), 20 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
 	return k
@@ -662,7 +662,7 @@ func _urun(c: CanvasItem, r: Rect2, u: Dictionary, alan: Array) -> void:
 	var yeter: bool = p.koy.yeter(int(u.bedel), u.tur)
 	var kapali: bool = u.kilit or engel
 	p.zemin("parcalar/gun_kapali" if kapali else "parcalar/satir", r, Vector4(40, 40, 40, 40) if kapali else Vector4(36, 84, 36, 36), o * 0.5, c)
-	var k := _urun_govde(c, r, int(u.no), u.ad, u.resim, "" if kapali else u.bilgi, Color(0.5, 0.5, 0.5) if kapali else Color.WHITE, o, kapali)
+	var k := _urun_govde(c, r, int(u.no), u.ad, "" if kapali else u.bilgi, Color(0.5, 0.5, 0.5) if kapali else Color.WHITE, o, kapali)
 	var d := Rect2(r.position + Vector2(20, 207) * o, Vector2(196, 50) * o)
 	if u.kilit:
 		p.sigdir("parcalar/kilit", Rect2(k.get_center() - Vector2(28, 34) * o, Vector2(56, 68) * o), Color.WHITE, c)
@@ -701,7 +701,7 @@ func _esya(c: CanvasItem, r: Rect2, u: Array, alan: Array) -> void:
 	var o := r.size.x / 236.0
 	var no := int(u[0])
 	p.zemin("parcalar/satir", r, Vector4(36, 84, 36, 36), o * 0.5, c)
-	var k := _urun_govde(c, r, no, u[1], u[2], u[5], Color.WHITE, o)
+	var k := _urun_govde(c, r, no, u[1], u[5], Color.WHITE, o)
 	if int(u[3]) > 1:
 		var b := Rect2(k.end - Vector2(66, 44) * o, Vector2(68, 44) * o)
 		p.zemin("parcalar/serit", b, Vector4(30, 30, 30, 30), o * 0.45, c)
@@ -879,7 +879,7 @@ func _asker(c: CanvasItem, r: Rect2, u: Array, alan: Array) -> void:
 	var n := int(_takim.get(no, 0))
 	var ad := "t%d" % no
 	p.zemin("v/pvp-units_frame.png" if n > 0 else "parcalar/satir", r, Vector4(30, 30, 30, 30) if n > 0 else Vector4(36, 84, 36, 36), o * (0.8 if n > 0 else 0.5), c)
-	_urun_govde(c, r, no, u[1], "", "Tanrı ya da dev" if u[3] else "", Color.WHITE, o)
+	_urun_govde(c, r, no, u[1], "Tanrı ya da dev" if u[3] else "", Color.WHITE, o)
 	p.yaz("%d / %d" % [n, int(u[2])], Rect2(r.position + Vector2(84, 210) * o, Vector2(68, 44) * o), 27 * o, Tuval.KAHVE, HORIZONTAL_ALIGNMENT_CENTER, 1, c)
 	var a := Rect2(r.position + Vector2(14, 208) * o, Vector2(66, 48) * o)
 	var e := Rect2(r.position + Vector2(156, 208) * o, Vector2(66, 48) * o)
